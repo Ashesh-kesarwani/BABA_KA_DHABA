@@ -17,18 +17,21 @@ import {
   ReceiptIcon,
   ShieldIcon,
   TableIcon,
+  UsersIcon,
 } from '@/components/website/icons'
 
 export const metadata: Metadata = {
   title: 'Features',
   description:
-    'Explore DineDesk restaurant POS features: Admin & Cashier logins, menu management, tables, orders, live KOT kitchen screen, GST billing, and sales reports.',
+    'Explore DineDesk restaurant POS features: Admin & Cashier logins, staff management, menu management, tables, live KOT kitchen screen, GST billing, inventory & recipes, and sales reports.',
 }
 
 function FeatureIcon({ id }: { id: FeatureId }) {
   switch (id) {
     case 'roles':
       return <ShieldIcon className="h-5 w-5" />
+    case 'staff':
+      return <UsersIcon className="h-5 w-5" />
     case 'menu':
       return <BookOpenIcon className="h-5 w-5" />
     case 'tables':
@@ -66,6 +69,38 @@ function FeatureVisual({ id }: { id: FeatureId }) {
             Cashier
           </span>
         </div>
+      </div>
+    )
+  }
+
+  if (id === 'staff') {
+    const members = [
+      { name: 'Ashesh', email: 'owner@dinedesk.in', role: 'Admin' },
+      { name: 'Ravi Sharma', email: 'ravi@dinedesk.in', role: 'Cashier' },
+      { name: 'Priya Verma', email: 'priya@dinedesk.in', role: 'Cashier' },
+    ]
+    return (
+      <div className="space-y-2.5 rounded-3xl border border-ink/10 bg-cream p-5">
+        {members.map((member) => (
+          <div
+            key={member.email}
+            className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-sm"
+          >
+            <div>
+              <p className="text-sm font-semibold text-ink">{member.name}</p>
+              <p className="text-xs text-ink/55">{member.email}</p>
+            </div>
+            <span
+              className={
+                member.role === 'Admin'
+                  ? 'rounded-full bg-ember/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-ember'
+                  : 'rounded-full bg-moss/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-moss'
+              }
+            >
+              {member.role}
+            </span>
+          </div>
+        ))}
       </div>
     )
   }
@@ -245,9 +280,14 @@ function FeatureVisual({ id }: { id: FeatureId }) {
   }
 
   return (
-    <div className="rounded-3xl border border-dashed border-moss/35 bg-moss/5 p-6">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-moss">In Development</p>
-      <div className="mt-4 space-y-2.5 text-sm">
+    <div className="rounded-3xl border border-ink/10 bg-cream p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-moss">Live Stock</p>
+        <span className="rounded-full bg-moss/10 px-2.5 py-0.5 text-[11px] font-bold text-moss">
+          Auto-deduct on bill
+        </span>
+      </div>
+      <div className="space-y-2.5 text-sm">
         <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-sm">
           <span>Paneer (Dairy)</span>
           <span className="font-mono text-xs font-bold text-moss">8.5 kg</span>
@@ -255,6 +295,10 @@ function FeatureVisual({ id }: { id: FeatureId }) {
         <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-sm">
           <span>Basmati Rice</span>
           <span className="font-mono text-xs font-bold text-ember">Low · 2.0 kg</span>
+        </div>
+        <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-sm">
+          <span>Cooking Oil</span>
+          <span className="font-mono text-xs font-bold text-moss">14.0 ltr</span>
         </div>
       </div>
     </div>

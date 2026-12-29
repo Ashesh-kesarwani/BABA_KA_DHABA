@@ -1,11 +1,12 @@
 export type FeatureId =
   | 'roles'
+  | 'staff'
   | 'menu'
   | 'tables'
   | 'kot'
   | 'billing'
-  | 'reports'
   | 'inventory'
+  | 'reports'
 
 export type FeatureItem = {
   id: FeatureId
@@ -27,6 +28,19 @@ export const FEATURES: FeatureItem[] = [
       'Separate Admin and Cashier permissions',
       'Secure email and password authentication',
       'Row-level security backed by Supabase',
+    ],
+    status: 'live',
+  },
+  {
+    id: 'staff',
+    eyebrow: 'Team Management',
+    title: 'Staff account management',
+    summary:
+      'Admins can create new Cashier accounts, view staff emails, and remove unused accounts right from the dashboard without touching the database.',
+    bullets: [
+      'Create auto-confirmed Cashier logins in seconds',
+      'View all Admin and Cashier accounts in one list',
+      'Safe deletion guard for accounts with past bills',
     ],
     status: 'live',
   },
@@ -97,16 +111,16 @@ export const FEATURES: FeatureItem[] = [
   },
   {
     id: 'inventory',
-    eyebrow: 'On the Roadmap',
-    title: 'Inventory tracking',
+    eyebrow: 'Inventory & Recipes',
+    title: 'Inventory & recipe tracking',
     summary:
-      'Stock levels, low-stock alerts, and ingredient tracking are actively being built next so kitchen prep and purchasing stay just as calm.',
+      'Track raw ingredients with low-stock alerts, map recipes to menu items, and automatically deduct stock every time a GST bill is created.',
     bullets: [
-      'Ingredient and stock-in tracking',
-      'Low-stock alerts before service starts',
-      'Tight fit with your existing menu & bills',
+      'Support for kg, gm, ltr, ml, and pcs units',
+      'Low-stock alerts before service begins',
+      'Auto stock deduction from menu recipes on billing',
     ],
-    status: 'soon',
+    status: 'live',
   },
 ]
 

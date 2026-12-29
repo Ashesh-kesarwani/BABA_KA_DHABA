@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getSessionProfile } from '@/lib/auth'
+
+function csvCell(value: unknown) {
+  const str = String(value ?? '')
+  // Guard against spreadsheet formula injection.
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
+function isDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const d = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value
+}
+
+export async function GET(request: NextRequest) {
+  const session = await getSessionProfile()
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (session.profile.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+
+  const { searchParams } = new URL(request.url)
+  const from = searchParams.get('from') ?? ''
+  const to = searchParams.get('to') ?? ''
+  if (!isDate(from) || !isDate(to) || from > to) {
+    return NextResponse.json({ error: 'Invalid date range' }, { status: 400 })
+  }
+
+  const { data, error } = await session.supabase.rpc('get_advanced_reports', {
+    p_from: from,
+    p_to: to,
+  })
+  if (error || !data) {
+    return NextResponse.json({ error: 'Report unavailable' }, { status: 500 })
+  }
+
+  const bills = (data as { bills?: Record<string, unknown>[] }).bills ?? []
+  const headers = [
+    'bill_number',
+    'created_at',
+    'table_name',
+    'payment_mode',
+    'subtotal',
+    'discount_amount',
+    'taxable_amount',
+    'cgst_amount',
+    'sgst_amount',
+    'gst_amount',
+    'total',
+  ]
+
+  const lines = [
+    headers.join(','),
+    ...bills.map((row) => headers.map((h) => csvCell(row[h])).join(',')),
+  ]
+
+  return new NextResponse(lines.join('\n'), {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="dinedesk-sales-${from}-to-${to}.csv"`,
+    },
+  })
+}

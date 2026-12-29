@@ -30,6 +30,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
               <Link href="/billing" className="rounded-full px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-cream hover:text-ink sm:text-sm">
                 Billing
               </Link>
+              <Link href="/hub" className="rounded-full px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-cream hover:text-ink sm:text-sm">
+                Modules
+              </Link>
               {isAdmin && (
                 <>
                   <Link href="/inventory" className="rounded-full px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-cream hover:text-ink sm:text-sm">

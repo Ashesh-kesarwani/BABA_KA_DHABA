@@ -7,7 +7,7 @@ export function Footer() {
       <div className="relative overflow-hidden">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-ember/20 blur-3xl" />
         <div className="relative mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
-          <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+          <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.3fr_0.9fr_0.9fr_0.9fr_1.1fr]">
             <div>
               <Link
                 href="/"
@@ -21,8 +21,8 @@ export function Footer() {
                 </span>
               </Link>
               <p className="mt-4 max-w-xs text-sm leading-relaxed text-cream/70">
-                Calm, fast restaurant POS software built for counters, tables, kitchens, and GST
-                billing across India.
+                Calm, fast restaurant POS software built for counters, tables, kitchens, inventory,
+                and GST billing across India.
               </p>
             </div>
 
@@ -34,6 +34,11 @@ export function Footer() {
                 <li>
                   <Link href="/features" className="transition hover:text-white">
                     Features
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/marketplace" className="transition hover:text-white">
+                    Marketplace
                   </Link>
                 </li>
                 <li>
@@ -56,22 +61,65 @@ export function Footer() {
 
             <div>
               <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-cream/55">
-                Company
+                Solutions
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm text-cream/80">
                 <li>
-                  <Link href="/" className="transition hover:text-white">
-                    Home
+                  <Link href="/outlets#fine-dine" className="transition hover:text-white">
+                    Fine Dine
                   </Link>
                 </li>
+                <li>
+                  <Link href="/outlets#qsr" className="transition hover:text-white">
+                    QSR &amp; Fast Food
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/outlets#cafe" className="transition hover:text-white">
+                    Cafes
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/outlets#cloud-kitchen" className="transition hover:text-white">
+                    Cloud Kitchens
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/outlets" className="transition hover:text-white">
+                    All 10 formats →
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-cream/55">
+                Company
+              </h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-cream/80">
                 <li>
                   <Link href="/about" className="transition hover:text-white">
                     About
                   </Link>
                 </li>
                 <li>
+                  <Link href="/help" className="transition hover:text-white">
+                    Help &amp; FAQs
+                  </Link>
+                </li>
+                <li>
                   <Link href="/contact" className="transition hover:text-white">
                     Contact
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="transition hover:text-white">
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="transition hover:text-white">
+                    Terms of Service
                   </Link>
                 </li>
               </ul>
@@ -100,7 +148,17 @@ export function Footer() {
 
           <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-cream/12 pt-6 text-xs text-cream/55 sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} DineDesk. All rights reserved.</p>
-            <p>Built for Indian restaurants, cafes, and dhabas.</p>
+            <div className="flex items-center gap-4">
+              <Link href="/privacy" className="transition hover:text-cream">
+                Privacy
+              </Link>
+              <Link href="/terms" className="transition hover:text-cream">
+                Terms
+              </Link>
+              <Link href="/help" className="transition hover:text-cream">
+                Help
+              </Link>
+            </div>
           </div>
         </div>
       </div>

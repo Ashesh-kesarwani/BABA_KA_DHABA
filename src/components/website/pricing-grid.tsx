@@ -43,6 +43,7 @@ const PLANS: Plan[] = [
     highlights: [
       'Everything in Starter',
       'Realtime kitchen screen (KOT)',
+      'Inventory, recipes & low-stock alerts',
       'Printable kitchen order tickets',
       'Admin sales & payment-mode reports',
       'Top-selling dish analytics (IST)',
@@ -60,7 +61,7 @@ const PLANS: Plan[] = [
       'Multi-outlet onboarding plan',
       'Dedicated menu & staff setup',
       'Priority support during shift hours',
-      'Early access to inventory updates',
+      'In-app staff account management',
     ],
     cta: 'Talk to Our Team',
   },

@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { PLATFORM_STATS, SHIFT_STORIES } from '@/components/website/catalog-data'
 import { CtaBand } from '@/components/website/cta-band'
 import { LIVE_FEATURES, type FeatureId } from '@/components/website/feature-data'
+import { MarketplaceSection } from '@/components/website/marketplace-section'
+import { OutletTypesSection } from '@/components/website/outlet-types-section'
 import {
   ArrowRightIcon,
   BookOpenIcon,
@@ -13,6 +16,7 @@ import {
   ReceiptIcon,
   ShieldIcon,
   TableIcon,
+  UsersIcon,
 } from '@/components/website/icons'
 import { PosPreview } from '@/components/website/pos-preview'
 
@@ -26,6 +30,8 @@ function FeatureIcon({ id }: { id: FeatureId }) {
   switch (id) {
     case 'roles':
       return <ShieldIcon className="h-5 w-5" />
+    case 'staff':
+      return <UsersIcon className="h-5 w-5" />
     case 'menu':
       return <BookOpenIcon className="h-5 w-5" />
     case 'tables':
@@ -123,6 +129,19 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+        <div className="grid grid-cols-2 gap-4 rounded-[2rem] bg-moss px-6 py-7 text-cream shadow-[0_24px_70px_-42px_rgba(31,68,56,0.75)] sm:grid-cols-4 sm:px-10">
+          {PLATFORM_STATS.map((stat) => (
+            <div key={stat.label} className="text-center sm:text-left">
+              <p className="font-serif text-3xl font-semibold text-white sm:text-4xl">
+                {stat.value}
+              </p>
+              <p className="mt-1 text-xs font-medium text-cream/70 sm:text-sm">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
         <div className="grid gap-4 rounded-[2rem] border border-ink/10 bg-white/80 p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.4)] sm:p-8 lg:grid-cols-3 lg:gap-8">
           {FLOW_STEPS.map((item, idx) => (
             <div
@@ -160,7 +179,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {LIVE_FEATURES.map((feature) => (
             <article
               key={feature.id}
@@ -174,31 +193,35 @@ export default function HomePage() {
             </article>
           ))}
         </div>
+      </section>
 
-        <div className="mt-5 flex flex-col gap-4 rounded-[1.75rem] border border-dashed border-moss/30 bg-moss/5 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-moss/12 text-moss">
-              <BoxIcon className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-moss">
-                Coming Next
+      <OutletTypesSection compact />
+
+      <MarketplaceSection compact />
+
+      <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8 sm:pt-24">
+        <div className="max-w-xl">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+            Across Every Shift
+          </p>
+          <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+            Why teams replace paper slips with DineDesk.
+          </h2>
+        </div>
+
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {SHIFT_STORIES.map((story) => (
+            <article
+              key={story.title}
+              className="rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.35)]"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ember">
+                {story.tag}
               </p>
-              <h3 className="mt-0.5 font-serif text-xl font-semibold text-ink">
-                Inventory &amp; stock tracking
-              </h3>
-              <p className="mt-1 text-sm text-ink/65">
-                Low-stock alerts and ingredient tracking are next on the DineDesk roadmap.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/features#inventory"
-            className="inline-flex w-fit shrink-0 items-center gap-1.5 text-sm font-semibold text-moss hover:text-ember"
-          >
-            See roadmap
-            <ArrowRightIcon className="h-4 w-4" />
-          </Link>
+              <h3 className="mt-3 font-serif text-xl font-semibold text-ink">{story.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink/65">{story.body}</p>
+            </article>
+          ))}
         </div>
       </section>
 

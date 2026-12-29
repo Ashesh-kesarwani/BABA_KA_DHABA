@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
 import { cardClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
@@ -125,9 +126,17 @@ export default async function ReportsPage({
             Sirf paid bills ka hisaab. Date range chun kar report dekhein.
           </p>
         </div>
-        <span className="rounded-full bg-moss px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-cream">
-          Admin access
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/reports/advanced"
+            className="rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-bold text-ink transition hover:border-ember hover:text-ember"
+          >
+            GST &amp; CSV Export →
+          </Link>
+          <span className="rounded-full bg-moss px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-cream">
+            Admin access
+          </span>
+        </div>
       </header>
 
       <section className={`${cardClass} mb-8`}>

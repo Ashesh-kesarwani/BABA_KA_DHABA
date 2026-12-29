@@ -9,8 +9,9 @@ import { ArrowRightIcon, CloseIcon, LoginIcon, MenuIcon } from './icons'
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/features', label: 'Features' },
+  { href: '/outlets', label: 'Outlets' },
+  { href: '/marketplace', label: 'Marketplace' },
   { href: '/pricing', label: 'Pricing' },
-  { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ]
 

@@ -155,3 +155,14 @@ export function SparkIcon(props: IconProps) {
     </Svg>
   )
 }
+
+export function UsersIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+      <circle cx="17" cy="9" r="2.2" />
+      <path d="M16.5 14c2.2 0 4 1.6 4 4" />
+    </Svg>
+  )
+}
