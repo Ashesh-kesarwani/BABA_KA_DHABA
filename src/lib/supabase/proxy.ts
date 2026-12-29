@@ -1,6 +1,13 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+const PUBLIC_PATHS = new Set(['/', '/features', '/pricing', '/about', '/contact', '/book-demo'])
+
+function isPublicPath(pathname: string) {
+  const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return PUBLIC_PATHS.has(normalized) || normalized.startsWith('/login')
+}
+
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -22,7 +29,7 @@ export async function updateSession(request: NextRequest) {
   })
 
   const { data } = await supabase.auth.getClaims()
-  if (!data?.claims && !request.nextUrl.pathname.startsWith('/login')) {
+  if (!data?.claims && !isPublicPath(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
