@@ -14,7 +14,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Brand />
           <div className="flex items-center gap-2">
-            <nav aria-label="Main" className="flex items-center gap-1 rounded-full border border-ink/10 bg-white/60 p-1">
+            <nav aria-label="Main" className="flex flex-wrap items-center gap-1 rounded-full border border-ink/10 bg-white/60 p-1">
               <Link href="/dashboard" className="rounded-full px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-cream hover:text-ink sm:text-sm">
                 Dashboard
               </Link>
@@ -37,6 +37,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
                   </Link>
                   <Link href="/reports" className="rounded-full px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-cream hover:text-ink sm:text-sm">
                     Reports
+                  </Link>
+                  <Link href="/staff" className="rounded-full px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-cream hover:text-ink sm:text-sm">
+                    Staff
                   </Link>
                 </>
               )}
