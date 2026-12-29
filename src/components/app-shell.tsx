@@ -1,9 +1,13 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { logout } from '@/app/dashboard/actions'
+import { getSessionProfile } from '@/lib/auth'
 import { Brand } from '@/components/brand'
 
-export function AppShell({ children }: { children: ReactNode }) {
+export async function AppShell({ children }: { children: ReactNode }) {
+  const session = await getSessionProfile()
+  const isAdmin = session?.profile.role === 'admin'
+
   return (
     <div className="min-h-screen bg-cream text-ink">
       <header className="mx-auto max-w-6xl px-5 pt-5 sm:px-8 sm:pt-7">
@@ -26,6 +30,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link href="/billing" className="rounded-full px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-cream hover:text-ink sm:text-sm">
                 Billing
               </Link>
+              {isAdmin && (
+                <Link href="/reports" className="rounded-full px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-cream hover:text-ink sm:text-sm">
+                  Reports
+                </Link>
+              )}
             </nav>
             <form action={logout}>
               <button
