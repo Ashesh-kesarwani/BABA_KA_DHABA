@@ -5,7 +5,7 @@ import { OutletTypesSection } from '@/components/website/outlet-types-section'
 export const metadata: Metadata = {
   title: 'Outlet Types',
   description:
-    'DineDesk supports Fine Dine, QSR, Cafes, Dhabas, Cloud Kitchens, Bakeries, Bars, Food Courts, Desserts, and growing chains.',
+    'BABA KA DHABA supports Fine Dine, QSR, Cafes, Dhabas, Cloud Kitchens, Bakeries, Bars, Food Courts, Desserts, and growing chains.',
 }
 
 export default function OutletsPage() {
@@ -19,7 +19,7 @@ export default function OutletsPage() {
           </h1>
           <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
             Whether you run a single highway dhaba, a bustling QSR counter, or a multi-station
-            cloud kitchen, DineDesk keeps billing, KOTs, inventory, and reports straightforward.
+            cloud kitchen, BABA KA DHABA keeps billing, KOTs, inventory, and reports straightforward.
           </p>
         </div>
       </section>

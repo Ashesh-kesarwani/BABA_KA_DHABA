@@ -5,7 +5,7 @@ import { ArrowRightIcon, CheckIcon } from '@/components/website/icons'
 
 export const metadata: Metadata = {
   title: 'Partner & Reseller Program',
-  description: 'Partner with DineDesk to bring modern GST billing and POS software to restaurants in your city.',
+  description: 'Partner with BABA KA DHABA to bring modern GST billing and POS software to restaurants in your city.',
 }
 
 const TRACKS = [
@@ -35,7 +35,7 @@ export default function PartnersPage() {
             Partners &amp; Resellers
           </p>
           <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Grow local restaurants with DineDesk.
+            Grow local restaurants with BABA KA DHABA.
           </h1>
           <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
             Whether you sell thermal printers, advise on GST filings, or consult for cafes and

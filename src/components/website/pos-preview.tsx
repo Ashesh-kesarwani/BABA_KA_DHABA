@@ -2,7 +2,7 @@ export function PosPreview() {
   return (
     <div
       className="relative mx-auto w-full max-w-lg lg:mx-0 lg:ml-auto"
-      aria-label="Illustration of DineDesk tables, KOT ticket, and GST bill"
+      aria-label="Illustration of BABA KA DHABA tables, KOT ticket, and GST bill"
     >
       <div className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full bg-ember/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-10 -left-10 h-60 w-60 rounded-full bg-moss/20 blur-3xl" />

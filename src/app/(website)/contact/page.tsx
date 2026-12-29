@@ -6,7 +6,7 @@ import { ClockIcon, LoginIcon, MailIcon, PhoneIcon } from '@/components/website/
 export const metadata: Metadata = {
   title: 'Contact',
   description:
-    'Contact DineDesk for pricing questions, onboarding help, or to book a live restaurant POS demo.',
+    'Contact BABA KA DHABA for pricing questions, onboarding help, or to book a live restaurant POS demo.',
 }
 
 export default function ContactPage() {
@@ -40,7 +40,7 @@ export default function ContactPage() {
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-cream/55">
                       Email
                     </p>
-                    <p className="mt-0.5 font-medium text-cream">hello@dinedesk.in</p>
+                    <p className="mt-0.5 font-medium text-cream">hello@babakadhaba.in</p>
                   </div>
                 </li>
                 <li className="flex items-start gap-3.5">
@@ -69,7 +69,7 @@ export default function ContactPage() {
             </div>
 
             <div className="relative mt-10 rounded-2xl border border-cream/15 bg-cream/8 p-5">
-              <p className="text-xs font-semibold text-cream/85">Already using DineDesk?</p>
+              <p className="text-xs font-semibold text-cream/85">Already using BABA KA DHABA?</p>
               <Link
                 href="/login"
                 className="mt-3 inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 text-xs font-bold text-moss transition hover:bg-ember hover:text-white"

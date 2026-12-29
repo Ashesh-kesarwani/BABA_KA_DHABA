@@ -67,7 +67,7 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
         <article className="rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_20px_60px_-35px_rgba(29,26,22,0.45)] sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
           <header className="flex flex-wrap items-start justify-between gap-4 border-b border-dashed border-ink/15 pb-5">
             <div>
-              <p className="font-serif text-2xl font-semibold tracking-tight">DineDesk</p>
+              <p className="font-serif text-2xl font-semibold tracking-tight">BABA KA DHABA</p>
               <p className="mt-1 text-xs text-ink/60">Kitchen Order Ticket (KOT)</p>
             </div>
             <div className="text-right">

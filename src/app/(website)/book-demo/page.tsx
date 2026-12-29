@@ -6,7 +6,7 @@ import { CheckIcon, LoginIcon } from '@/components/website/icons'
 export const metadata: Metadata = {
   title: 'Book a Demo',
   description:
-    'Book a free live walkthrough of DineDesk restaurant POS — tables, orders, live KOT kitchen screen, GST billing, and sales reports.',
+    'Book a free live walkthrough of BABA KA DHABA restaurant POS — tables, orders, live KOT kitchen screen, GST billing, and sales reports.',
 }
 
 const PLAN_NOTES: Record<string, string> = {
@@ -46,7 +46,7 @@ export default async function BookDemoPage({
                 20-Minute Walkthrough
               </span>
               <h1 className="mt-5 font-serif text-3xl font-semibold leading-tight sm:text-4xl">
-                See DineDesk running like a real service shift.
+                See BABA KA DHABA running like a real service shift.
               </h1>
               <p className="mt-4 text-sm leading-relaxed text-cream/75">
                 Leave your details and we will give you a quick, no-pressure demo tailored to your

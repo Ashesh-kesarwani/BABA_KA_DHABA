@@ -17,10 +17,10 @@ export async function Footer() {
                 className="inline-flex w-fit items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/40"
               >
                 <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ember font-serif text-2xl font-bold text-white shadow-lg shadow-black/20">
-                  D
+                  B
                 </span>
-                <span className="font-serif text-2xl font-semibold tracking-tight text-cream">
-                  DineDesk
+                <span className="font-serif text-xl font-semibold tracking-tight text-cream">
+                  BABA KA DHABA
                 </span>
               </Link>
               <p className="mt-4 max-w-xs text-sm leading-relaxed text-cream/70">
@@ -144,7 +144,7 @@ export async function Footer() {
               <ul className="mt-4 space-y-3 text-sm text-cream/80">
                 <li className="flex items-center gap-2.5">
                   <MailIcon className="h-4 w-4 shrink-0 text-ember" />
-                  <span>hello@dinedesk.in</span>
+                  <span>hello@babakadhaba.in</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <PhoneIcon className="h-4 w-4 shrink-0 text-ember" />
@@ -159,7 +159,7 @@ export async function Footer() {
           </div>
 
           <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-cream/12 pt-6 text-xs text-cream/55 sm:flex-row sm:items-center">
-            <p>© {new Date().getFullYear()} DineDesk. All rights reserved. · India (INR ₹)</p>
+            <p>© {new Date().getFullYear()} BABA KA DHABA. All rights reserved. · India (INR ₹)</p>
             <div className="flex flex-wrap items-center gap-4">
               <Link href="/privacy" className="transition hover:text-cream">
                 {m.footerPrivacy}

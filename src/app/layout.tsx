@@ -5,7 +5,7 @@ import { getServerLang } from '@/lib/i18n-server'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: { default: 'DineDesk POS', template: '%s · DineDesk' },
+  title: { default: 'BABA KA DHABA POS', template: '%s · BABA KA DHABA' },
   description: 'Restaurant POS, GST billing, inventory, and staff management.',
 }
 

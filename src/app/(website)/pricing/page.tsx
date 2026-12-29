@@ -6,7 +6,7 @@ import { PricingGrid } from '@/components/website/pricing-grid'
 export const metadata: Metadata = {
   title: 'Pricing',
   description:
-    'Transparent monthly and annual INR pricing plans for DineDesk restaurant POS and GST billing.',
+    'Transparent monthly and annual INR pricing plans for BABA KA DHABA restaurant POS and GST billing.',
 }
 
 const INCLUDED_ITEMS = [
@@ -20,8 +20,8 @@ const INCLUDED_ITEMS = [
 
 const FAQS = [
   {
-    q: 'Do we need special hardware to run DineDesk?',
-    a: 'No. DineDesk runs right inside any modern browser on your existing laptop, desktop, or tablet. Any standard browser-compatible printer can print bills and KOT tickets.',
+    q: 'Do we need special hardware to run BABA KA DHABA?',
+    a: 'No. BABA KA DHABA runs right inside any modern browser on your existing laptop, desktop, or tablet. Any standard browser-compatible printer can print bills and KOT tickets.',
   },
   {
     q: 'Can Cashiers view sales reports or edit staff roles?',
@@ -29,7 +29,7 @@ const FAQS = [
   },
   {
     q: 'How does GST billing work?',
-    a: 'DineDesk automatically splits GST into CGST and SGST on generated bills, records the payment mode (Cash, UPI, or Card), and produces clean printable invoices.',
+    a: 'BABA KA DHABA automatically splits GST into CGST and SGST on generated bills, records the payment mode (Cash, UPI, or Card), and produces clean printable invoices.',
   },
   {
     q: 'How do we get started?',

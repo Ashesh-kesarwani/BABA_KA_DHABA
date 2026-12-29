@@ -5,7 +5,7 @@ import { MarketplaceSection } from '@/components/website/marketplace-section'
 export const metadata: Metadata = {
   title: 'Marketplace & Integrations',
   description:
-    'Explore the DineDesk product suite, planned add-ons, and third-party integration status including Zomato, Swiggy, Tally, and payment gateways.',
+    'Explore the BABA KA DHABA product suite, planned add-ons, and third-party integration status including Zomato, Swiggy, Tally, and payment gateways.',
 }
 
 export default function MarketplacePage() {
@@ -20,7 +20,7 @@ export default function MarketplacePage() {
             One platform suite, honest integration status.
           </h1>
           <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
-            See every DineDesk module that runs live today, what is planned next on our roadmap,
+            See every BABA KA DHABA module that runs live today, what is planned next on our roadmap,
             and which integrations require official partner APIs or external hardware.
           </p>
         </div>

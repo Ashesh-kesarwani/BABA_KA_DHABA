@@ -1,7 +1,7 @@
 export type Lang = 'en' | 'hi'
 
-export const LANG_COOKIE = 'dinedesk_lang'
-export const OUTLET_COOKIE = 'dinedesk_outlet'
+export const LANG_COOKIE = 'babakadhaba_lang'
+export const OUTLET_COOKIE = 'babakadhaba_outlet'
 
 export function normalizeLang(value: string | undefined | null): Lang {
   return value === 'hi' ? 'hi' : 'en'
@@ -25,7 +25,7 @@ export const MESSAGES = {
     heroBadge: 'Restaurant POS · Made for India',
     heroTitle: 'From counter to kitchen, one calm flow.',
     heroSubtitle:
-      'DineDesk brings tables, dine-in orders, live kitchen tickets (KOT), GST billing, inventory, and daily sales reports together — without bulky menus or confusing setup.',
+      'BABA KA DHABA brings tables, dine-in orders, live kitchen tickets (KOT), GST billing, inventory, and daily sales reports together — without bulky menus or confusing setup.',
     ctaBookDemo: 'Book a Free Demo',
     ctaStaffLogin: 'Staff Login',
     trustGst: 'GST-ready CGST & SGST breakdown',
@@ -36,7 +36,7 @@ export const MESSAGES = {
     featuresTitle: 'Everything your floor and kitchen need today.',
     exploreAllFeatures: 'Explore all features',
     storiesEyebrow: 'Across Every Shift',
-    storiesTitle: 'Why teams replace paper slips with DineDesk.',
+    storiesTitle: 'Why teams replace paper slips with BABA KA DHABA.',
     pricingEyebrow: 'Simple Pricing',
     pricingTitle: 'Clear plans that scale with your outlet.',
     pricingSubtitle:
@@ -44,7 +44,7 @@ export const MESSAGES = {
     comparePlans: 'Compare Plans',
     customQuote: 'Ask for custom quote',
     demoEyebrow: 'Book Free Demo',
-    demoTitle: 'See DineDesk running with your menu.',
+    demoTitle: 'See BABA KA DHABA running with your menu.',
     demoSubtitle:
       'Share your name, phone, and restaurant details for a quick walkthrough of billing, KOTs, inventory, and GST reports.',
     faqsEyebrow: 'FAQs',
@@ -80,14 +80,14 @@ export const MESSAGES = {
     // Login & Dashboard
     loginEyebrow: 'Staff login',
     loginTitle: 'Welcome back.',
-    loginSubtitle: 'Sign in with your DineDesk account.',
+    loginSubtitle: 'Sign in with your BABA KA DHABA account.',
     loginEmail: 'Email',
     loginPassword: 'Password',
     loginSubmit: 'Sign in',
     loginFooter: 'Need an account? Contact your restaurant Admin.',
     dashEyebrow: 'Dashboard',
     dashWelcome: 'Welcome',
-    dashRolePrefix: 'You are signed in to the DineDesk',
+    dashRolePrefix: 'You are signed in to the BABA KA DHABA',
     dashRoleSuffix: 'workspace.',
     dashYourRole: 'Your role',
     // Inner POS headings (Full Hindi toggle)
@@ -125,7 +125,7 @@ export const MESSAGES = {
     heroBadge: 'रेस्टोरेंट POS · भारत के लिए निर्मित',
     heroTitle: 'काउंटर से किचन तक, एक सरल और तेज़ फ्लो।',
     heroSubtitle:
-      'DineDesk आपकी टेबल्स, डाइन-इन ऑर्डर्स, लाइव किचन टिकट (KOT), GST बिलिंग, इन्वेंटरी और डेली सेल्स रिपोर्ट को एक ही जगह जोड़ता है।',
+      'BABA KA DHABA आपकी टेबल्स, डाइन-इन ऑर्डर्स, लाइव किचन टिकट (KOT), GST बिलिंग, इन्वेंटरी और डेली सेल्स रिपोर्ट को एक ही जगह जोड़ता है।',
     ctaBookDemo: 'फ्री डेमो बुक करें',
     ctaStaffLogin: 'स्टाफ लॉगिन',
     trustGst: 'GST-रेडी CGST और SGST विवरण',
@@ -136,7 +136,7 @@ export const MESSAGES = {
     featuresTitle: 'आपके फ्लोर और किचन की हर ज़रूरत एक जगह।',
     exploreAllFeatures: 'सभी फीचर्स देखें',
     storiesEyebrow: 'हर शिफ्ट में भरोसेमंद',
-    storiesTitle: 'रेस्टोरेंट टीमें कागज़ की पर्चियाँ छोड़कर DineDesk क्यों चुनती हैं।',
+    storiesTitle: 'रेस्टोरेंट टीमें कागज़ की पर्चियाँ छोड़कर BABA KA DHABA क्यों चुनती हैं।',
     pricingEyebrow: 'सरल प्राइसिंग',
     pricingTitle: 'आपके आउटलेट के साथ बढ़ने वाले स्पष्ट प्लान।',
     pricingSubtitle:
@@ -144,7 +144,7 @@ export const MESSAGES = {
     comparePlans: 'प्लान की तुलना करें',
     customQuote: 'कस्टम कोट मांगें',
     demoEyebrow: 'फ्री डेमो बुक करें',
-    demoTitle: 'अपने मेन्यू के साथ DineDesk को लाइव देखें।',
+    demoTitle: 'अपने मेन्यू के साथ BABA KA DHABA को लाइव देखें।',
     demoSubtitle:
       'बिलिंग, KOT, इन्वेंटरी और GST रिपोर्ट्स के त्वरित डेमो के लिए अपना नाम, फोन और रेस्टोरेंट विवरण साझा करें।',
     faqsEyebrow: 'सवाल-जवाब',
@@ -180,14 +180,14 @@ export const MESSAGES = {
     // Login & Dashboard
     loginEyebrow: 'स्टाफ लॉगिन',
     loginTitle: 'पुनः स्वागत है।',
-    loginSubtitle: 'अपने DineDesk अकाउंट से साइन इन करें।',
+    loginSubtitle: 'अपने BABA KA DHABA अकाउंट से साइन इन करें।',
     loginEmail: 'ईमेल',
     loginPassword: 'पासवर्ड',
     loginSubmit: 'साइन इन करें',
     loginFooter: 'अकाउंट चाहिए? अपने रेस्टोरेंट एडमिन से संपर्क करें।',
     dashEyebrow: 'डैशबोर्ड',
     dashWelcome: 'स्वागत है',
-    dashRolePrefix: 'आप DineDesk के',
+    dashRolePrefix: 'आप BABA KA DHABA के',
     dashRoleSuffix: 'वर्कस्पेस में साइन इन हैं।',
     dashYourRole: 'आपका रोल',
     // Inner POS headings (Full Hindi toggle)

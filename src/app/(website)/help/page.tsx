@@ -7,7 +7,7 @@ import { ArrowRightIcon } from '@/components/website/icons'
 export const metadata: Metadata = {
   title: 'Help & FAQs',
   description:
-    'Answers on Admin and Cashier setup, GST billing, KOT printing, inventory auto-deduction, and DineDesk support.',
+    'Answers on Admin and Cashier setup, GST billing, KOT printing, inventory auto-deduction, and BABA KA DHABA support.',
 }
 
 export default function HelpPage() {

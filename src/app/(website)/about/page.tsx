@@ -6,7 +6,7 @@ import { ArrowRightIcon, ShieldIcon, SparkIcon, TableIcon } from '@/components/w
 export const metadata: Metadata = {
   title: 'About',
   description:
-    'Learn why DineDesk was built: calm, fast, clutter-free restaurant POS software for Indian cafes, dhabas, and family restaurants.',
+    'Learn why BABA KA DHABA was built: calm, fast, clutter-free restaurant POS software for Indian cafes, dhabas, and family restaurants.',
 }
 
 const PRINCIPLES = [
@@ -53,7 +53,7 @@ export default function AboutPage() {
         <div className="grid items-end gap-8 lg:grid-cols-[1.2fr_0.8fr]">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
-              About DineDesk
+              About BABA KA DHABA
             </p>
             <h1 className="mt-3 font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
               Restaurant software that respects how busy a real shift gets.
@@ -61,7 +61,7 @@ export default function AboutPage() {
           </div>
           <p className="text-sm leading-relaxed text-ink/70 sm:text-base">
             Most billing tools feel cluttered, outdated, or buried under buttons nobody uses.
-            DineDesk takes the opposite path — only the screens your team actually touches, crafted
+            BABA KA DHABA takes the opposite path — only the screens your team actually touches, crafted
             to be learned in minutes.
           </p>
         </div>
@@ -77,7 +77,7 @@ export default function AboutPage() {
               Built step by step, starting from the floor up.
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-cream/80 sm:text-base">
-              We started DineDesk by focusing on the everyday backbone of Indian food businesses:
+              We started BABA KA DHABA by focusing on the everyday backbone of Indian food businesses:
               secure staff logins, clear menus, table-side ordering, real-time kitchen tickets,
               accurate GST billing, and honest daily sales reports.
             </p>
@@ -88,7 +88,7 @@ export default function AboutPage() {
           </div>
           <div className="rounded-3xl border border-cream/15 bg-cream/8 p-6 font-mono text-xs text-cream/90">
             <p className="border-b border-dashed border-cream/20 pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-cream/65">
-              DineDesk Checklist
+              BABA KA DHABA Checklist
             </p>
             <ul className="mt-4 space-y-2.5">
               <li className="flex justify-between">

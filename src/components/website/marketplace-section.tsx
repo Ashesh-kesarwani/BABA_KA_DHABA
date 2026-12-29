@@ -67,7 +67,7 @@ export function MarketplaceSection({ compact = false }: { compact?: boolean }) {
             Third-party connections &amp; hardware compatibility.
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/65 sm:text-base">
-            Items marked <strong>Live</strong> work inside DineDesk right now. Items marked{' '}
+            Items marked <strong>Live</strong> work inside BABA KA DHABA right now. Items marked{' '}
             <strong>Partner API</strong> require official third-party credentials, merchant KYC, or
             external hardware.
           </p>

@@ -3,7 +3,7 @@ import { ArrowRightIcon, LoginIcon } from './icons'
 
 export function CtaBand({
   title = 'Ready to move your counter off paper?',
-  description = 'See how DineDesk handles your tables, kitchen screen, GST bills, and daily reports in a quick 20-minute walkthrough.',
+  description = 'See how BABA KA DHABA handles your tables, kitchen screen, GST bills, and daily reports in a quick 20-minute walkthrough.',
 }: {
   title?: string
   description?: string

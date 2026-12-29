@@ -98,28 +98,28 @@ export const OUTLET_TYPES: OutletType[] = [
 
 export const PRODUCT_SUITE: SuiteItem[] = [
   {
-    name: 'DineDesk POS',
+    name: 'BABA KA DHABA POS',
     category: 'Core Operations',
     description: 'Menu, tables, dine-in orders, live KOT kitchen display, and GST billing in one place.',
     status: 'live',
     href: '/features#billing',
   },
   {
-    name: 'DineDesk Inventory',
+    name: 'BABA KA DHABA Inventory',
     category: 'Stock & Recipes',
     description: 'Ingredient units, low-stock alerts, dish recipes, and automatic deduction when bills are saved.',
     status: 'live',
     href: '/features#inventory',
   },
   {
-    name: 'DineDesk Staff',
+    name: 'BABA KA DHABA Staff',
     category: 'Team & Roles',
     description: 'Admin-only staff page to create Cashier logins, inspect accounts, and enforce permissions.',
     status: 'live',
     href: '/features#staff',
   },
   {
-    name: 'DineDesk Reports',
+    name: 'BABA KA DHABA Reports',
     category: 'Analytics',
     description: 'IST sales summary, Cash/UPI/Card split, daily sales table, and top 10 selling dishes.',
     status: 'live',
@@ -245,7 +245,7 @@ export const HELP_FAQS: FaqItem[] = [
     a: 'When a bill is created for an order, every linked recipe ingredient is automatically deducted from stock_items. Low-stock items are highlighted inside /inventory.',
   },
   {
-    q: 'Does DineDesk support live Zomato and Swiggy orders?',
+    q: 'Does BABA KA DHABA support live Zomato and Swiggy orders?',
     a: 'Not yet in this build. Live aggregator sync requires official Zomato/Swiggy partner API approval and credentials; check /marketplace for integration status.',
   },
   {
@@ -253,8 +253,8 @@ export const HELP_FAQS: FaqItem[] = [
     a: 'Yes. Both /kots/[id] (without prices) and /bills/[id] (with CGST/SGST breakdown) include clean print layouts compatible with standard and thermal browser printers.',
   },
   {
-    q: 'Which devices can run DineDesk?',
-    a: 'DineDesk runs in any modern browser on desktops, laptops, tablets, and phones with an internet connection. Offline desktop mode is not supported yet.',
+    q: 'Which devices can run BABA KA DHABA?',
+    a: 'BABA KA DHABA runs in any modern browser on desktops, laptops, tablets, and phones with an internet connection. Offline desktop mode is not supported yet.',
   },
   {
     q: 'How do I request onboarding or a demo?',

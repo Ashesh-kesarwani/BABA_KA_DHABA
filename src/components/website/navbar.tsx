@@ -38,7 +38,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/blog', label: 'Blog & Guides', desc: 'Playbooks & POS glossary' },
       { href: '/help', label: 'Help & FAQs', desc: 'Setup & billing answers' },
       { href: '/partners', label: 'Partners', desc: 'Reseller & channel program' },
-      { href: '/careers', label: 'Careers', desc: 'Join the DineDesk team' },
+      { href: '/careers', label: 'Careers', desc: 'Join the BABA KA DHABA team' },
       { href: '/about', label: 'About', desc: 'Our mission & story' },
     ],
   },

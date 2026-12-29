@@ -37,7 +37,7 @@ const TABS: {
     label: 'Kitchen (KDS)',
     title: 'Fire only new items straight to the live kitchen screen.',
     description:
-      'No duplicate cooking. DineDesk creates KOT batches with only unsent items, updates in real time, and prints price-free slips.',
+      'No duplicate cooking. BABA KA DHABA creates KOT batches with only unsent items, updates in real time, and prints price-free slips.',
     bullets: [
       'Realtime kitchen updates via Supabase Realtime',
       'One-click Mark Ready status for chefs & runners',

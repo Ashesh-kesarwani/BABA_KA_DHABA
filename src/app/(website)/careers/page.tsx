@@ -4,7 +4,7 @@ import { ArrowRightIcon } from '@/components/website/icons'
 
 export const metadata: Metadata = {
   title: 'Careers',
-  description: 'Join the DineDesk team building simple, reliable restaurant POS software for India.',
+  description: 'Join the BABA KA DHABA team building simple, reliable restaurant POS software for India.',
 }
 
 const AREAS = [

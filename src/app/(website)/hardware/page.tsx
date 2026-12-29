@@ -5,7 +5,7 @@ import { CheckIcon } from '@/components/website/icons'
 export const metadata: Metadata = {
   title: 'POS Hardware Compatibility',
   description:
-    'Check which thermal printers, tablets, billing laptops, cash drawers, and QR displays work smoothly with DineDesk.',
+    'Check which thermal printers, tablets, billing laptops, cash drawers, and QR displays work smoothly with BABA KA DHABA.',
 }
 
 const DEVICES = [
@@ -57,7 +57,7 @@ export default function HardwarePage() {
             Runs on the devices you already own.
           </h1>
           <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
-            DineDesk is browser-based — start on your existing laptop, tablet, and thermal printer
+            BABA KA DHABA is browser-based — start on your existing laptop, tablet, and thermal printer
             without buying locked-in proprietary terminals.
           </p>
         </div>

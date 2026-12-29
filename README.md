@@ -1,6 +1,6 @@
-# DineDesk
+# BABA KA DHABA
 
-DineDesk is a web-based restaurant POS and public website built with Next.js, TypeScript, Tailwind CSS, and Supabase.
+BABA KA DHABA is a web-based restaurant POS and public website built with Next.js, TypeScript, Tailwind CSS, and Supabase.
 It covers daily dine-in operations including menus, tables, orders, live kitchen tickets (KOT), GST billing, inventory tracking, and sales reports.
 It also includes a public marketing website with a demo request form connected to Supabase.
 

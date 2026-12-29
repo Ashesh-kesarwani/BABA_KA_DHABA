@@ -70,7 +70,7 @@ export default async function QuickBillPage({ params }: { params: Promise<{ id: 
         <article className="rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-md print:rounded-none print:border-0 print:p-0 print:shadow-none sm:p-8">
           <header className="flex items-start justify-between border-b border-dashed border-ink/15 pb-4">
             <div>
-              <p className="font-serif text-2xl font-semibold">DineDesk</p>
+              <p className="font-serif text-2xl font-semibold">BABA KA DHABA</p>
               <p className="text-xs uppercase tracking-wider text-ink/60">
                 {bill.order_type} Tax Invoice
               </p>

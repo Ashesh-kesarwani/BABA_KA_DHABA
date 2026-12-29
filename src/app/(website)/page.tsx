@@ -25,7 +25,7 @@ import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 
 export const metadata: Metadata = {
-  title: { absolute: 'DineDesk · Simple Restaurant POS & GST Billing' },
+  title: { absolute: 'BABA KA DHABA · Simple Restaurant POS & GST Billing' },
   description:
     'Run your tables, orders, kitchen screen (KOT), GST billing, and sales reports from one calm restaurant POS.',
 }

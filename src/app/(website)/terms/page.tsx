@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
-  description: 'Terms governing use of the DineDesk restaurant POS web application and public site.',
+  description: 'Terms governing use of the BABA KA DHABA restaurant POS web application and public site.',
 }
 
 const SECTIONS = [
@@ -12,11 +12,11 @@ const SECTIONS = [
   },
   {
     title: '2. Tax & GST Accuracy',
-    body: 'DineDesk calculates CGST and SGST from the GST rate configured by your Admin. Restaurants remain responsible for verifying tax rates and filing returns in line with local regulations.',
+    body: 'BABA KA DHABA calculates CGST and SGST from the GST rate configured by your Admin. Restaurants remain responsible for verifying tax rates and filing returns in line with local regulations.',
   },
   {
     title: '3. Service Availability',
-    body: 'DineDesk is a cloud-based web application requiring an active internet connection. Offline billing mode and native mobile apps are not included in the current release.',
+    body: 'BABA KA DHABA is a cloud-based web application requiring an active internet connection. Offline billing mode and native mobile apps are not included in the current release.',
   },
   {
     title: '4. Third-Party Services',

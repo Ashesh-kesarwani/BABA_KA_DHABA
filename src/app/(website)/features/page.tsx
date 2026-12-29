@@ -23,7 +23,7 @@ import {
 export const metadata: Metadata = {
   title: 'Features',
   description:
-    'Explore DineDesk restaurant POS features: Admin & Cashier logins, staff management, menu management, tables, live KOT kitchen screen, GST billing, inventory & recipes, and sales reports.',
+    'Explore BABA KA DHABA restaurant POS features: Admin & Cashier logins, staff management, menu management, tables, live KOT kitchen screen, GST billing, inventory & recipes, and sales reports.',
 }
 
 function FeatureIcon({ id }: { id: FeatureId }) {
@@ -75,9 +75,9 @@ function FeatureVisual({ id }: { id: FeatureId }) {
 
   if (id === 'staff') {
     const members = [
-      { name: 'Ashesh', email: 'owner@dinedesk.in', role: 'Admin' },
-      { name: 'Ravi Sharma', email: 'ravi@dinedesk.in', role: 'Cashier' },
-      { name: 'Priya Verma', email: 'priya@dinedesk.in', role: 'Cashier' },
+      { name: 'Ashesh', email: 'owner@babakadhaba.in', role: 'Admin' },
+      { name: 'Ravi Sharma', email: 'ravi@babakadhaba.in', role: 'Cashier' },
+      { name: 'Priya Verma', email: 'priya@babakadhaba.in', role: 'Cashier' },
     ]
     return (
       <div className="space-y-2.5 rounded-3xl border border-ink/10 bg-cream p-5">
@@ -212,7 +212,7 @@ function FeatureVisual({ id }: { id: FeatureId }) {
       <div className="rounded-3xl border border-ink/10 bg-cream p-5">
         <div className="mx-auto max-w-xs rounded-2xl border border-ink/10 bg-white p-5 font-mono text-xs shadow-md">
           <p className="border-b border-dashed border-ink/20 pb-2 text-center font-bold">
-            DINEDESK · TAX INVOICE #1042
+            BABA KA DHABA · TAX INVOICE #1042
           </p>
           <div className="mt-3 space-y-1.5 text-ink/75">
             <p className="flex justify-between">
@@ -315,7 +315,7 @@ export default function FeaturesPage() {
             Every workflow your shift relies on — kept simple.
           </h1>
           <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
-            No bloated enterprise screens. DineDesk focuses on the core steps that move an order
+            No bloated enterprise screens. BABA KA DHABA focuses on the core steps that move an order
             from table to kitchen to GST bill to daily sales report.
           </p>
         </div>
