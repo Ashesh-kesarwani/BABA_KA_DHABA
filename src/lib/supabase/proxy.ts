@@ -1,12 +1,11 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-const PUBLIC_PATHS = ['/', '/features', '/pricing', '/about', '/contact', '/book-demo', '/login']
+const PUBLIC_PATHS = new Set(['/', '/features', '/pricing', '/about', '/contact', '/book-demo'])
 
 function isPublicPath(pathname: string) {
-  return PUBLIC_PATHS.some((path) =>
-    path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`),
-  )
+  const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return PUBLIC_PATHS.has(normalized) || normalized === '/login' || normalized.startsWith('/login/')
 }
 
 export async function updateSession(request: NextRequest) {
