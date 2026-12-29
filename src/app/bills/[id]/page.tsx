@@ -1,0 +1,193 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { getSessionProfile } from '@/lib/auth'
+import { PrintButton } from './print-button'
+
+export const metadata: Metadata = { title: 'Bill' }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+type Bill = {
+  id: string
+  bill_number: string
+  table_name: string
+  subtotal: number | string
+  discount_type: string
+  discount_value: number | string
+  discount_amount: number | string
+  gst_rate: number | string
+  taxable_amount: number | string
+  cgst_amount: number | string
+  sgst_amount: number | string
+  gst_amount: number | string
+  total: number | string
+  payment_mode: string
+  created_at: string
+}
+
+type BillItem = {
+  item_name: string
+  unit_price: number | string
+  quantity: number
+  line_total: number | string
+}
+
+const priceFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+const dateFormatter = new Intl.DateTimeFormat('en-IN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Kolkata',
+})
+
+const paymentLabels: Record<string, string> = {
+  cash: 'Cash',
+  upi: 'UPI',
+  card: 'Card',
+}
+
+function money(value: number | string) {
+  return priceFormatter.format(Number(value))
+}
+
+function pct(value: number) {
+  return String(Number(value.toFixed(2)))
+}
+
+const rowClass = 'flex items-center justify-between gap-4 text-sm'
+
+export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  if (!UUID_RE.test(id)) notFound()
+
+  const session = await getSessionProfile()
+  if (!session) redirect('/login')
+
+  const { supabase } = session
+  const { data: billData, error: billError } = await supabase
+    .from('bills')
+    .select(
+      'id, bill_number, table_name, subtotal, discount_type, discount_value, discount_amount, gst_rate, taxable_amount, cgst_amount, sgst_amount, gst_amount, total, payment_mode, created_at',
+    )
+    .eq('id', id)
+    .maybeSingle()
+  if (billError || !billData) notFound()
+
+  const bill = billData as Bill
+  const { data: itemsData } = await supabase
+    .from('bill_items')
+    .select('item_name, unit_price, quantity, line_total')
+    .eq('bill_id', id)
+    .order('created_at')
+  const items = (itemsData ?? []) as BillItem[]
+
+  const gstRate = Number(bill.gst_rate)
+  const halfRate = pct(gstRate / 2)
+  const discountPercent =
+    bill.discount_type === 'percent' ? ` (${pct(Number(bill.discount_value))}%)` : ''
+
+  return (
+    <div className="min-h-screen bg-cream px-5 py-8 text-ink print:bg-white print:p-0">
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <Link
+            href="/billing"
+            className="text-sm font-bold text-ember hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ember/30"
+          >
+            ← Billing par wapas
+          </Link>
+          <PrintButton />
+        </div>
+
+        <article className="rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_20px_60px_-35px_rgba(29,26,22,0.45)] sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+          <header className="flex flex-wrap items-start justify-between gap-4 border-b border-dashed border-ink/15 pb-5">
+            <div>
+              <p className="font-serif text-2xl font-semibold tracking-tight">DineDesk</p>
+              <p className="mt-1 text-xs text-ink/60">Restaurant bill</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink/50">Bill number</p>
+              <p className="mt-1 font-mono text-sm font-bold">{bill.bill_number}</p>
+            </div>
+          </header>
+
+          <section className="grid gap-2 py-5 text-sm sm:grid-cols-2">
+            <p>
+              <span className="text-ink/60">Table: </span>
+              <span className="font-semibold">{bill.table_name}</span>
+            </p>
+            <p className="sm:text-right">
+              <span className="text-ink/60">Date: </span>
+              <span className="font-semibold">{dateFormatter.format(new Date(bill.created_at))}</span>
+            </p>
+          </section>
+
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-y border-ink/15 text-left text-[11px] uppercase tracking-wider text-ink/55">
+                <th className="py-2 font-bold">Item</th>
+                <th className="py-2 text-center font-bold">Qty</th>
+                <th className="py-2 text-right font-bold">Rate</th>
+                <th className="py-2 text-right font-bold">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, index) => (
+                <tr key={`${item.item_name}-${index}`} className="border-b border-dashed border-ink/10">
+                  <td className="py-2.5 pr-3 font-medium">{item.item_name}</td>
+                  <td className="py-2.5 text-center">{item.quantity}</td>
+                  <td className="py-2.5 text-right">{money(item.unit_price)}</td>
+                  <td className="py-2.5 text-right font-semibold">{money(item.line_total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <section className="mt-5 ml-auto w-full max-w-xs space-y-2">
+            <div className={rowClass}>
+              <span className="text-ink/60">Subtotal</span>
+              <span className="font-semibold">{money(bill.subtotal)}</span>
+            </div>
+            <div className={rowClass}>
+              <span className="text-ink/60">Discount{discountPercent}</span>
+              <span className="font-semibold">− {money(bill.discount_amount)}</span>
+            </div>
+            <div className={rowClass}>
+              <span className="text-ink/60">Taxable amount</span>
+              <span className="font-semibold">{money(bill.taxable_amount)}</span>
+            </div>
+            <div className={rowClass}>
+              <span className="text-ink/60">CGST ({halfRate}%)</span>
+              <span className="font-semibold">{money(bill.cgst_amount)}</span>
+            </div>
+            <div className={rowClass}>
+              <span className="text-ink/60">SGST ({halfRate}%)</span>
+              <span className="font-semibold">{money(bill.sgst_amount)}</span>
+            </div>
+            <div className={rowClass}>
+              <span className="text-ink/60">GST ({pct(gstRate)}%)</span>
+              <span className="font-semibold">{money(bill.gst_amount)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4 border-t border-ink/20 pt-2 text-base font-bold">
+              <span>Total</span>
+              <span>{money(bill.total)}</span>
+            </div>
+          </section>
+
+          <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-ink/15 pt-4 text-sm">
+            <span className="text-ink/60">Payment mode</span>
+            <span className="rounded-full bg-cream px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink">
+              {paymentLabels[bill.payment_mode] ?? bill.payment_mode}
+            </span>
+          </footer>
+        </article>
+      </div>
+    </div>
+  )
+}

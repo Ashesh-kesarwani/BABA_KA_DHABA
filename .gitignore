@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+server/node_modules/
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+!.env.local.example
+server/.env
+server/.env.*
+!server/.env.example
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+next-env.d.ts
+.nuxt/
+.output/
+*.tsbuildinfo
+
+# Logs / OS / tooling
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+coverage/
+.vercel/
+.cache/

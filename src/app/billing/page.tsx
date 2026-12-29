@@ -1,0 +1,196 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { getSessionProfile } from '@/lib/auth'
+import { updateGstRate } from './actions'
+import { cardClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
+
+export const metadata: Metadata = { title: 'Billing' }
+
+const notices: Record<string, string> = {
+  gst_updated: 'GST rate update ho gaya.',
+}
+
+const errors: Record<string, string> = {
+  forbidden: 'Sirf Admin GST rate change kar sakta hai.',
+  gst_rate: 'GST rate 0 se 100 ke beech rakhein.',
+  already_billed: 'Is order ka bill pehle hi ban chuka hai.',
+  order_missing: 'Order nahi mila ya bilkul naya order nahi hai.',
+  failed: 'Kuch galat ho gaya. Dobara try karein.',
+}
+
+const priceFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+const dateFormatter = new Intl.DateTimeFormat('en-IN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Kolkata',
+})
+
+type BillRow = {
+  id: string
+  bill_number: string
+  table_name: string
+  total: number | string
+  payment_mode: string
+  created_at: string
+}
+
+const paymentLabels: Record<string, string> = {
+  cash: 'Cash',
+  upi: 'UPI',
+  card: 'Card',
+}
+
+export default async function BillingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string; error?: string }>
+}) {
+  const session = await getSessionProfile()
+  if (!session) redirect('/login')
+
+  const { supabase, profile } = session
+  const isAdmin = profile.role === 'admin'
+
+  const [settingsResult, billsResult] = await Promise.all([
+    supabase.from('settings').select('gst_rate').eq('id', 1).maybeSingle(),
+    supabase
+      .from('bills')
+      .select('id, bill_number, table_name, total, payment_mode, created_at')
+      .order('created_at', { ascending: false }),
+  ])
+
+  const query = await searchParams
+  const notice = query.notice ? notices[query.notice] ?? null : null
+  const error = query.error
+    ? errors[query.error] ?? 'Kuch galat ho gaya. Dobara try karein.'
+    : null
+  const loadError = Boolean(settingsResult.error || billsResult.error)
+  const gstRate = Number(settingsResult.data?.gst_rate ?? 5)
+  const bills = (billsResult.data ?? []) as BillRow[]
+
+  const successClass =
+    'mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800'
+  const errorClass =
+    'mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
+
+  return (
+    <>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Billing</p>
+          <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+            Bills aur GST
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
+            Open order se bill banane ke liye Tables page se table kholein.
+          </p>
+        </div>
+        <span
+          className={
+            isAdmin
+              ? 'rounded-full bg-moss px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-cream'
+              : 'rounded-full border border-ink/15 bg-white/70 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ink/65'
+          }
+        >
+          {isAdmin ? 'Admin access' : 'Billing access'}
+        </span>
+      </header>
+
+      {loadError ? (
+        <p role="alert" className={errorClass}>
+          Billing data load nahi hua. Supabase mein billing SQL migration run karein, phir page refresh karein.
+        </p>
+      ) : (
+        <>
+          {notice && <p role="status" className={successClass}>{notice}</p>}
+          {error && <p role="alert" className={errorClass}>{error}</p>}
+
+          <section className={`${cardClass} mb-8`}>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-2xl font-semibold">GST rate</h2>
+                <p className="mt-1 text-xs leading-relaxed text-ink/65">
+                  CGST {Number((gstRate / 2).toFixed(2))}% + SGST {Number((gstRate / 2).toFixed(2))}% (kul {gstRate}%).
+                </p>
+              </div>
+              {!isAdmin && (
+                <span className="rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-ink">
+                  {gstRate}%
+                </span>
+              )}
+            </div>
+            {isAdmin && (
+              <form action={updateGstRate} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <label className="flex-1 space-y-2">
+                  <span className={labelClass}>GST rate (%)</span>
+                  <input
+                    name="gst_rate"
+                    type="number"
+                    required
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    defaultValue={gstRate}
+                    className={inputClass}
+                  />
+                </label>
+                <button type="submit" className={`${primaryButtonClass} sm:shrink-0`}>
+                  GST rate save karein
+                </button>
+              </form>
+            )}
+          </section>
+
+          <section>
+            <h2 className="mb-4 font-serif text-2xl font-semibold">Saved bills</h2>
+            {bills.length === 0 ? (
+              <div className="rounded-[1.75rem] border border-dashed border-ink/15 bg-white/60 px-6 py-12 text-center">
+                <p className="font-serif text-2xl font-semibold">Abhi koi bill nahi hai.</p>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
+                  Table kholkar order save karein, phir Bill banayein par click karein.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {bills.map((bill) => (
+                  <article
+                    key={bill.id}
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink/10 bg-white px-5 py-4 shadow-[0_12px_35px_-25px_rgba(29,26,22,0.35)]"
+                  >
+                    <div>
+                      <p className="font-mono text-sm font-bold text-ink">{bill.bill_number}</p>
+                      <p className="mt-1 text-xs text-ink/60">
+                        {bill.table_name} · {dateFormatter.format(new Date(bill.created_at))}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span className="rounded-full bg-cream px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink/65">
+                        {paymentLabels[bill.payment_mode] ?? bill.payment_mode}
+                      </span>
+                      <span className="text-sm font-bold text-ink">
+                        {priceFormatter.format(Number(bill.total))}
+                      </span>
+                      <Link
+                        href={`/bills/${bill.id}`}
+                        className="rounded-xl border border-ink/15 bg-white px-3.5 py-2 text-xs font-bold text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
+                      >
+                        Print view
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </>
+  )
+}

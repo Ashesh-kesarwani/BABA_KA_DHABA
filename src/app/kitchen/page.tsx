@@ -1,0 +1,232 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { getSessionProfile } from '@/lib/auth'
+import { markKotReady } from './actions'
+import { KitchenRealtime } from './kitchen-realtime'
+
+export const metadata: Metadata = { title: 'Kitchen' }
+
+const notices: Record<string, string> = {
+  ready: 'KOT ready mark ho gaya.',
+}
+
+const errors: Record<string, string> = {
+  kot_missing: 'KOT nahi mila. Page refresh karein.',
+  forbidden: 'Login dobara karein.',
+  failed: 'KOT update nahi hua. Dobara try karein.',
+}
+
+const dateFormatter = new Intl.DateTimeFormat('en-IN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Kolkata',
+})
+
+type KotRow = {
+  id: string
+  kot_number: string
+  table_name: string
+  status: 'pending' | 'ready'
+  created_at: string
+}
+
+type KotItemRow = {
+  kot_id: string
+  item_name: string
+  quantity: number
+}
+
+type KotWithItems = KotRow & {
+  items: { item_name: string; quantity: number }[]
+}
+
+const successClass =
+  'mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800'
+const errorClass =
+  'mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
+
+function KotCard({ kot }: { kot: KotWithItems }) {
+  const isPending = kot.status === 'pending'
+  return (
+    <article className="rounded-[1.75rem] border border-ink/10 bg-white p-5 shadow-[0_18px_50px_-30px_rgba(29,26,22,0.35)]">
+      <header className="flex items-start justify-between gap-3 border-b border-dashed border-ink/10 pb-3">
+        <div>
+          <p className="font-mono text-xs font-bold text-ink/60">{kot.kot_number}</p>
+          <h3 className="mt-1 font-serif text-2xl font-semibold text-ink">{kot.table_name}</h3>
+          <p className="mt-1 text-xs text-ink/60">
+            {dateFormatter.format(new Date(kot.created_at))}
+          </p>
+        </div>
+        <span
+          className={
+            isPending
+              ? 'rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800'
+              : 'rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800'
+          }
+        >
+          {isPending ? 'Pending' : 'Ready'}
+        </span>
+      </header>
+
+      <ul className="mt-4 space-y-2">
+        {kot.items.map((item, index) => (
+          <li
+            key={`${item.item_name}-${index}`}
+            className="flex items-center justify-between gap-3 text-sm"
+          >
+            <span className="font-medium text-ink">{item.item_name}</span>
+            <span className="rounded-lg bg-cream px-2.5 py-1 text-xs font-bold text-ink">
+              × {item.quantity}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-dashed border-ink/10 pt-4">
+        {isPending && (
+          <form action={markKotReady}>
+            <input type="hidden" name="kot_id" value={kot.id} />
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center rounded-xl bg-moss px-3.5 py-2 text-xs font-bold text-cream transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-moss/25"
+            >
+              Ready mark karein
+            </button>
+          </form>
+        )}
+        <Link
+          href={`/kots/${kot.id}`}
+          className="inline-flex items-center justify-center rounded-xl border border-ink/15 bg-white px-3.5 py-2 text-xs font-bold text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
+        >
+          Print view
+        </Link>
+      </div>
+    </article>
+  )
+}
+
+export default async function KitchenPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string; error?: string }>
+}) {
+  const session = await getSessionProfile()
+  if (!session) redirect('/login')
+
+  const { supabase, profile } = session
+  const [kotsResult, itemsResult] = await Promise.all([
+    supabase
+      .from('kots')
+      .select('id, kot_number, table_name, status, created_at')
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('kot_items')
+      .select('kot_id, item_name, quantity')
+      .order('created_at'),
+  ])
+
+  const query = await searchParams
+  const notice = query.notice ? notices[query.notice] ?? null : null
+  const error = query.error
+    ? errors[query.error] ?? 'Kuch galat ho gaya. Dobara try karein.'
+    : null
+  const loadError = Boolean(kotsResult.error || itemsResult.error)
+
+  const itemsByKot = new Map<string, { item_name: string; quantity: number }[]>()
+  for (const item of (itemsResult.data ?? []) as KotItemRow[]) {
+    const list = itemsByKot.get(item.kot_id) ?? []
+    list.push({ item_name: item.item_name, quantity: item.quantity })
+    itemsByKot.set(item.kot_id, list)
+  }
+
+  const kots: KotWithItems[] = ((kotsResult.data ?? []) as KotRow[]).map((kot) => ({
+    ...kot,
+    items: itemsByKot.get(kot.id) ?? [],
+  }))
+  const pendingKots = kots.filter((kot) => kot.status === 'pending')
+  const readyKots = kots.filter((kot) => kot.status === 'ready')
+
+  return (
+    <>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Kitchen</p>
+          <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+            Kitchen screen
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
+            Naye KOT yahan apne aap dikhte hain. Pending KOT ready mark karein.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <KitchenRealtime />
+          <span className="rounded-full border border-ink/15 bg-white/70 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ink/65">
+            {profile.role === 'admin' ? 'Admin access' : 'Kitchen access'}
+          </span>
+        </div>
+      </header>
+
+      {loadError && (
+        <p role="alert" className={errorClass}>
+          KOT data load nahi hua. Supabase mein KOT SQL migration run karein, phir page refresh karein.
+        </p>
+      )}
+      {notice && <p role="status" className={successClass}>{notice}</p>}
+      {error && <p role="alert" className={errorClass}>{error}</p>}
+
+      {!loadError && kots.length === 0 && (
+        <div className="rounded-[1.75rem] border border-dashed border-ink/15 bg-white/60 px-6 py-12 text-center">
+          <p className="font-serif text-2xl font-semibold">Abhi koi KOT nahi hai.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
+            Table kholkar order save karein, phir Send to Kitchen dabayein.
+          </p>
+        </div>
+      )}
+
+      {!loadError && kots.length > 0 && (
+        <div className="space-y-10">
+          <section>
+            <div className="mb-4 flex items-center gap-2">
+              <h2 className="font-serif text-2xl font-semibold">Pending</h2>
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                {pendingKots.length}
+              </span>
+            </div>
+            {pendingKots.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-ink/15 bg-white/60 px-5 py-6 text-sm text-ink/60">
+                Koi pending KOT nahi hai.
+              </p>
+            ) : (
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {pendingKots.map((kot) => (
+                  <KotCard key={kot.id} kot={kot} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section>
+            <div className="mb-4 flex items-center gap-2">
+              <h2 className="font-serif text-2xl font-semibold">Ready</h2>
+              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                {readyKots.length}
+              </span>
+            </div>
+            {readyKots.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-ink/15 bg-white/60 px-5 py-6 text-sm text-ink/60">
+                Abhi koi ready KOT nahi hai.
+              </p>
+            ) : (
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {readyKots.map((kot) => (
+                  <KotCard key={kot.id} kot={kot} />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+    </>
+  )
+}
