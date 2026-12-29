@@ -13,6 +13,7 @@ const errors: Record<string, string> = {
   invalid_discount: 'Discount 0 se subtotal ke beech rakhein (percent 0 se 100).',
   invalid_payment: 'Payment mode Cash, UPI ya Card hona chahiye.',
   empty_order: 'Is order mein koi item nahi hai.',
+  insufficient_stock: 'Stock kam hai. Admin Inventory page mein stock update karein.',
   failed: 'Bill save nahi hua. Dobara try karein.',
 }
 

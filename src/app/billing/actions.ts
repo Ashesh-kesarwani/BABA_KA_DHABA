@@ -85,6 +85,9 @@ export async function createBill(formData: FormData) {
     if (message.includes('empty_order')) {
       redirect(`/billing/${orderId}?error=empty_order`)
     }
+    if (message.includes('insufficient_stock')) {
+      redirect(`/billing/${orderId}?error=insufficient_stock`)
+    }
     if (message.includes('invalid_discount')) {
       redirect(`/billing/${orderId}?error=invalid_discount`)
     }
