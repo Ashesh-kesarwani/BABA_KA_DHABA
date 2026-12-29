@@ -37,7 +37,7 @@ export default async function FeedbackPage({
         {sent ? (
           <div className="rounded-2xl border border-moss/25 bg-moss/10 p-5 text-center text-moss">
             <p className="font-serif text-2xl font-semibold">Thank you!</p>
-            <p className="mt-1 text-sm">Aapka feedback receive ho gaya hai.</p>
+            <p className="mt-1 text-sm">Your feedback has been received.</p>
           </div>
         ) : (
           <form action={submitFeedback} className="space-y-4">

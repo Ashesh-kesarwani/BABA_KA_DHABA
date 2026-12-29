@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { PLATFORM_STATS, SHIFT_STORIES } from '@/components/website/catalog-data'
+import { HELP_FAQS, PLATFORM_STATS, SHIFT_STORIES } from '@/components/website/catalog-data'
 import { CtaBand } from '@/components/website/cta-band'
+import { DemoForm } from '@/components/website/demo-form'
 import { LIVE_FEATURES, type FeatureId } from '@/components/website/feature-data'
 import { MarketplaceSection } from '@/components/website/marketplace-section'
 import { OutletTypesSection } from '@/components/website/outlet-types-section'
+import { ProductWalkthrough } from '@/components/website/product-walkthrough'
 import {
   ArrowRightIcon,
   BookOpenIcon,
@@ -19,6 +21,8 @@ import {
   UsersIcon,
 } from '@/components/website/icons'
 import { PosPreview } from '@/components/website/pos-preview'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 
 export const metadata: Metadata = {
   title: { absolute: 'DineDesk · Simple Restaurant POS & GST Billing' },
@@ -72,7 +76,10 @@ const TRUST_POINTS = [
   'Print-friendly KOT & tax bills',
 ]
 
-export default function HomePage() {
+export default async function HomePage() {
+  const m = MESSAGES[await getServerLang()]
+  const trustPoints = [m.trustGst, m.trustPayments, m.trustRoles, m.trustPrint]
+
   return (
     <>
       <section className="relative overflow-hidden">
@@ -83,16 +90,15 @@ export default function HomePage() {
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-ink/12 bg-white/80 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-ember">
               <span className="h-1.5 w-1.5 rounded-full bg-ember" />
-              Restaurant POS · Made for India
+              {m.heroBadge}
             </span>
 
             <h1 className="mt-6 font-serif text-4xl font-semibold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl">
-              From counter to kitchen, one calm flow.
+              {m.heroTitle}
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/70 sm:text-lg">
-              DineDesk brings tables, dine-in orders, live kitchen tickets (KOT), GST billing, and
-              daily sales reports together — without bulky menus or confusing setup.
+              {m.heroSubtitle}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -100,7 +106,7 @@ export default function HomePage() {
                 href="/book-demo"
                 className="inline-flex items-center gap-2 rounded-full bg-ember px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-ember/25 transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25"
               >
-                Book a Free Demo
+                {m.ctaBookDemo}
                 <ArrowRightIcon className="h-4 w-4" />
               </Link>
               <Link
@@ -108,12 +114,12 @@ export default function HomePage() {
                 className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white/85 px-6 py-3.5 text-sm font-semibold text-ink transition hover:border-moss hover:text-moss focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
               >
                 <LoginIcon className="h-4 w-4" />
-                Staff Login
+                {m.ctaStaffLogin}
               </Link>
             </div>
 
             <ul className="mt-8 grid gap-2.5 text-sm text-ink/75 sm:grid-cols-2">
-              {TRUST_POINTS.map((point) => (
+              {trustPoints.map((point) => (
                 <li key={point} className="flex items-center gap-2">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-moss/10 text-moss">
                     <CheckIcon className="h-3.5 w-3.5" />
@@ -164,17 +170,17 @@ export default function HomePage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-xl">
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
-              Built for real shifts
+              {m.featuresEyebrow}
             </p>
             <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-              Everything your floor and kitchen need today.
+              {m.featuresTitle}
             </h2>
           </div>
           <Link
             href="/features"
             className="inline-flex w-fit items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:border-ember hover:text-ember"
           >
-            Explore all features
+            {m.exploreAllFeatures}
             <ArrowRightIcon className="h-4 w-4" />
           </Link>
         </div>
@@ -195,6 +201,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      <ProductWalkthrough />
+
       <OutletTypesSection compact />
 
       <MarketplaceSection compact />
@@ -202,10 +210,10 @@ export default function HomePage() {
       <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8 sm:pt-24">
         <div className="max-w-xl">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
-            Across Every Shift
+            {m.storiesEyebrow}
           </p>
           <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-            Why teams replace paper slips with DineDesk.
+            {m.storiesTitle}
           </h2>
         </div>
 
@@ -229,28 +237,27 @@ export default function HomePage() {
         <div className="grid items-center gap-8 rounded-[2rem] border border-ink/10 bg-white p-7 shadow-[0_24px_70px_-42px_rgba(29,26,22,0.45)] sm:p-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
-              Simple Pricing
+              {m.pricingEyebrow}
             </p>
             <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-              Clear plans that scale with your outlet.
+              {m.pricingTitle}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-ink/65 sm:text-base">
-              Start with core billing and tables from ₹799/month (billed annually), or step up to
-              Growth with live KOT kitchen screen and daily admin reports.
+              {m.pricingSubtitle}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 href="/pricing"
                 className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-cream transition hover:bg-ember"
               >
-                Compare Plans
+                {m.comparePlans}
                 <ArrowRightIcon className="h-4 w-4" />
               </Link>
               <Link
                 href="/book-demo"
                 className="inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-ink/75 transition hover:text-ember"
               >
-                Ask for custom quote
+                {m.customQuote}
               </Link>
             </div>
           </div>
@@ -273,6 +280,72 @@ export default function HomePage() {
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8 sm:pt-24">
+        <div className="grid items-start gap-8 rounded-[2rem] border border-ink/10 bg-white p-7 shadow-[0_24px_70px_-42px_rgba(29,26,22,0.45)] sm:p-10 lg:grid-cols-[0.9fr_1.1fr]">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+              {m.demoEyebrow}
+            </p>
+            <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+              {m.demoTitle}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink/65 sm:text-base">
+              {m.demoSubtitle}
+            </p>
+            <ul className="mt-6 space-y-2.5 text-sm text-ink/75">
+              <li className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-moss" />
+                Saved securely in Supabase
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-moss" />
+                20-minute guided walkthrough
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-moss" />
+                No hardware purchase required
+              </li>
+            </ul>
+          </div>
+          <DemoForm />
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-4xl px-5 pt-20 sm:px-8 sm:pt-24">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">{m.faqsEyebrow}</p>
+            <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+              {m.faqsTitle}
+            </h2>
+          </div>
+          <Link
+            href="/help"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-moss hover:text-ember"
+          >
+            {m.seeAllFaqs}
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="mt-8 space-y-3">
+          {HELP_FAQS.slice(0, 5).map((item) => (
+            <details
+              key={item.q}
+              className="group rounded-[1.5rem] border border-ink/10 bg-white px-6 py-4 shadow-[0_14px_40px_-34px_rgba(29,26,22,0.35)]"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-serif text-lg font-semibold text-ink marker:hidden [&::-webkit-details-marker]:hidden">
+                <span>{item.q}</span>
+                <span className="text-lg font-normal text-ember transition group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="mt-2.5 text-sm leading-relaxed text-ink/70">{item.a}</p>
+            </details>
+          ))}
         </div>
       </section>
 

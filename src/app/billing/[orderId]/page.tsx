@@ -4,17 +4,17 @@ import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
 import { BillForm } from '../bill-form'
 
-export const metadata: Metadata = { title: 'Bill banayein' }
+export const metadata: Metadata = { title: 'Create bill' }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const errors: Record<string, string> = {
-  forbidden: 'Login dobara karein.',
-  invalid_discount: 'Discount 0 se subtotal ke beech rakhein (percent 0 se 100).',
-  invalid_payment: 'Payment mode Cash, UPI ya Card hona chahiye.',
-  empty_order: 'Is order mein koi item nahi hai.',
-  insufficient_stock: 'Stock kam hai. Admin Inventory page mein stock update karein.',
-  failed: 'Bill save nahi hua. Dobara try karein.',
+  forbidden: 'Please sign in again.',
+  invalid_discount: 'Discount must be between 0 and subtotal (or 0 to 100%).',
+  invalid_payment: 'Payment mode must be Cash, UPI, or Card.',
+  empty_order: 'This order has no items.',
+  insufficient_stock: 'Insufficient stock. An Admin can update stock on the Inventory page.',
+  failed: 'Could not save bill. Please try again.',
 }
 
 export default async function NewBillPage({
@@ -63,8 +63,8 @@ export default async function NewBillPage({
   if (loadError) {
     return (
       <div className="rounded-[1.75rem] border border-red-200 bg-red-50 px-6 py-8 text-sm text-red-700">
-        Bill data load nahi hua. Supabase migration run karein aur page refresh karein.{' '}
-        <Link href="/billing" className="font-bold underline">Billing par wapas</Link>
+        Could not load bill data. Run the Supabase migration and refresh the page.{' '}
+        <Link href="/billing" className="font-bold underline">Back to Billing</Link>
       </div>
     )
   }
@@ -76,7 +76,7 @@ export default async function NewBillPage({
   }[]
   const query = await searchParams
   const error = query.error
-    ? errors[query.error] ?? 'Kuch galat ho gaya. Dobara try karein.'
+    ? errors[query.error] ?? 'Something went wrong. Please try again.'
     : null
 
   return (

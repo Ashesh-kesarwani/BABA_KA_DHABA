@@ -54,7 +54,7 @@ function SubmitButton({ disabled, label }: { disabled: boolean; label: string })
       disabled={disabled || pending}
       className="inline-flex w-full items-center justify-center rounded-xl bg-ink px-4 py-3 text-sm font-bold text-cream transition hover:bg-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25 disabled:cursor-not-allowed disabled:bg-ink/30"
     >
-      {pending ? 'Save ho raha hai...' : label}
+      {pending ? 'Saving...' : label}
     </button>
   )
 }
@@ -67,7 +67,7 @@ function KitchenSubmitButton() {
       disabled={pending}
       className="inline-flex w-full items-center justify-center rounded-xl bg-moss px-4 py-3 text-sm font-bold text-cream transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-moss/25 disabled:cursor-not-allowed disabled:bg-ink/30"
     >
-      {pending ? 'Kitchen bhej rahe hain...' : 'Send to Kitchen'}
+      {pending ? 'Sending to kitchen...' : 'Send to Kitchen'}
     </button>
   )
 }
@@ -146,7 +146,7 @@ export function OrderScreen({
           href="/tables"
           className="text-sm font-bold text-ember hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ember/30"
         >
-          ← Tables par wapas
+          ← Back to Tables
         </Link>
       </div>
 
@@ -157,7 +157,7 @@ export function OrderScreen({
             {tableName}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-            Available items add karein, quantity badhayein ya ghataiye, phir order save karein.
+            Add available items, adjust quantities, then save the order.
           </p>
         </div>
         <span
@@ -167,13 +167,13 @@ export function OrderScreen({
               : 'rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800 ring-1 ring-inset ring-emerald-600/20'
           }
         >
-          {hasSavedOrder ? 'Occupied' : 'Khaali'}
+          {hasSavedOrder ? 'Occupied' : 'Free'}
         </span>
       </header>
 
       {loadError && (
         <p role="alert" className={errorClass}>
-          Data load nahi hua. Supabase mein zaroori SQL migrations run karein, phir page refresh karein.
+          Could not load data. Run the required SQL migrations in Supabase and refresh the page.
         </p>
       )}
       {notice && <p role="status" className={successClass}>{notice}</p>}
@@ -183,12 +183,12 @@ export function OrderScreen({
         <section className={cardClass}>
           <h2 className="font-serif text-2xl font-semibold">Available menu items</h2>
           <p className="mt-1 text-xs leading-relaxed text-ink/65">
-            Sirf available items yahan dikhte hain. Price order add karte waqt save hota hai.
+            Only available items appear here. Prices are saved when items are added.
           </p>
 
           {menuItems.length === 0 ? (
             <p className="mt-5 rounded-2xl border border-dashed border-ink/15 bg-cream/40 px-4 py-5 text-sm text-ink/65">
-              Abhi koi available item nahi hai. Admin Menu page se items add ya available kare.
+              No available items yet. An Admin can add or enable items on the Menu page.
             </p>
           ) : (
             <div className="mt-5 space-y-5">
@@ -207,7 +207,7 @@ export function OrderScreen({
                         <button
                           type="button"
                           onClick={() => addItem(item)}
-                          aria-label={`${item.name} add karein`}
+                          aria-label={`Add ${item.name}`}
                           className="rounded-xl border border-ink/15 bg-white px-3.5 py-2 text-xs font-bold text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
                         >
                           + Add
@@ -226,7 +226,7 @@ export function OrderScreen({
             <div>
               <h2 className="font-serif text-2xl font-semibold">Order</h2>
               <p className="mt-1 text-xs text-ink/65">
-                {cart.length === 0 ? 'Koi item add nahi kiya.' : `${cart.length} item line${cart.length === 1 ? '' : 's'}`}
+                {cart.length === 0 ? 'No items added.' : `${cart.length} item line${cart.length === 1 ? '' : 's'}`}
               </p>
             </div>
             {hasSavedOrder && (
@@ -241,7 +241,7 @@ export function OrderScreen({
               href={`/billing/${orderId}`}
               className="mt-4 flex items-center justify-between rounded-xl bg-ink px-4 py-2.5 text-sm font-bold text-cream transition hover:bg-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25"
             >
-              Bill banayein
+              Create bill
               <span aria-hidden="true">→</span>
             </Link>
           )}
@@ -261,7 +261,7 @@ export function OrderScreen({
                       <button
                         type="button"
                         onClick={() => changeQty(line.menuItemId, -1)}
-                        aria-label={`${line.name} quantity ghatao`}
+                        aria-label={`Decrease ${line.name} quantity`}
                         className={qtyButtonClass}
                       >
                         −
@@ -272,7 +272,7 @@ export function OrderScreen({
                       <button
                         type="button"
                         onClick={() => changeQty(line.menuItemId, 1)}
-                        aria-label={`${line.name} quantity badhao`}
+                        aria-label={`Increase ${line.name} quantity`}
                         className={qtyButtonClass}
                       >
                         +
@@ -294,13 +294,13 @@ export function OrderScreen({
               disabled={emptyNewOrder}
               label={
                 cart.length === 0 && hasSavedOrder
-                  ? 'Order hata dein'
-                  : 'Order save karein'
+                  ? 'Clear order'
+                  : 'Save order'
               }
             />
             {emptyNewOrder && (
               <p className="text-center text-xs text-ink/60">
-                Save karne ke liye pehle koi item add karein.
+                Add an item first before saving.
               </p>
             )}
           </form>
@@ -315,12 +315,12 @@ export function OrderScreen({
                     <KitchenSubmitButton />
                   </form>
                   <p className="mt-2 text-center text-xs text-ink/60">
-                    Kitchen ke liye {pendingKotQty} item pending hain.
+                    {pendingKotQty} item{pendingKotQty === 1 ? '' : 's'} pending for the kitchen.
                   </p>
                 </>
               ) : (
                 <p className="rounded-xl border border-dashed border-ink/15 bg-cream/35 px-3 py-2.5 text-center text-xs font-medium text-ink/60">
-                  Sab items kitchen ja chuke hain.
+                  All items have been sent to the kitchen.
                 </p>
               )}
             </div>

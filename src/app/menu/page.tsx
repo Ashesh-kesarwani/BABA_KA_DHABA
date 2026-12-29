@@ -7,26 +7,26 @@ import type { Category, MenuItem } from './types'
 export const metadata: Metadata = { title: 'Menu' }
 
 const notices: Record<string, string> = {
-  category_added: 'Category add ho gayi.',
-  category_updated: 'Category update ho gayi.',
-  category_deleted: 'Category delete ho gayi.',
-  item_added: 'Item add ho gaya.',
-  item_updated: 'Item update ho gaya.',
-  item_deleted: 'Item delete ho gaya.',
+  category_added: 'Category added.',
+  category_updated: 'Category updated.',
+  category_deleted: 'Category deleted.',
+  item_added: 'Item added.',
+  item_updated: 'Item updated.',
+  item_deleted: 'Item deleted.',
 }
 
 const errors: Record<string, string> = {
-  forbidden: 'Sirf Admin menu change kar sakta hai.',
-  category_name: 'Category ka naam 1 se 80 characters ke beech rakhein.',
-  category_exists: 'Yeh category pehle se maujood hai.',
-  category_missing: 'Category nahi mili. Page refresh karein.',
-  category_in_use: 'Category mein items hain. Pehle items delete ya move karein.',
-  item_name: 'Item ka naam 1 se 100 characters ke beech rakhein.',
-  item_category: 'Category select karein.',
-  item_price: 'Price 0 ya usse zyada valid number hona chahiye.',
-  item_exists: 'Is category mein yeh item pehle se hai.',
-  item_missing: 'Item nahi mila. Page refresh karein.',
-  failed: 'Kuch galat ho gaya. Dobara try karein.',
+  forbidden: 'Only Admins can modify the menu.',
+  category_name: 'Category name must be between 1 and 80 characters.',
+  category_exists: 'This category already exists.',
+  category_missing: 'Category not found. Please refresh the page.',
+  category_in_use: 'This category contains items. Delete or move them first.',
+  item_name: 'Item name must be between 1 and 100 characters.',
+  item_category: 'Please select a category.',
+  item_price: 'Price must be a valid number greater than or equal to 0.',
+  item_exists: 'This item already exists in the selected category.',
+  item_missing: 'Item not found. Please refresh the page.',
+  failed: 'Something went wrong. Please try again.',
 }
 
 export default async function MenuPage({
@@ -46,7 +46,7 @@ export default async function MenuPage({
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null
   const error = query.error
-    ? errors[query.error] ?? 'Kuch galat ho gaya. Dobara try karein.'
+    ? errors[query.error] ?? 'Something went wrong. Please try again.'
     : null
 
   return (

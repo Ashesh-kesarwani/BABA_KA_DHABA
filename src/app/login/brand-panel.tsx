@@ -12,10 +12,10 @@ export function BrandPanel() {
           Restaurant POS
         </span>
         <h2 className="mt-5 max-w-sm font-serif text-4xl font-semibold leading-tight xl:text-5xl">
-          Counter se kitchen tak, sab ek flow mein.
+          From counter to kitchen, one calm flow.
         </h2>
         <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/65">
-          Staff ke liye simple login, aur Admin aur Cashier ke liye apne secure access.
+          Simple sign-in for your team, with secure role-based access for Admins and Cashiers.
         </p>
       </div>
       <div className="relative mt-12 w-56 rotate-[-3deg] rounded-2xl bg-cream p-4 font-mono text-[11px] text-ink shadow-2xl shadow-black/25">

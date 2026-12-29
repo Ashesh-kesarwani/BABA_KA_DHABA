@@ -4,20 +4,23 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { Brand } from '@/components/brand'
+import { useLang } from '@/components/lang-provider'
+import { LanguageToggle } from '@/components/language-toggle'
 import { ArrowRightIcon, CloseIcon, LoginIcon, MenuIcon } from './icons'
-
-const NAV_LINKS = [
-  { href: '/', label: 'Home' },
-  { href: '/features', label: 'Features' },
-  { href: '/outlets', label: 'Outlets' },
-  { href: '/marketplace', label: 'Marketplace' },
-  { href: '/pricing', label: 'Pricing' },
-  { href: '/contact', label: 'Contact' },
-]
 
 export function Navbar() {
   const pathname = usePathname()
+  const { t } = useLang()
   const [open, setOpen] = useState(false)
+
+  const navLinks = [
+    { href: '/', label: t('navHome') },
+    { href: '/features', label: t('navFeatures') },
+    { href: '/outlets', label: t('navOutlets') },
+    { href: '/marketplace', label: t('navMarketplace') },
+    { href: '/pricing', label: t('navPricing') },
+    { href: '/contact', label: t('navContact') },
+  ]
 
   function isActive(href: string) {
     return href === '/' ? pathname === '/' : pathname.startsWith(href)
@@ -32,7 +35,7 @@ export function Navbar() {
           aria-label="Website"
           className="hidden items-center gap-1 rounded-full border border-ink/10 bg-white/75 p-1 lg:flex"
         >
-          {NAV_LINKS.map((link) => {
+          {navLinks.map((link) => {
             const active = isActive(link.href)
             return (
               <Link
@@ -52,32 +55,36 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2.5 lg:flex">
+          <LanguageToggle />
           <Link
             href="/login"
             className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white/80 px-4 py-2 text-sm font-semibold text-ink transition hover:border-moss hover:text-moss focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
           >
             <LoginIcon className="h-4 w-4" />
-            Login
+            {t('navLogin')}
           </Link>
           <Link
             href="/book-demo"
             className="inline-flex items-center gap-1.5 rounded-full bg-ember px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-ember/20 transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25"
           >
-            Book Demo
+            {t('navBookDemo')}
             <ArrowRightIcon className="h-4 w-4" />
           </Link>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          aria-controls="mobile-website-menu"
-          aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 bg-white/80 text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20 lg:hidden"
-        >
-          {open ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <LanguageToggle />
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            aria-controls="mobile-website-menu"
+            aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 bg-white/80 text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
+          >
+            {open ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -86,7 +93,7 @@ export function Navbar() {
           className="border-t border-ink/8 bg-cream px-5 pb-5 pt-3 shadow-xl shadow-ink/5 lg:hidden"
         >
           <nav aria-label="Mobile website" className="flex flex-col gap-1">
-            {NAV_LINKS.map((link) => {
+            {navLinks.map((link) => {
               const active = isActive(link.href)
               return (
                 <Link
@@ -112,14 +119,14 @@ export function Navbar() {
               className="inline-flex items-center justify-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm font-semibold text-ink"
             >
               <LoginIcon className="h-4 w-4" />
-              Login
+              {t('navLogin')}
             </Link>
             <Link
               href="/book-demo"
               onClick={() => setOpen(false)}
               className="inline-flex items-center justify-center gap-1.5 rounded-full bg-ember px-4 py-2.5 text-sm font-semibold text-white"
             >
-              Book Demo
+              {t('navBookDemo')}
             </Link>
           </div>
         </div>

@@ -18,11 +18,11 @@ function formatPrice(value: number | string) {
 function EmptyMenu({ isAdmin }: { isAdmin: boolean }) {
   return (
     <div className="rounded-[1.75rem] border border-dashed border-ink/15 bg-white/60 px-6 py-12 text-center">
-      <p className="font-serif text-2xl font-semibold">Menu abhi khali hai.</p>
+      <p className="font-serif text-2xl font-semibold">Menu is empty.</p>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
         {isAdmin
-          ? 'Upar se pehli category add karein, phir usme items jodein.'
-          : 'Admin jab items add karega, wo yahan dikhne lagenge.'}
+          ? 'Add your first category above, then add dishes inside it.'
+          : 'Items will appear here once an Admin adds them.'}
       </p>
     </div>
   )
@@ -52,12 +52,12 @@ function ItemCard({
                 : 'rounded-full bg-ink/5 px-2.5 py-1 text-[11px] font-bold text-ink/65 ring-1 ring-inset ring-ink/10'
             }
           >
-            {item.available ? 'Available: Haan' : 'Available: Nahi'}
+            {item.available ? 'Available: Yes' : 'Available: No'}
           </span>
           {isAdmin && (
             <form action={deleteItem}>
               <input type="hidden" name="id" value={item.id} />
-              <button type="submit" className={dangerButtonClass} aria-label={`${item.name} delete karein`}>
+              <button type="submit" className={dangerButtonClass} aria-label={`Delete ${item.name}`}>
                 Delete
               </button>
             </form>
@@ -66,7 +66,7 @@ function ItemCard({
       </div>
       {isAdmin && (
         <details className="mt-3 border-t border-dashed border-ink/10 pt-3">
-          <summary className={detailsSummaryClass}>Item edit karein</summary>
+          <summary className={detailsSummaryClass}>Edit item</summary>
           <div className="mt-4">
             <EditItemForm categories={categories} item={item} />
           </div>
@@ -103,26 +103,26 @@ function CategoryCard({
               <button
                 type="submit"
                 className={dangerButtonClass}
-                aria-label={`${category.name} category delete karein`}
+                aria-label={`Delete ${category.name} category`}
               >
                 Delete category
               </button>
             </form>
           ) : (
             <span className="text-[11px] font-medium text-ink/65">
-              Category delete karne ke liye pehle items hatayein.
+              Remove all items first to delete this category.
             </span>
           ))}
       </div>
       {isAdmin && (
         <details className="mt-3">
-          <summary className={detailsSummaryClass}>Category edit karein</summary>
+          <summary className={detailsSummaryClass}>Edit category</summary>
           <CategoryEditForm category={category} />
         </details>
       )}
       {items.length === 0 ? (
         <p className="mt-5 rounded-2xl border border-dashed border-ink/15 bg-cream/40 px-4 py-5 text-sm text-ink/65">
-          Is category mein abhi koi item nahi hai.
+          No items in this category yet.
         </p>
       ) : (
         <ul className="mt-5 space-y-3">

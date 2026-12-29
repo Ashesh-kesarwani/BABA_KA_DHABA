@@ -35,20 +35,20 @@ export default async function QrOrderPage({
           </div>
         ) : !payload ? (
           <p className="mt-6 rounded-2xl border border-ink/10 bg-white p-6 text-sm text-ink/65">
-            Ye table QR link invalid hai. Kripya staff se madad lein.
+            This table QR link is invalid. Please ask staff for assistance.
           </p>
         ) : query.placed === '1' ? (
           <div className="mt-6 rounded-[1.75rem] border border-moss/25 bg-moss/10 p-6 text-moss">
             <h2 className="font-serif text-2xl font-semibold">Order Sent!</h2>
             <p className="mt-1 text-sm">
-              Aapka order counter par pahunch gaya hai. Staff jald hi confirm karega.
+              Your order has been sent to the counter. Staff will confirm it shortly.
             </p>
           </div>
         ) : (
           <div className="mt-6">
             {query.error && (
               <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                Order submit nahi ho saka. Dobara try karein.
+                Could not submit order. Please try again.
               </p>
             )}
             <QrMenuClient tableId={tableId} items={payload.items ?? []} />

@@ -28,8 +28,8 @@ export function MenuScreen({ categories, items, isAdmin, notice, error, loadErro
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
             {isAdmin
-              ? 'Categories aur items add, edit ya delete karein.'
-              : 'Aap menu dekh sakte hain. Changes sirf Admin kar sakta hai.'}
+              ? 'Add, edit, or delete menu categories and items.'
+              : 'You can view the menu. Only Admins can make changes.'}
           </p>
         </div>
         <span
@@ -45,7 +45,7 @@ export function MenuScreen({ categories, items, isAdmin, notice, error, loadErro
 
       {loadError ? (
         <p role="alert" className={errorClass}>
-          Menu load nahi hua. Supabase mein menu SQL migration run karein, phir page refresh karein.
+          Could not load menu. Run the menu SQL migration in Supabase and refresh the page.
         </p>
       ) : (
         <>
@@ -60,9 +60,9 @@ export function MenuScreen({ categories, items, isAdmin, notice, error, loadErro
                     1
                   </span>
                   <div>
-                    <h2 className="font-serif text-xl font-semibold">Category add karein</h2>
+                    <h2 className="font-serif text-xl font-semibold">Add category</h2>
                     <p className="mt-1 text-xs leading-relaxed text-ink/65">
-                      Menu group banayein, jaise Starters ya Desserts.
+                      Create a menu group such as Starters or Desserts.
                     </p>
                   </div>
                 </div>
@@ -77,16 +77,16 @@ export function MenuScreen({ categories, items, isAdmin, notice, error, loadErro
                     2
                   </span>
                   <div>
-                    <h2 className="font-serif text-xl font-semibold">Item add karein</h2>
+                    <h2 className="font-serif text-xl font-semibold">Add item</h2>
                     <p className="mt-1 text-xs leading-relaxed text-ink/65">
-                      Dish ka naam, category, price aur availability bharin.
+                      Enter the dish name, category, price, and availability.
                     </p>
                   </div>
                 </div>
                 <div className="mt-5">
                   {categories.length === 0 ? (
                     <p className="rounded-xl bg-cream/70 px-4 py-3 text-sm text-ink/65">
-                      Pehle category add karein, phir item add kar payenge.
+                      Add a category first before adding menu items.
                     </p>
                   ) : (
                     <AddItemForm categories={categories} />

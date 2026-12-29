@@ -6,13 +6,13 @@ function ItemFields({ categories, item }: { categories: Category[]; item?: MenuI
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="block space-y-2 sm:col-span-2">
-        <span className={labelClass}>Item ka naam</span>
+        <span className={labelClass}>Item name</span>
         <input
           name="name"
           required
           maxLength={100}
           defaultValue={item?.name}
-          placeholder="Jaise: Paneer Tikka"
+          placeholder="e.g. Paneer Tikka"
           className={inputClass}
         />
       </label>
@@ -41,8 +41,8 @@ function ItemFields({ categories, item }: { categories: Category[]; item?: MenuI
       <label className="block space-y-2 sm:col-span-2">
         <span className={labelClass}>Available</span>
         <select name="available" defaultValue={item ? String(item.available) : 'true'} className={inputClass}>
-          <option value="true">Haan</option>
-          <option value="false">Nahi</option>
+          <option value="true">Yes</option>
+          <option value="false">No</option>
         </select>
       </label>
     </div>
@@ -53,17 +53,17 @@ export function AddCategoryForm() {
   return (
     <form action={createCategory} className="space-y-4">
       <label className="block space-y-2">
-        <span className={labelClass}>Category ka naam</span>
+        <span className={labelClass}>Category name</span>
         <input
           name="name"
           required
           maxLength={80}
-          placeholder="Jaise: Starters, Main Course"
+          placeholder="e.g. Starters, Main Course"
           className={inputClass}
         />
       </label>
       <button type="submit" className={`${primaryButtonClass} w-full sm:w-auto`}>
-        Category add karein
+        Add category
       </button>
     </form>
   )
@@ -74,7 +74,7 @@ export function CategoryEditForm({ category }: { category: Category }) {
     <form action={updateCategory} className="mt-4 flex flex-col gap-2 rounded-2xl bg-cream/60 p-3 sm:flex-row sm:items-center">
       <input type="hidden" name="id" value={category.id} />
       <label className="flex-1">
-        <span className="sr-only">Category ka naam</span>
+        <span className="sr-only">Category name</span>
         <input name="name" required maxLength={80} defaultValue={category.name} className={inputClass} />
       </label>
       <button type="submit" className={primaryButtonClass}>Save</button>
@@ -87,7 +87,7 @@ export function AddItemForm({ categories }: { categories: Category[] }) {
     <form action={createItem} className="space-y-4">
       <ItemFields categories={categories} />
       <button type="submit" className={`${primaryButtonClass} w-full sm:w-auto`}>
-        Item add karein
+        Add item
       </button>
     </form>
   )
@@ -99,7 +99,7 @@ export function EditItemForm({ categories, item }: { categories: Category[]; ite
       <input type="hidden" name="id" value={item.id} />
       <ItemFields categories={categories} item={item} />
       <button type="submit" className={`${primaryButtonClass} w-full sm:w-auto`}>
-        Changes save karein
+        Save changes
       </button>
     </form>
   )

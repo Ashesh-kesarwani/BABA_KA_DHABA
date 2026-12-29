@@ -17,15 +17,15 @@ import { adjustLoyalty, deleteFeedback, saveCustomer } from './actions'
 export const metadata: Metadata = { title: 'CRM & Feedback' }
 
 const NOTICES: Record<string, string> = {
-  saved: 'Customer record save ho gaya.',
-  points: 'Loyalty points update ho gaye.',
-  deleted: 'Feedback remove ho gaya.',
+  saved: 'Customer record saved.',
+  points: 'Loyalty points updated.',
+  deleted: 'Feedback deleted.',
 }
 
 const ERRORS: Record<string, string> = {
-  invalid: 'Customer name aur valid phone number (7+ digits) daalein.',
-  save: 'Save nahi ho saka. Dobara try karein.',
-  forbidden: 'Sirf Admin feedback delete kar sakta hai.',
+  invalid: 'Please enter a customer name and valid phone number (7+ digits).',
+  save: 'Could not save. Please try again.',
+  forbidden: 'Only Admins can delete feedback.',
 }
 
 type CustomerRow = {
@@ -84,7 +84,7 @@ export default async function CrmPage({
             CRM, loyalty &amp; feedback
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-ink/65">
-            Repeat customers ka phone directory, loyalty points, aur guest feedback inbox.
+            Phone directory for repeat guests, loyalty points, and guest feedback inbox.
           </p>
         </div>
         <Link href="/feedback" target="_blank" className={ghostButtonClass}>
@@ -139,7 +139,7 @@ export default async function CrmPage({
           </div>
 
           {customers.length === 0 ? (
-            <p className="text-sm text-ink/55">Abhi koi customer saved nahi hai.</p>
+            <p className="text-sm text-ink/55">No customers saved yet.</p>
           ) : (
             <div className="divide-y divide-ink/10">
               {customers.map((c) => (
@@ -187,7 +187,7 @@ export default async function CrmPage({
 
         {feedbacks.length === 0 ? (
           <p className="text-sm text-ink/55">
-            Abhi koi feedback nahi aaya hai. Guests ke saath <code>/feedback</code> share karein.
+            No feedback received yet. Share <code>/feedback</code> with guests.
           </p>
         ) : (
           <div className="divide-y divide-ink/10">

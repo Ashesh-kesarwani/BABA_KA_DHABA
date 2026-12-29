@@ -100,7 +100,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             href="/billing"
             className="text-sm font-bold text-ember hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ember/30"
           >
-            ← Billing par wapas
+            ← Back to Billing
           </Link>
           <PrintButton />
         </div>

@@ -27,13 +27,13 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     <>
       <header className="mb-8">
         <h1 className="font-serif text-4xl font-semibold">Inventory</h1>
-        <p className="mt-2 text-ink/65">Stock manage karein aur low-stock alert dekhein.</p>
+        <p className="mt-2 text-ink/65">Manage stock levels and monitor low-stock alerts.</p>
       </header>
 
       <section className={`${cardClass} mb-8`}>
-        <h2 className="mb-4 font-serif text-xl font-semibold">Naya stock item</h2>
+        <h2 className="mb-4 font-serif text-xl font-semibold">New stock item</h2>
         <form action={saveStock} className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-          <input name="name" placeholder="Naam" className={inputClass} required />
+          <input name="name" placeholder="Item name" className={inputClass} required />
           <select name="unit" className={inputClass} required>
             {['kg', 'gm', 'ltr', 'ml', 'pcs'].map(u => <option key={u} value={u}>{u}</option>)}
           </select>

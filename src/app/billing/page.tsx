@@ -8,15 +8,15 @@ import { cardClass, inputClass, labelClass, primaryButtonClass } from '@/app/men
 export const metadata: Metadata = { title: 'Billing' }
 
 const notices: Record<string, string> = {
-  gst_updated: 'GST rate update ho gaya.',
+  gst_updated: 'GST rate updated.',
 }
 
 const errors: Record<string, string> = {
-  forbidden: 'Sirf Admin GST rate change kar sakta hai.',
-  gst_rate: 'GST rate 0 se 100 ke beech rakhein.',
-  already_billed: 'Is order ka bill pehle hi ban chuka hai.',
-  order_missing: 'Order nahi mila ya bilkul naya order nahi hai.',
-  failed: 'Kuch galat ho gaya. Dobara try karein.',
+  forbidden: 'Only Admins can change the GST rate.',
+  gst_rate: 'GST rate must be between 0 and 100.',
+  already_billed: 'This order has already been billed.',
+  order_missing: 'Order not found or not open.',
+  failed: 'Something went wrong. Please try again.',
 }
 
 const priceFormatter = new Intl.NumberFormat('en-IN', {
@@ -69,7 +69,7 @@ export default async function BillingPage({
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null
   const error = query.error
-    ? errors[query.error] ?? 'Kuch galat ho gaya. Dobara try karein.'
+    ? errors[query.error] ?? 'Something went wrong. Please try again.'
     : null
   const loadError = Boolean(settingsResult.error || billsResult.error)
   const gstRate = Number(settingsResult.data?.gst_rate ?? 5)
@@ -86,10 +86,10 @@ export default async function BillingPage({
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Billing</p>
           <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Bills aur GST
+            Bills &amp; GST
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-            Open order se bill banane ke liye Tables page se table kholein.
+            Open a table from the Tables page to create a bill from an open order.
           </p>
         </div>
         <span
@@ -105,7 +105,7 @@ export default async function BillingPage({
 
       {loadError ? (
         <p role="alert" className={errorClass}>
-          Billing data load nahi hua. Supabase mein billing SQL migration run karein, phir page refresh karein.
+          Could not load billing data. Run the billing SQL migration in Supabase and refresh the page.
         </p>
       ) : (
         <>
@@ -117,7 +117,7 @@ export default async function BillingPage({
               <div>
                 <h2 className="font-serif text-2xl font-semibold">GST rate</h2>
                 <p className="mt-1 text-xs leading-relaxed text-ink/65">
-                  CGST {Number((gstRate / 2).toFixed(2))}% + SGST {Number((gstRate / 2).toFixed(2))}% (kul {gstRate}%).
+                  CGST {Number((gstRate / 2).toFixed(2))}% + SGST {Number((gstRate / 2).toFixed(2))}% (total {gstRate}%).
                 </p>
               </div>
               {!isAdmin && (
@@ -142,7 +142,7 @@ export default async function BillingPage({
                   />
                 </label>
                 <button type="submit" className={`${primaryButtonClass} sm:shrink-0`}>
-                  GST rate save karein
+                  Save GST rate
                 </button>
               </form>
             )}
@@ -152,9 +152,9 @@ export default async function BillingPage({
             <h2 className="mb-4 font-serif text-2xl font-semibold">Saved bills</h2>
             {bills.length === 0 ? (
               <div className="rounded-[1.75rem] border border-dashed border-ink/15 bg-white/60 px-6 py-12 text-center">
-                <p className="font-serif text-2xl font-semibold">Abhi koi bill nahi hai.</p>
+                <p className="font-serif text-2xl font-semibold">No bills saved yet.</p>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
-                  Table kholkar order save karein, phir Bill banayein par click karein.
+                  Open a table, save an order, then click Create bill.
                 </p>
               </div>
             ) : (

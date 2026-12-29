@@ -26,19 +26,19 @@ import { BillSplitter } from './bill-splitter'
 export const metadata: Metadata = { title: 'Operations Desk' }
 
 const NOTICES: Record<string, string> = {
-  shifted: 'Open order naye table par shift ho gaya.',
-  'quick-created': 'Takeaway / Delivery order save ho gaya.',
-  updated: 'Order status update ho gaya.',
-  'qr-updated': 'QR order request update ho gayi.',
-  'task-added': 'Shift task list mein add ho gaya.',
+  shifted: 'Open order moved to the new table.',
+  'quick-created': 'Takeaway / Delivery order saved.',
+  updated: 'Order status updated.',
+  'qr-updated': 'QR order request updated.',
+  'task-added': 'Shift task added to checklist.',
 }
 
 const ERRORS: Record<string, string> = {
-  'shift-invalid': 'Do alag tables select karein.',
-  'target-occupied': 'Target table par pehle se open order chal raha hai.',
-  'shift-failed': 'Table shift nahi hua. Check karein source table par open order ho.',
-  'quick-invalid': 'Customer name aur items summary zaroori hai.',
-  save: 'Save nahi ho saka. Inputs check karke dobara try karein.',
+  'shift-invalid': 'Please select two different tables.',
+  'target-occupied': 'The target table already has an open order.',
+  'shift-failed': 'Could not shift order. Make sure the source table has an open order.',
+  'quick-invalid': 'Customer name and items summary are required.',
+  save: 'Could not save. Please check your inputs and try again.',
 }
 
 type TableRow = { id: string; name: string }
@@ -121,7 +121,7 @@ export default async function OperationsPage({
           Operations desk
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
-          Table shift, Takeaway/Delivery orders, Bill Splitter, QR order queue, aur daily shift
+          Table shift, Takeaway/Delivery orders, Bill Splitter, QR order queue, and daily shift
           tasks.
         </p>
       </header>
@@ -142,7 +142,7 @@ export default async function OperationsPage({
         <section className={cardClass}>
           <h2 className="font-serif text-2xl font-semibold text-ink">Table Shift</h2>
           <p className="mt-1 text-xs text-ink/60">
-            Open order ko ek occupied table se khali table par move karein.
+            Move an open order from an occupied table to a free table.
           </p>
           <form action={shiftTable} className="mt-4 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -181,7 +181,7 @@ export default async function OperationsPage({
 
         <section className={cardClass}>
           <h2 className="font-serif text-2xl font-semibold text-ink">Bill Splitter</h2>
-          <p className="mt-1 text-xs text-ink/60">Group tables ke liye per-person amount calculate karein.</p>
+          <p className="mt-1 text-xs text-ink/60">Calculate per-person amounts for group tables.</p>
           <div className="mt-4">
             <BillSplitter />
           </div>
@@ -235,7 +235,7 @@ export default async function OperationsPage({
 
         <div className="mt-6 divide-y divide-ink/10">
           {quickOrders.length === 0 ? (
-            <p className="text-sm text-ink/55">Abhi koi takeaway ya delivery order nahi hai.</p>
+            <p className="text-sm text-ink/55">No takeaway or delivery orders yet.</p>
           ) : (
             quickOrders.map((order) => (
               <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -273,7 +273,7 @@ export default async function OperationsPage({
         <section className={cardClass}>
           <h2 className="font-serif text-2xl font-semibold text-ink">QR Scan &amp; Order</h2>
           <p className="mt-1 text-xs text-ink/60">
-            Har table ka public QR menu link open karein ya print karke table par lagayein.
+            Open or print each table&apos;s public QR menu link.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {tables.map((t) => (
@@ -288,7 +288,7 @@ export default async function OperationsPage({
           </h3>
           <div className="mt-3 divide-y divide-ink/10">
             {qrRequests.length === 0 ? (
-              <p className="text-sm text-ink/55">Abhi koi QR order request nahi hai.</p>
+              <p className="text-sm text-ink/55">No QR order requests yet.</p>
             ) : (
               qrRequests.map((req) => (
                 <div key={req.id} className="py-3">
@@ -330,7 +330,7 @@ export default async function OperationsPage({
 
         <section className={cardClass}>
           <h2 className="font-serif text-2xl font-semibold text-ink">Daily Shift Tasks</h2>
-          <p className="mt-1 text-xs text-ink/60">Opening, service aur closing checklists track karein.</p>
+          <p className="mt-1 text-xs text-ink/60">Track opening, service, and closing checklists.</p>
           <form action={addTask} className="mt-4 space-y-3">
             <input name="title" required placeholder="Check gas cylinder & oil level" className={inputClass} />
             <div className="grid grid-cols-2 gap-3">
@@ -348,7 +348,7 @@ export default async function OperationsPage({
 
           <div className="mt-5 divide-y divide-ink/10">
             {tasks.length === 0 ? (
-              <p className="text-sm text-ink/55">Abhi koi shift task nahi hai.</p>
+              <p className="text-sm text-ink/55">No shift tasks yet.</p>
             ) : (
               tasks.map((task) => (
                 <div key={task.id} className="flex items-center justify-between gap-2 py-2.5">

@@ -42,8 +42,8 @@ export function TablesScreen({
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
             {isAdmin
-              ? 'Tables add, edit ya delete karein. Table par click karke order lein.'
-              : 'Table par click karke order lein. Tables change sirf Admin kar sakta hai.'}
+              ? 'Add, edit, or delete tables. Click any table to take orders.'
+              : 'Click any table to take orders. Only Admins can edit tables.'}
           </p>
         </div>
         <span
@@ -59,7 +59,7 @@ export function TablesScreen({
 
       {loadError ? (
         <p role="alert" className={errorClass}>
-          Tables load nahi hue. Supabase mein tables/orders SQL migration run karein, phir page refresh karein.
+          Could not load tables. Run the tables/orders SQL migration in Supabase and refresh the page.
         </p>
       ) : (
         <>
@@ -68,9 +68,9 @@ export function TablesScreen({
 
           {isAdmin && (
             <section className={`${cardClass} mb-8`}>
-              <h2 className="font-serif text-xl font-semibold">Naya table add karein</h2>
+              <h2 className="font-serif text-xl font-semibold">Add new table</h2>
               <p className="mt-1 text-xs leading-relaxed text-ink/65">
-                Har table ka naam unique hona chahiye.
+                Each table must have a unique name.
               </p>
               <div className="mt-5">
                 <AddTableForm />
@@ -80,11 +80,11 @@ export function TablesScreen({
 
           {tables.length === 0 ? (
             <div className="rounded-[1.75rem] border border-dashed border-ink/15 bg-white/60 px-6 py-12 text-center">
-              <p className="font-serif text-2xl font-semibold">Abhi koi table nahi hai.</p>
+              <p className="font-serif text-2xl font-semibold">No tables yet.</p>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
                 {isAdmin
-                  ? 'Upar se pehla table add karein, phir us par click karke order lein.'
-                  : 'Admin jab tables add karega, wo yahan dikhne lagenge.'}
+                  ? 'Add your first table above, then click it to start taking orders.'
+                  : 'Tables will appear here once an Admin adds them.'}
               </p>
             </div>
           ) : (
@@ -113,18 +113,18 @@ export function TablesScreen({
                               : 'rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800 ring-1 ring-inset ring-emerald-600/20'
                           }
                         >
-                          {isOccupied ? 'Occupied' : 'Khaali'}
+                          {isOccupied ? 'Occupied' : 'Free'}
                         </span>
                       </div>
                       <p className="mt-4 text-sm font-semibold text-ink/70 transition group-hover:text-ember">
-                        {isOccupied ? 'Order dekhein / update karein' : 'Order shuru karein'} →
+                        {isOccupied ? 'View / update order' : 'Start order'} →
                       </p>
                     </Link>
 
                     {isAdmin && (
                       <div className="mt-4 border-t border-dashed border-ink/10 pt-3">
                         <details>
-                          <summary className={detailsSummaryClass}>Table edit karein</summary>
+                          <summary className={detailsSummaryClass}>Edit table</summary>
                           <div className="mt-3">
                             <TableEditForm table={table} />
                           </div>
@@ -132,7 +132,7 @@ export function TablesScreen({
                         <div className="mt-3">
                           {isOccupied ? (
                             <p className="text-[11px] font-medium text-ink/65">
-                              Table delete karne ke liye pehle order hata dein.
+                              Clear the active order before deleting this table.
                             </p>
                           ) : (
                             <form action={deleteTable}>
@@ -140,7 +140,7 @@ export function TablesScreen({
                               <button
                                 type="submit"
                                 className={dangerButtonClass}
-                                aria-label={`${table.name} table delete karein`}
+                                aria-label={`Delete ${table.name} table`}
                               >
                                 Delete table
                               </button>

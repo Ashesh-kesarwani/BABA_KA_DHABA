@@ -9,9 +9,9 @@ import { addVariant, deleteVariant, saveItemMeta } from './actions'
 export const metadata: Metadata = { title: 'Menu Tags & Variants' }
 
 const NOTICES: Record<string, string> = {
-  meta: 'Item tag, description & HSN save ho gaya.',
-  variant: 'Variant add ho gaya.',
-  deleted: 'Variant delete ho gaya.',
+  meta: 'Item tag, description, and HSN saved.',
+  variant: 'Variant added.',
+  deleted: 'Variant deleted.',
 }
 
 type MenuItem = { id: string; name: string; price: number }
@@ -62,8 +62,8 @@ export default async function MenuExtrasPage({
           Menu tags &amp; variants
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
-          Veg/Non-Veg tags, HSN code, prep time, description (QR menu par dikhta hai) aur
-          Half/Full variants configure karein.
+          Configure Veg/Non-Veg tags, HSN codes, prep time, QR menu descriptions, and Half/Full
+          variants.
         </p>
       </header>
 
@@ -75,13 +75,13 @@ export default async function MenuExtrasPage({
       )}
       {hasError && (
         <p className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          Save nahi ho saka. Inputs check karke dobara try karein.
+          Save failed. Please check your inputs and try again.
         </p>
       )}
 
       <div className="space-y-5">
         {items.length === 0 ? (
-          <p className="text-sm text-ink/60">Pehle /menu mein dishes add karein.</p>
+          <p className="text-sm text-ink/60">Add dishes inside /menu first.</p>
         ) : (
           items.map((item) => {
             const meta = metas.get(item.id)

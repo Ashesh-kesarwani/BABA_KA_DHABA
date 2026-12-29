@@ -94,7 +94,7 @@ export default async function HubPage() {
           All POS modules
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
-          Core operations aur saare Petpooja-style expansion modules ek jagah.
+          All core operations and restaurant expansion modules in one place.
         </p>
       </header>
 

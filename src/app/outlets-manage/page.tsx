@@ -48,19 +48,19 @@ export default async function OutletsManagePage({
           Multi-outlet directory
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
-          Apne restaurant ke saare branches, address, phone aur GSTIN details manage karein.
+          Manage restaurant branches, addresses, phone numbers, and GSTIN details.
         </p>
       </header>
 
       {missingSchema && <SetupNotice moduleName="Multi-Outlet Directory" />}
       {query.notice && (
         <p className="mb-6 rounded-2xl border border-moss/25 bg-moss/10 px-4 py-3 text-sm font-medium text-moss">
-          Outlet directory update ho gayi.
+          Outlet directory updated.
         </p>
       )}
       {query.error && (
         <p className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          Save nahi ho saka. Outlet name zaroori hai.
+          Could not save. Outlet name is required.
         </p>
       )}
 
@@ -100,7 +100,7 @@ export default async function OutletsManagePage({
           <h2 className="font-serif text-2xl font-semibold text-ink">Branches ({outlets.length})</h2>
           <div className="mt-4 divide-y divide-ink/10">
             {outlets.length === 0 ? (
-              <p className="text-sm text-ink/55">Abhi koi outlet added nahi hai.</p>
+              <p className="text-sm text-ink/55">No outlets added yet.</p>
             ) : (
               outlets.map((o) => (
                 <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-1">

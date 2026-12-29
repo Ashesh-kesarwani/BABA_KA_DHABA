@@ -54,7 +54,7 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
       disabled={disabled || pending}
       className="inline-flex w-full items-center justify-center rounded-xl bg-ink px-4 py-3 text-sm font-bold text-cream transition hover:bg-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25 disabled:cursor-not-allowed disabled:bg-ink/30"
     >
-      {pending ? 'Bill save ho raha hai...' : 'Bill save karein'}
+      {pending ? 'Saving bill...' : 'Save bill'}
     </button>
   )
 }
@@ -91,11 +91,11 @@ export function BillForm({ orderId, tableName, items, gstRate, notice, error }: 
       <header className="mb-8">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Billing</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-          Bill banayein
+          Create bill
         </h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-          Table <span className="font-bold text-ink">{tableName}</span> ke open order ka bill.
-          Final totals database side calculate hote hain.
+          Bill for open order on table <span className="font-bold text-ink">{tableName}</span>.
+          Final totals are calculated on the database.
         </p>
       </header>
 
@@ -161,8 +161,8 @@ export function BillForm({ orderId, tableName, items, gstRate, notice, error }: 
             {!discountValid && (
               <p className="text-xs font-medium text-red-700">
                 {discountType === 'percent'
-                  ? 'Percent 0 se 100 ke beech rakhein.'
-                  : `Amount 0 se ${formatPrice(subtotal)} ke beech rakhein.`}
+                  ? 'Percent must be between 0 and 100.'
+                  : `Amount must be between 0 and ${formatPrice(subtotal)}.`}
               </p>
             )}
 
@@ -207,7 +207,7 @@ export function BillForm({ orderId, tableName, items, gstRate, notice, error }: 
 
             <SubmitButton disabled={!discountValid} />
             <p className="text-center text-[11px] leading-relaxed text-ink/55">
-              Save karne par order paid ho jayega aur table khaali ho jayega.
+              Saving marks the order as paid and frees the table.
             </p>
           </form>
         </section>

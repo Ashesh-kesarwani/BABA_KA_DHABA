@@ -83,7 +83,7 @@ export default async function AdvancedReportsPage({
             GST &amp; advanced reports
           </h1>
           <p className="mt-2 text-sm text-ink/65">
-            GST tax summary, hourly sales (IST), staff-wise sales aur Excel/CSV export.
+            GST tax summary, hourly sales (IST), staff-wise sales, and Excel/CSV export.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -141,7 +141,7 @@ export default async function AdvancedReportsPage({
               <h2 className="font-serif text-2xl font-semibold text-ink">Hourly Sales (IST)</h2>
               <div className="mt-4 divide-y divide-ink/10">
                 {(report?.hourly_sales ?? []).length === 0 ? (
-                  <p className="text-sm text-ink/55">Is date range mein paid bills nahi hain.</p>
+                  <p className="text-sm text-ink/55">No paid bills in this date range.</p>
                 ) : (
                   report.hourly_sales.map((h) => (
                     <div key={h.hour} className="flex items-center justify-between py-2.5 text-sm">
@@ -160,7 +160,7 @@ export default async function AdvancedReportsPage({
               <h2 className="font-serif text-2xl font-semibold text-ink">Staff-wise Sales</h2>
               <div className="mt-4 divide-y divide-ink/10">
                 {(report?.staff_sales ?? []).length === 0 ? (
-                  <p className="text-sm text-ink/55">Is date range mein paid bills nahi hain.</p>
+                  <p className="text-sm text-ink/55">No paid bills in this date range.</p>
                 ) : (
                   report.staff_sales.map((s) => (
                     <div key={s.staff_name} className="flex items-center justify-between py-2.5 text-sm">

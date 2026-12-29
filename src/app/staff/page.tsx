@@ -20,19 +20,19 @@ const dateFormatter = new Intl.DateTimeFormat('en-IN', {
 })
 
 const NOTICES: Record<string, string> = {
-  created: 'Naya Cashier account ban gaya hai. Ab woh /login se login kar sakta hai.',
-  deleted: 'Cashier account delete ho gaya hai.',
+  created: 'New Cashier account created. They can now sign in at /login.',
+  deleted: 'Cashier account deleted.',
 }
 
 const ERRORS: Record<string, string> = {
-  invalid: 'Naam aur sahi email enter karein.',
-  weak: 'Password kam se kam 6 characters ka hona chahiye.',
-  exists: 'Is email se account pehle se bana hua hai.',
-  env: 'SUPABASE_SECRET_KEY missing hai. .env.local mein key add karke server restart karein.',
-  self: 'Apna khud ka account delete nahi kar sakte.',
-  role: 'Sirf Cashier accounts yahan se delete ho sakte hain.',
-  'has-records': 'Ye Cashier delete nahi ho sakta kyunki iske orders, KOTs ya bills maujood hain.',
-  create: 'Cashier account banane mein error aaya. Dobara try karein.',
+  invalid: 'Please enter a valid name and email address.',
+  weak: 'Password must be at least 6 characters long.',
+  exists: 'An account with this email already exists.',
+  env: 'SUPABASE_SECRET_KEY is missing. Add it to .env.local and restart the server.',
+  self: 'You cannot delete your own account.',
+  role: 'Only Cashier accounts can be deleted here.',
+  'has-records': 'This Cashier cannot be deleted because they have existing orders, KOTs, or bills.',
+  create: 'Could not create Cashier account. Please try again.',
 }
 
 type StaffProfile = {
@@ -81,7 +81,7 @@ export default async function StaffPage({
           Staff accounts
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
-          Naye Cashier accounts banayein aur existing staff ko manage karein.
+          Create new Cashier accounts and manage existing staff logins.
         </p>
       </header>
 
@@ -103,28 +103,28 @@ export default async function StaffPage({
       )}
       {!hasAdminKey && (
         <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <p className="font-bold">Setup baaki hai: SUPABASE_SECRET_KEY</p>
+          <p className="font-bold">Setup required: SUPABASE_SECRET_KEY</p>
           <p className="mt-1">
-            Cashier add/delete karne aur email dekhne ke liye{' '}
-            <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs">.env.local</code> mein{' '}
+            To add/delete Cashiers and view emails, add{' '}
             <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs">SUPABASE_SECRET_KEY</code>{' '}
-            add karein (Supabase Dashboard → Project Settings → API Keys → Secret key), phir dev
-            server restart karein.
+            to <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs">.env.local</code>{' '}
+            (Supabase Dashboard → Project Settings → API Keys → Secret key), then restart the dev
+            server.
           </p>
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
         <section className={cardClass}>
-          <h2 className="font-serif text-2xl font-semibold text-ink">Naya Cashier</h2>
+          <h2 className="font-serif text-2xl font-semibold text-ink">New Cashier</h2>
           <p className="mt-1 text-xs text-ink/60">
-            Account automatically Cashier role ke saath banega.
+            New accounts are automatically assigned the Cashier role.
           </p>
 
           <form action={createCashier} className="mt-5 space-y-4">
             <div>
               <label htmlFor="full_name" className={labelClass}>
-                Naam
+                Full Name
               </label>
               <input
                 id="full_name"
@@ -163,7 +163,7 @@ export default async function StaffPage({
                 required
                 minLength={6}
                 autoComplete="new-password"
-                placeholder="Kam se kam 6 characters"
+                placeholder="At least 6 characters"
                 disabled={!hasAdminKey}
                 className={`mt-1.5 ${inputClass} disabled:opacity-60`}
               />
@@ -173,7 +173,7 @@ export default async function StaffPage({
               disabled={!hasAdminKey}
               className={`w-full ${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-50`}
             >
-              Cashier Account Banayein
+              Create Cashier Account
             </button>
           </form>
         </section>
@@ -188,10 +188,10 @@ export default async function StaffPage({
 
           {loadError ? (
             <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              Staff list load nahi ho saki. Dobara try karein.
+              Could not load staff list. Please try again.
             </p>
           ) : staff.length === 0 ? (
-            <p className="text-sm text-ink/60">Abhi koi staff account nahi hai.</p>
+            <p className="text-sm text-ink/60">No staff accounts found yet.</p>
           ) : (
             <div className="divide-y divide-ink/10">
               {staff.map((member) => {

@@ -9,20 +9,20 @@ export const metadata: Metadata = { title: 'Order' }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const notices: Record<string, string> = {
-  saved: 'Order save ho gaya.',
-  cleared: 'Order hata diya gaya, table ab khaali hai.',
-  kot_sent: 'KOT kitchen bhej diya gaya.',
+  saved: 'Order saved.',
+  cleared: 'Order cleared. The table is now free.',
+  kot_sent: 'KOT sent to the kitchen.',
 }
 
 const errors: Record<string, string> = {
-  forbidden: 'Login dobara karein.',
-  invalid_items: 'Order items galat hain. Page refresh karke dobara try karein.',
-  item_unavailable: 'Koi item abhi available nahi hai. Page refresh karein.',
-  table_missing: 'Table nahi mila.',
-  order_missing: 'Order nahi mila. Page refresh karke dobara try karein.',
-  nothing_to_send: 'Kitchen ke liye koi naya item nahi hai.',
-  order_not_open: 'Is order ka bill ban chuka hai ya order open nahi hai.',
-  failed: 'Order save nahi hua. Dobara try karein.',
+  forbidden: 'Please sign in again.',
+  invalid_items: 'Invalid order items. Refresh the page and try again.',
+  item_unavailable: 'An item is currently unavailable. Please refresh the page.',
+  table_missing: 'Table not found.',
+  order_missing: 'Order not found. Refresh the page and try again.',
+  nothing_to_send: 'No new items to send to the kitchen.',
+  order_not_open: 'This order is already billed or no longer open.',
+  failed: 'Could not save order. Please try again.',
 }
 
 export default async function OrderPage({
@@ -99,7 +99,7 @@ export default async function OrderPage({
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null
   const error = query.error
-    ? errors[query.error] ?? 'Kuch galat ho gaya. Dobara try karein.'
+    ? errors[query.error] ?? 'Something went wrong. Please try again.'
     : null
 
   const orderKey = `${order?.id ?? 'draft'}:${initialItems

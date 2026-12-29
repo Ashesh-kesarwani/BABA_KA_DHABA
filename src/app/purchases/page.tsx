@@ -9,15 +9,15 @@ import { addVendor, createPurchaseOrder, logWastage } from './actions'
 export const metadata: Metadata = { title: 'Vendors, PO & Wastage' }
 
 const NOTICES: Record<string, string> = {
-  vendor: 'Supplier / vendor add ho gaya.',
-  po: 'Purchase order save hua aur inventory stock badh gaya.',
-  wastage: 'Wastage log save hua aur inventory stock kam ho gaya.',
+  vendor: 'Supplier / vendor added.',
+  po: 'Purchase order recorded and inventory stock increased.',
+  wastage: 'Wastage log saved and inventory stock deducted.',
 }
 
 const ERRORS: Record<string, string> = {
-  invalid: 'Required fields sahi bharein (quantity > 0).',
-  stock: 'Wastage quantity available stock se zyada hai.',
-  save: 'Operation fail hua. Dobara try karein.',
+  invalid: 'Please fill required fields (quantity > 0).',
+  stock: 'Wastage quantity exceeds available stock.',
+  save: 'Operation failed. Please try again.',
 }
 
 type StockItem = { id: string; name: string; unit: string; quantity: number }
@@ -81,8 +81,7 @@ export default async function PurchasesPage({
           Vendors, PO &amp; wastage
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
-          Suppliers manage karein, Purchase Orders se auto stock-in karein, aur kitchen wastage log
-          karein.
+          Manage suppliers, auto stock-in via Purchase Orders, and log kitchen wastage.
         </p>
       </header>
 
@@ -201,7 +200,7 @@ export default async function PurchasesPage({
           <h2 className="font-serif text-2xl font-semibold text-ink">Recent Purchase Orders</h2>
           <div className="mt-4 divide-y divide-ink/10">
             {pos.length === 0 ? (
-              <p className="text-sm text-ink/55">Abhi koi purchase order record nahi hai.</p>
+              <p className="text-sm text-ink/55">No purchase orders recorded yet.</p>
             ) : (
               pos.map((po) => {
                 const s = stockMap.get(po.stock_item_id)
@@ -230,7 +229,7 @@ export default async function PurchasesPage({
           <h2 className="font-serif text-2xl font-semibold text-ink">Recent Wastage Logs</h2>
           <div className="mt-4 divide-y divide-ink/10">
             {wastages.length === 0 ? (
-              <p className="text-sm text-ink/55">Abhi koi wastage log nahi hai.</p>
+              <p className="text-sm text-ink/55">No wastage logs yet.</p>
             ) : (
               wastages.map((w) => {
                 const s = stockMap.get(w.stock_item_id)

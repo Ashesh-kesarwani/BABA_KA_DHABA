@@ -22,14 +22,14 @@ const fmt = new Intl.DateTimeFormat('en-IN', {
 })
 
 const NOTICES: Record<string, string> = {
-  created: 'Table reservation save ho gaya.',
-  updated: 'Reservation status update ho gaya.',
-  deleted: 'Reservation delete ho gaya.',
+  created: 'Table reservation saved.',
+  updated: 'Reservation status updated.',
+  deleted: 'Reservation deleted.',
 }
 
 const ERRORS: Record<string, string> = {
-  invalid: 'Guest name, party size (1–50), aur date/time sahi daalein.',
-  save: 'Reservation save nahi ho saka.',
+  invalid: 'Please enter a valid guest name, party size (1–50), and date/time.',
+  save: 'Could not save reservation.',
 }
 
 type ReservationRow = {
@@ -74,7 +74,7 @@ export default async function ReservationsPage({
           Reservations &amp; waitlist
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
-          Upcoming table bookings, party sizes, aur guest seating status manage karein.
+          Manage upcoming table bookings, party sizes, and guest seating status.
         </p>
       </header>
 
@@ -140,7 +140,7 @@ export default async function ReservationsPage({
           </div>
 
           {reservations.length === 0 ? (
-            <p className="text-sm text-ink/55">Abhi koi reservation nahi hai.</p>
+            <p className="text-sm text-ink/55">No reservations yet.</p>
           ) : (
             <div className="divide-y divide-ink/10">
               {reservations.map((r) => (

@@ -99,7 +99,7 @@ export default async function ReportsPage({
   let rangeError: string | null = null
 
   if (!isValidDate(from) || !isValidDate(to) || from > to) {
-    rangeError = 'Date range sahi nahi hai. From date To date se pehle ya barabar rakhein.'
+    rangeError = 'Invalid date range. The From date must be on or before the To date.'
     from = fromInput || defaultFrom
     to = toInput || today
   }
@@ -123,7 +123,7 @@ export default async function ReportsPage({
             Sales reports
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-            Sirf paid bills ka hisaab. Date range chun kar report dekhein.
+            Paid bills only. Filter by date range to view the report.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -162,7 +162,7 @@ export default async function ReportsPage({
             />
           </label>
           <button type="submit" className={`${primaryButtonClass} sm:shrink-0`}>
-            Report dekhein
+            View report
           </button>
         </form>
       </section>
@@ -175,7 +175,7 @@ export default async function ReportsPage({
 
       {loadError && (
         <p role="alert" className={errorClass}>
-          Report load nahi hua. Supabase mein reports SQL migration run karein, phir page refresh karein.
+          Could not load report. Run the reports SQL migration in Supabase and refresh the page.
         </p>
       )}
 
@@ -198,7 +198,7 @@ export default async function ReportsPage({
                 Total bills
               </p>
               <p className="mt-2 font-serif text-4xl font-semibold">{report.total_bills}</p>
-              <p className="mt-2 text-xs text-ink/60">Sirf paid bills</p>
+              <p className="mt-2 text-xs text-ink/60">Paid bills only</p>
             </div>
           </section>
 
@@ -207,7 +207,7 @@ export default async function ReportsPage({
               <h2 className="font-serif text-2xl font-semibold">Daily sales</h2>
               {report.daily_sales.length === 0 ? (
                 <p className="mt-4 rounded-2xl border border-dashed border-ink/15 bg-cream/40 px-4 py-6 text-sm text-ink/60">
-                  Is date range mein koi paid bill nahi hai.
+                  No paid bills in this date range.
                 </p>
               ) : (
                 <div className="mt-4 overflow-x-auto">
@@ -265,7 +265,7 @@ export default async function ReportsPage({
             <h2 className="font-serif text-2xl font-semibold">Top selling items</h2>
             {report.top_items.length === 0 ? (
               <p className="mt-4 rounded-2xl border border-dashed border-ink/15 bg-cream/40 px-4 py-6 text-sm text-ink/60">
-                Is date range mein koi item nahi bika.
+                No items sold in this date range.
               </p>
             ) : (
               <div className="mt-4 overflow-x-auto">

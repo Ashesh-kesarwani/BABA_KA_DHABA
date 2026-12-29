@@ -59,7 +59,7 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
             href="/kitchen"
             className="text-sm font-bold text-ember hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ember/30"
           >
-            ← Kitchen par wapas
+            ← Back to Kitchen
           </Link>
           <PrintButton />
         </div>

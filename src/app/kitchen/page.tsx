@@ -8,13 +8,13 @@ import { KitchenRealtime } from './kitchen-realtime'
 export const metadata: Metadata = { title: 'Kitchen' }
 
 const notices: Record<string, string> = {
-  ready: 'KOT ready mark ho gaya.',
+  ready: 'KOT marked as ready.',
 }
 
 const errors: Record<string, string> = {
-  kot_missing: 'KOT nahi mila. Page refresh karein.',
-  forbidden: 'Login dobara karein.',
-  failed: 'KOT update nahi hua. Dobara try karein.',
+  kot_missing: 'KOT not found. Please refresh the page.',
+  forbidden: 'Please sign in again.',
+  failed: 'Could not update KOT. Please try again.',
 }
 
 const dateFormatter = new Intl.DateTimeFormat('en-IN', {
@@ -91,7 +91,7 @@ function KotCard({ kot }: { kot: KotWithItems }) {
               type="submit"
               className="inline-flex items-center justify-center rounded-xl bg-moss px-3.5 py-2 text-xs font-bold text-cream transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-moss/25"
             >
-              Ready mark karein
+              Mark ready
             </button>
           </form>
         )}
@@ -129,7 +129,7 @@ export default async function KitchenPage({
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null
   const error = query.error
-    ? errors[query.error] ?? 'Kuch galat ho gaya. Dobara try karein.'
+    ? errors[query.error] ?? 'Something went wrong. Please try again.'
     : null
   const loadError = Boolean(kotsResult.error || itemsResult.error)
 
@@ -156,7 +156,7 @@ export default async function KitchenPage({
             Kitchen screen
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-            Naye KOT yahan apne aap dikhte hain. Pending KOT ready mark karein.
+            New KOTs appear here automatically. Mark pending KOTs as ready.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -169,7 +169,7 @@ export default async function KitchenPage({
 
       {loadError && (
         <p role="alert" className={errorClass}>
-          KOT data load nahi hua. Supabase mein KOT SQL migration run karein, phir page refresh karein.
+          Could not load KOT data. Run the KOT SQL migration in Supabase and refresh the page.
         </p>
       )}
       {notice && <p role="status" className={successClass}>{notice}</p>}
@@ -177,9 +177,9 @@ export default async function KitchenPage({
 
       {!loadError && kots.length === 0 && (
         <div className="rounded-[1.75rem] border border-dashed border-ink/15 bg-white/60 px-6 py-12 text-center">
-          <p className="font-serif text-2xl font-semibold">Abhi koi KOT nahi hai.</p>
+          <p className="font-serif text-2xl font-semibold">No KOTs yet.</p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
-            Table kholkar order save karein, phir Send to Kitchen dabayein.
+            Open a table, save an order, then click Send to Kitchen.
           </p>
         </div>
       )}
@@ -195,7 +195,7 @@ export default async function KitchenPage({
             </div>
             {pendingKots.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-ink/15 bg-white/60 px-5 py-6 text-sm text-ink/60">
-                Koi pending KOT nahi hai.
+                No pending KOTs.
               </p>
             ) : (
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -215,7 +215,7 @@ export default async function KitchenPage({
             </div>
             {readyKots.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-ink/15 bg-white/60 px-5 py-6 text-sm text-ink/60">
-                Abhi koi ready KOT nahi hai.
+                No ready KOTs yet.
               </p>
             ) : (
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

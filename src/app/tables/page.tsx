@@ -7,18 +7,18 @@ import type { DiningTable } from './types'
 export const metadata: Metadata = { title: 'Tables' }
 
 const notices: Record<string, string> = {
-  table_added: 'Table add ho gaya.',
-  table_updated: 'Table update ho gaya.',
-  table_deleted: 'Table delete ho gaya.',
+  table_added: 'Table added.',
+  table_updated: 'Table updated.',
+  table_deleted: 'Table deleted.',
 }
 
 const errors: Record<string, string> = {
-  forbidden: 'Sirf Admin tables change kar sakta hai.',
-  table_name: 'Table ka naam 1 se 60 characters ke beech rakhein.',
-  table_exists: 'Is naam ka table pehle se maujood hai.',
-  table_missing: 'Table nahi mila. Page refresh karein.',
-  table_in_use: 'Table par order hai ya purane orders jud gaye hain. Pehle order hata dein.',
-  failed: 'Kuch galat ho gaya. Dobara try karein.',
+  forbidden: 'Only Admins can modify tables.',
+  table_name: 'Table name must be between 1 and 60 characters.',
+  table_exists: 'A table with this name already exists.',
+  table_missing: 'Table not found. Please refresh the page.',
+  table_in_use: 'This table has an active or past order. Clear the order first.',
+  failed: 'Something went wrong. Please try again.',
 }
 
 export default async function TablesPage({
@@ -38,7 +38,7 @@ export default async function TablesPage({
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null
   const error = query.error
-    ? errors[query.error] ?? 'Kuch galat ho gaya. Dobara try karein.'
+    ? errors[query.error] ?? 'Something went wrong. Please try again.'
     : null
 
   return (

@@ -1,7 +1,10 @@
 import Link from 'next/link'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { ClockIcon, MailIcon, PhoneIcon } from './icons'
 
-export function Footer() {
+export async function Footer() {
+  const m = MESSAGES[await getServerLang()]
   return (
     <footer className="mt-20 bg-moss text-cream">
       <div className="relative overflow-hidden">
@@ -21,39 +24,43 @@ export function Footer() {
                 </span>
               </Link>
               <p className="mt-4 max-w-xs text-sm leading-relaxed text-cream/70">
-                Calm, fast restaurant POS software built for counters, tables, kitchens, inventory,
-                and GST billing across India.
+                {m.footerDesc}
               </p>
             </div>
 
             <div>
               <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-cream/55">
-                Product
+                {m.footerProduct}
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm text-cream/80">
                 <li>
                   <Link href="/features" className="transition hover:text-white">
-                    Features
+                    {m.navFeatures}
                   </Link>
                 </li>
                 <li>
                   <Link href="/marketplace" className="transition hover:text-white">
-                    Marketplace
+                    {m.navMarketplace}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/hardware" className="transition hover:text-white">
+                    {m.footerHardware}
                   </Link>
                 </li>
                 <li>
                   <Link href="/pricing" className="transition hover:text-white">
-                    Pricing
+                    {m.navPricing}
                   </Link>
                 </li>
                 <li>
                   <Link href="/book-demo" className="transition hover:text-white">
-                    Book a Demo
+                    {m.ctaBookDemo}
                   </Link>
                 </li>
                 <li>
                   <Link href="/login" className="transition hover:text-white">
-                    Staff Login
+                    {m.ctaStaffLogin}
                   </Link>
                 </li>
               </ul>
@@ -61,7 +68,7 @@ export function Footer() {
 
             <div>
               <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-cream/55">
-                Solutions
+                {m.footerSolutions}
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm text-cream/80">
                 <li>
@@ -86,7 +93,7 @@ export function Footer() {
                 </li>
                 <li>
                   <Link href="/outlets" className="transition hover:text-white">
-                    All 10 formats →
+                    {m.footerAllFormats}
                   </Link>
                 </li>
               </ul>
@@ -94,32 +101,37 @@ export function Footer() {
 
             <div>
               <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-cream/55">
-                Company
+                {m.footerCompany}
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm text-cream/80">
                 <li>
                   <Link href="/about" className="transition hover:text-white">
-                    About
+                    {m.footerAbout}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/blog" className="transition hover:text-white">
+                    {m.footerBlog}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/partners" className="transition hover:text-white">
+                    {m.footerPartners}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/careers" className="transition hover:text-white">
+                    {m.footerCareers}
                   </Link>
                 </li>
                 <li>
                   <Link href="/help" className="transition hover:text-white">
-                    Help &amp; FAQs
+                    {m.footerHelp}
                   </Link>
                 </li>
                 <li>
                   <Link href="/contact" className="transition hover:text-white">
-                    Contact
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/privacy" className="transition hover:text-white">
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/terms" className="transition hover:text-white">
-                    Terms of Service
+                    {m.navContact}
                   </Link>
                 </li>
               </ul>
@@ -127,7 +139,7 @@ export function Footer() {
 
             <div>
               <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-cream/55">
-                Get in touch
+                {m.footerContact}
               </h3>
               <ul className="mt-4 space-y-3 text-sm text-cream/80">
                 <li className="flex items-center gap-2.5">
@@ -147,7 +159,7 @@ export function Footer() {
           </div>
 
           <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-cream/12 pt-6 text-xs text-cream/55 sm:flex-row sm:items-center">
-            <p>© {new Date().getFullYear()} DineDesk. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} DineDesk. All rights reserved. · India (INR ₹)</p>
             <div className="flex items-center gap-4">
               <Link href="/privacy" className="transition hover:text-cream">
                 Privacy
