@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { saveStock } from './actions'
 import { cardClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
 
@@ -16,8 +18,9 @@ type StockItem = {
 }
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session || session.profile.role !== 'admin') redirect('/dashboard')
+  const m = MESSAGES[lang]
 
   const { supabase } = session
   const { data: stocks } = await supabase.from('stock_items').select('*').order('name')
@@ -26,7 +29,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <header className="mb-8">
-        <h1 className="font-serif text-4xl font-semibold">Inventory</h1>
+        <h1 className="font-serif text-4xl font-semibold">{m.inventoryTitle}</h1>
         <p className="mt-2 text-ink/65">Manage stock levels and monitor low-stock alerts.</p>
       </header>
 

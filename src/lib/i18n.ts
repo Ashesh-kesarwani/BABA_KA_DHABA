@@ -1,6 +1,7 @@
 export type Lang = 'en' | 'hi'
 
 export const LANG_COOKIE = 'dinedesk_lang'
+export const OUTLET_COOKIE = 'dinedesk_outlet'
 
 export function normalizeLang(value: string | undefined | null): Lang {
   return value === 'hi' ? 'hi' : 'en'
@@ -8,10 +9,13 @@ export function normalizeLang(value: string | undefined | null): Lang {
 
 export const MESSAGES = {
   en: {
-    // Website navbar
+    // Website navbar & mega dropdowns
     navHome: 'Home',
+    navProducts: 'Products',
     navFeatures: 'Features',
     navOutlets: 'Outlets',
+    navSolutions: 'Solutions',
+    navResources: 'Resources',
     navMarketplace: 'Marketplace',
     navPricing: 'Pricing',
     navContact: 'Contact',
@@ -86,12 +90,32 @@ export const MESSAGES = {
     dashRolePrefix: 'You are signed in to the DineDesk',
     dashRoleSuffix: 'workspace.',
     dashYourRole: 'Your role',
+    // Inner POS headings (Full Hindi toggle)
+    hubTitle: 'All POS modules',
+    hubSubtitle: 'All core operations and restaurant expansion modules in one place.',
+    menuTitle: 'Menu management',
+    tablesTitle: 'Table view',
+    kitchenTitle: 'Kitchen screen',
+    billingTitle: 'Bills & GST',
+    inventoryTitle: 'Inventory',
+    reportsTitle: 'Sales reports',
+    staffTitle: 'Staff accounts',
+    operationsTitle: 'Operations desk',
+    reservationsTitle: 'Reservations & waitlist',
+    crmTitle: 'CRM, loyalty & feedback',
+    purchasesTitle: 'Vendors, PO & wastage',
+    outletsManageTitle: 'Multi-outlet directory',
+    menuExtrasTitle: 'Menu tags & variants',
+    activeOutletLabel: 'Active outlet',
   },
   hi: {
-    // Website navbar
+    // Website navbar & mega dropdowns
     navHome: 'होम',
+    navProducts: 'प्रोडक्ट्स',
     navFeatures: 'फीचर्स',
     navOutlets: 'आउटलेट्स',
+    navSolutions: 'सॉल्यूशंस',
+    navResources: 'रिसोर्सेज',
     navMarketplace: 'मार्केटप्लेस',
     navPricing: 'प्राइसिंग',
     navContact: 'संपर्क',
@@ -166,6 +190,23 @@ export const MESSAGES = {
     dashRolePrefix: 'आप DineDesk के',
     dashRoleSuffix: 'वर्कस्पेस में साइन इन हैं।',
     dashYourRole: 'आपका रोल',
+    // Inner POS headings (Full Hindi toggle)
+    hubTitle: 'सभी POS मॉड्यूल्स',
+    hubSubtitle: 'सभी मुख्य संचालन और विस्तार मॉड्यूल्स एक ही स्थान पर।',
+    menuTitle: 'मेन्यू प्रबंधन',
+    tablesTitle: 'टेबल दृश्य',
+    kitchenTitle: 'किचन स्क्रीन',
+    billingTitle: 'बिल और GST',
+    inventoryTitle: 'इन्वेंटरी',
+    reportsTitle: 'सेल्स रिपोर्ट्स',
+    staffTitle: 'स्टाफ अकाउंट्स',
+    operationsTitle: 'ऑपरेशंस डेस्क',
+    reservationsTitle: 'रिज़र्वेशन और वेटलिस्ट',
+    crmTitle: 'CRM, लॉयल्टी और फीडबैक',
+    purchasesTitle: 'वेंडर्स, PO और वेस्टेज',
+    outletsManageTitle: 'मल्टी-आउटलेट डायरेक्टरी',
+    menuExtrasTitle: 'मेन्यू टैग और वेरिएंट्स',
+    activeOutletLabel: 'सक्रिय आउटलेट',
   },
 } as const
 

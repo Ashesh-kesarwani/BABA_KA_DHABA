@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   cardClass,
@@ -47,9 +49,10 @@ export default async function StaffPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   if (session.profile.role !== 'admin') redirect('/dashboard')
+  const m = MESSAGES[lang]
 
   const query = await searchParams
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
@@ -78,7 +81,7 @@ export default async function StaffPage({
       <header className="mb-8">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Staff</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
-          Staff accounts
+          {m.staffTitle}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
           Create new Cashier accounts and manage existing staff logins.

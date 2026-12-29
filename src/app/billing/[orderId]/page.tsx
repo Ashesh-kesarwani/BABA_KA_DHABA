@@ -49,14 +49,15 @@ export default async function NewBillPage({
     redirect('/billing?error=order_missing')
   }
 
-  const [tableResult, itemsResult, settingsResult] = await Promise.all([
+  const [tableResult, itemsResult, settingsResult, gstOverridesResult] = await Promise.all([
     supabase.from('tables').select('name').eq('id', typedOrder.table_id).maybeSingle(),
     supabase
       .from('order_items')
-      .select('item_name, unit_price, quantity')
+      .select('menu_item_id, item_name, unit_price, quantity')
       .eq('order_id', orderId)
       .order('created_at'),
     supabase.from('settings').select('gst_rate').eq('id', 1).maybeSingle(),
+    supabase.from('menu_item_gst_stations').select('menu_item_id, gst_rate'),
   ])
 
   const loadError = Boolean(tableResult.error || itemsResult.error || settingsResult.error)
@@ -69,11 +70,27 @@ export default async function NewBillPage({
     )
   }
 
-  const items = (itemsResult.data ?? []) as {
+  const defaultGst = Number((settingsResult.data as { gst_rate: number | string } | null)?.gst_rate ?? 5)
+  const overrideMap = new Map<string, number>()
+  for (const row of (gstOverridesResult.data ?? []) as { menu_item_id: string; gst_rate: number | null }[]) {
+    if (row.gst_rate !== null && Number.isFinite(Number(row.gst_rate))) {
+      overrideMap.set(row.menu_item_id, Number(row.gst_rate))
+    }
+  }
+
+  const items = ((itemsResult.data ?? []) as {
+    menu_item_id: string | null
     item_name: string
     unit_price: number | string
     quantity: number
-  }[]
+  }[]).map((item) => ({
+    item_name: item.item_name,
+    unit_price: item.unit_price,
+    quantity: item.quantity,
+    gst_rate: item.menu_item_id && overrideMap.has(item.menu_item_id)
+      ? overrideMap.get(item.menu_item_id)!
+      : defaultGst,
+  }))
   const query = await searchParams
   const error = query.error
     ? errors[query.error] ?? 'Something went wrong. Please try again.'
@@ -84,7 +101,7 @@ export default async function NewBillPage({
       orderId={orderId}
       tableName={(tableResult.data as { name: string } | null)?.name ?? 'Table'}
       items={items}
-      gstRate={Number((settingsResult.data as { gst_rate: number | string } | null)?.gst_rate ?? 5)}
+      gstRate={defaultGst}
       notice={null}
       error={error}
     />

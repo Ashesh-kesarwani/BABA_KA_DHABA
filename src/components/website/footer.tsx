@@ -160,15 +160,21 @@ export async function Footer() {
 
           <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-cream/12 pt-6 text-xs text-cream/55 sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} DineDesk. All rights reserved. · India (INR ₹)</p>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <Link href="/privacy" className="transition hover:text-cream">
-                Privacy
+                {m.footerPrivacy}
               </Link>
               <Link href="/terms" className="transition hover:text-cream">
-                Terms
+                {m.footerTerms}
               </Link>
               <Link href="/help" className="transition hover:text-cream">
-                Help
+                {m.footerHelp}
+              </Link>
+              <Link href="/blog" className="transition hover:text-cream">
+                {m.footerBlog}
+              </Link>
+              <Link href="/contact" className="transition hover:text-cream">
+                {m.navContact}
               </Link>
             </div>
           </div>

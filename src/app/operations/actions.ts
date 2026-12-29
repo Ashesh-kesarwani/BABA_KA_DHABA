@@ -88,6 +88,60 @@ export async function updateQrStatus(formData: FormData) {
   redirect('/operations?notice=qr-updated')
 }
 
+export async function mergeTables(formData: FormData) {
+  const { supabase } = await requireStaff()
+  const fromId = String(formData.get('from_table_id') ?? '')
+  const toId = String(formData.get('to_table_id') ?? '')
+  if (!fromId || !toId || fromId === toId) redirect('/operations?error=shift-invalid')
+
+  const { error } = await supabase.rpc('merge_table_orders', {
+    p_from_table_id: fromId,
+    p_to_table_id: toId,
+  })
+  if (error) redirect('/operations?error=merge-failed')
+
+  revalidatePath('/operations')
+  revalidatePath('/tables')
+  revalidatePath('/kitchen')
+  redirect('/operations?notice=merged')
+}
+
+export async function acceptQrToOrder(formData: FormData) {
+  const { supabase } = await requireStaff()
+  const requestId = String(formData.get('request_id') ?? '')
+  if (!requestId) redirect('/operations?error=save')
+
+  const { data: orderId, error } = await supabase.rpc('accept_qr_order_to_table', {
+    p_request_id: requestId,
+  })
+  if (error || !orderId) redirect('/operations?error=qr-accept-failed')
+
+  revalidatePath('/operations')
+  revalidatePath('/tables')
+  revalidatePath('/kitchen')
+  redirect('/operations?notice=qr-accepted')
+}
+
+export async function generateQuickBill(formData: FormData) {
+  const { supabase } = await requireStaff()
+  const quickOrderId = String(formData.get('quick_order_id') ?? '')
+  const paymentMode = String(formData.get('payment_mode') ?? 'cash')
+  const discountPct = Math.max(0, Math.min(100, Number(formData.get('discount_pct') ?? 0)))
+  if (!quickOrderId || !['cash', 'upi', 'card'].includes(paymentMode)) {
+    redirect('/operations?error=save')
+  }
+
+  const { data: billId, error } = await supabase.rpc('create_quick_bill', {
+    p_quick_order_id: quickOrderId,
+    p_discount_pct: Number.isFinite(discountPct) ? discountPct : 0,
+    p_payment_mode: paymentMode,
+  })
+  if (error || !billId) redirect('/operations?error=quick-bill-failed')
+
+  revalidatePath('/operations')
+  redirect(`/quick-bills/${billId}`)
+}
+
 export async function addTask(formData: FormData) {
   const { supabase } = await requireStaff()
   const title = String(formData.get('title') ?? '').trim().slice(0, 120)

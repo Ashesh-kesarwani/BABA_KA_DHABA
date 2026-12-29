@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { cardClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
 
 export const metadata: Metadata = { title: 'Reports' }
@@ -83,9 +85,10 @@ export default async function ReportsPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   if (session.profile.role !== 'admin') redirect('/dashboard')
+  const m = MESSAGES[lang]
 
   const { supabase } = session
   const query = await searchParams
@@ -120,7 +123,7 @@ export default async function ReportsPage({
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Reports</p>
           <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Sales reports
+            {m.reportsTitle}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
             Paid bills only. Filter by date range to view the report.

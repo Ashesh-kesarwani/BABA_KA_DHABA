@@ -81,7 +81,7 @@ export async function deleteTable(formData: FormData) {
   done('table_deleted')
 }
 
-type CartLine = { menu_item_id: string; quantity: number }
+type CartLine = { menu_item_id: string; quantity: number; variant_name?: string }
 
 function parseCart(raw: FormDataEntryValue | null): CartLine[] | null {
   let parsed: unknown
@@ -96,13 +96,20 @@ function parseCart(raw: FormDataEntryValue | null): CartLine[] | null {
   const lines: CartLine[] = []
   for (const entry of parsed) {
     if (!entry || typeof entry !== 'object') return null
-    const item = entry as { menu_item_id?: unknown; quantity?: unknown }
+    const item = entry as { menu_item_id?: unknown; quantity?: unknown; variant_name?: unknown }
     const id = typeof item.menu_item_id === 'string' ? item.menu_item_id : ''
+    const variantName =
+      typeof item.variant_name === 'string' ? item.variant_name.trim().slice(0, 40) : ''
     const quantity = typeof item.quantity === 'number' ? item.quantity : NaN
     if (!UUID_RE.test(id) || !Number.isInteger(quantity) || quantity < 1 || quantity > 999) return null
-    if (seen.has(id)) return null
-    seen.add(id)
-    lines.push({ menu_item_id: id, quantity })
+    const key = `${id}::${variantName}`
+    if (seen.has(key)) return null
+    seen.add(key)
+    lines.push(
+      variantName
+        ? { menu_item_id: id, quantity, variant_name: variantName }
+        : { menu_item_id: id, quantity },
+    )
   }
   return lines
 }

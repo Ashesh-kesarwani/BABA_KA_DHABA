@@ -8,19 +8,46 @@ import { useLang } from '@/components/lang-provider'
 import { LanguageToggle } from '@/components/language-toggle'
 import { ArrowRightIcon, CloseIcon, LoginIcon, MenuIcon } from './icons'
 
+type NavGroup = {
+  labelKey: 'navProducts' | 'navSolutions' | 'navResources'
+  items: { href: string; label: string; desc: string }[]
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    labelKey: 'navProducts',
+    items: [
+      { href: '/features', label: 'All Features', desc: 'POS, KOT, billing, inventory & staff' },
+      { href: '/marketplace', label: 'Suite & Marketplace', desc: 'Live modules & partner API status' },
+      { href: '/hardware', label: 'Hardware', desc: 'Printers, KDS tablets & QR stands' },
+    ],
+  },
+  {
+    labelKey: 'navSolutions',
+    items: [
+      { href: '/outlets#fine-dine', label: 'Fine Dine', desc: 'Table flow, KOT & GST bills' },
+      { href: '/outlets#qsr', label: 'QSR & Fast Food', desc: 'Fast counter billing & UPI' },
+      { href: '/outlets#cafe', label: 'Cafes & Bakeries', desc: 'Simple browser POS & stock' },
+      { href: '/outlets#cloud-kitchen', label: 'Cloud Kitchens', desc: 'Live KDS & low-stock alerts' },
+      { href: '/outlets', label: 'All 10 Formats →', desc: 'See every restaurant format' },
+    ],
+  },
+  {
+    labelKey: 'navResources',
+    items: [
+      { href: '/blog', label: 'Blog & Guides', desc: 'Playbooks & POS glossary' },
+      { href: '/help', label: 'Help & FAQs', desc: 'Setup & billing answers' },
+      { href: '/partners', label: 'Partners', desc: 'Reseller & channel program' },
+      { href: '/careers', label: 'Careers', desc: 'Join the DineDesk team' },
+      { href: '/about', label: 'About', desc: 'Our mission & story' },
+    ],
+  },
+]
+
 export function Navbar() {
   const pathname = usePathname()
   const { t } = useLang()
   const [open, setOpen] = useState(false)
-
-  const navLinks = [
-    { href: '/', label: t('navHome') },
-    { href: '/features', label: t('navFeatures') },
-    { href: '/outlets', label: t('navOutlets') },
-    { href: '/marketplace', label: t('navMarketplace') },
-    { href: '/pricing', label: t('navPricing') },
-    { href: '/contact', label: t('navContact') },
-  ]
 
   function isActive(href: string) {
     return href === '/' ? pathname === '/' : pathname.startsWith(href)
@@ -35,23 +62,66 @@ export function Navbar() {
           aria-label="Website"
           className="hidden items-center gap-1 rounded-full border border-ink/10 bg-white/75 p-1 lg:flex"
         >
-          {navLinks.map((link) => {
-            const active = isActive(link.href)
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? 'page' : undefined}
-                className={
-                  active
-                    ? 'rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-cream transition'
-                    : 'rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
-                }
+          <Link
+            href="/"
+            aria-current={isActive('/') ? 'page' : undefined}
+            className={
+              isActive('/')
+                ? 'rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-cream transition'
+                : 'rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
+            }
+          >
+            {t('navHome')}
+          </Link>
+
+          {NAV_GROUPS.map((group) => (
+            <div key={group.labelKey} className="group relative">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink"
               >
-                {link.label}
-              </Link>
-            )
-          })}
+                {t(group.labelKey)}
+                <span aria-hidden="true" className="text-[10px]">▾</span>
+              </button>
+              <div className="pointer-events-none absolute left-0 top-full z-50 w-64 pt-2 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+                <div className="rounded-2xl border border-ink/10 bg-white p-2 shadow-2xl shadow-ink/10">
+                  {group.items.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="block rounded-xl px-3.5 py-2.5 transition hover:bg-cream/80"
+                    >
+                      <p className="text-sm font-semibold text-ink">{item.label}</p>
+                      <p className="text-[11px] text-ink/55">{item.desc}</p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+
+          <Link
+            href="/pricing"
+            aria-current={isActive('/pricing') ? 'page' : undefined}
+            className={
+              isActive('/pricing')
+                ? 'rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-cream transition'
+                : 'rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
+            }
+          >
+            {t('navPricing')}
+          </Link>
+          <Link
+            href="/contact"
+            aria-current={isActive('/contact') ? 'page' : undefined}
+            className={
+              isActive('/contact')
+                ? 'rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-cream transition'
+                : 'rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
+            }
+          >
+            {t('navContact')}
+          </Link>
         </nav>
 
         <div className="hidden items-center gap-2.5 lg:flex">
@@ -93,7 +163,17 @@ export function Navbar() {
           className="border-t border-ink/8 bg-cream px-5 pb-5 pt-3 shadow-xl shadow-ink/5 lg:hidden"
         >
           <nav aria-label="Mobile website" className="flex flex-col gap-1">
-            {navLinks.map((link) => {
+            {[
+              { href: '/', label: t('navHome') },
+              { href: '/features', label: t('navFeatures') },
+              { href: '/outlets', label: t('navOutlets') },
+              { href: '/marketplace', label: t('navMarketplace') },
+              { href: '/hardware', label: t('footerHardware') },
+              { href: '/pricing', label: t('navPricing') },
+              { href: '/blog', label: t('footerBlog') },
+              { href: '/help', label: t('footerHelp') },
+              { href: '/contact', label: t('navContact') },
+            ].map((link) => {
               const active = isActive(link.href)
               return (
                 <Link
@@ -103,8 +183,8 @@ export function Navbar() {
                   aria-current={active ? 'page' : undefined}
                   className={
                     active
-                      ? 'rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-cream'
-                      : 'rounded-2xl px-4 py-3 text-sm font-semibold text-ink/80 transition hover:bg-white/75 hover:text-ink'
+                      ? 'rounded-2xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream'
+                      : 'rounded-2xl px-4 py-2.5 text-sm font-semibold text-ink/80 transition hover:bg-white/75 hover:text-ink'
                   }
                 >
                   {link.label}

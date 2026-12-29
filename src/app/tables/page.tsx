@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { TablesScreen } from './tables-screen'
 import type { DiningTable } from './types'
 
@@ -26,7 +28,7 @@ export default async function TablesPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
 
   const { supabase, profile } = session
@@ -50,6 +52,7 @@ export default async function TablesPage({
       isAdmin={isAdmin}
       notice={notice}
       error={error}
+      title={MESSAGES[lang].tablesTitle}
       loadError={Boolean(tablesResult.error || ordersResult.error)}
     />
   )

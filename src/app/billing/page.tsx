@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { updateGstRate } from './actions'
 import { cardClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
 
@@ -52,8 +54,9 @@ export default async function BillingPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
+  const m = MESSAGES[lang]
 
   const { supabase, profile } = session
   const isAdmin = profile.role === 'admin'
@@ -86,7 +89,7 @@ export default async function BillingPage({
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Billing</p>
           <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Bills &amp; GST
+            {m.billingTitle}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
             Open a table from the Tables page to create a bill from an open order.

@@ -15,6 +15,7 @@ type TablesScreenProps = {
   notice: string | null
   error: string | null
   loadError: boolean
+  title?: string
 }
 
 const successClass =
@@ -29,6 +30,7 @@ export function TablesScreen({
   notice,
   error,
   loadError,
+  title = 'Table view',
 }: TablesScreenProps) {
   const occupied = new Set(occupiedTableIds)
 
@@ -38,7 +40,7 @@ export function TablesScreen({
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Tables</p>
           <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Table view
+            {title}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
             {isAdmin

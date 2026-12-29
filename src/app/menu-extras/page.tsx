@@ -4,7 +4,9 @@ import { SetupNotice } from '@/components/setup-notice'
 import { getSessionProfile } from '@/lib/auth'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
 import { cardClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
-import { addVariant, deleteVariant, saveItemMeta } from './actions'
+import { addVariant, deleteVariant, saveItemGstStation, saveItemMeta } from './actions'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 
 export const metadata: Metadata = { title: 'Menu Tags & Variants' }
 
@@ -23,30 +25,34 @@ type MetaRow = {
   prep_minutes: number | null
 }
 type VariantRow = { id: string; menu_item_id: string; name: string; price: number }
+type GstStationRow = { menu_item_id: string; gst_rate: number | null; station: string }
 
 export default async function MenuExtrasPage({
   searchParams,
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   if (session.profile.role !== 'admin') redirect('/dashboard')
   const { supabase } = session
+  const m = MESSAGES[lang]
 
   const query = await searchParams
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const hasError = Boolean(query.error)
 
-  const [itemsRes, metaRes, varRes] = await Promise.all([
+  const [itemsRes, metaRes, varRes, gstRes] = await Promise.all([
     supabase.from('menu_items').select('id, name, price').order('name'),
     supabase.from('menu_item_meta').select('*'),
     supabase.from('menu_variants').select('*').order('price'),
+    supabase.from('menu_item_gst_stations').select('menu_item_id, gst_rate, station'),
   ])
 
   const missingSchema = isMissingSchemaError(metaRes.error) || isMissingSchemaError(varRes.error)
   const items = (itemsRes.data ?? []) as MenuItem[]
-  const metas = new Map(((metaRes.data ?? []) as MetaRow[]).map((m) => [m.menu_item_id, m]))
+  const metas = new Map(((metaRes.data ?? []) as MetaRow[]).map((x) => [x.menu_item_id, x]))
+  const gstMap = new Map(((gstRes.data ?? []) as GstStationRow[]).map((x) => [x.menu_item_id, x]))
   const variantsByItem = new Map<string, VariantRow[]>()
   for (const v of (varRes.data ?? []) as VariantRow[]) {
     const arr = variantsByItem.get(v.menu_item_id) ?? []
@@ -59,7 +65,7 @@ export default async function MenuExtrasPage({
       <header className="mb-8">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Menu Control</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
-          Menu tags &amp; variants
+          {m.menuExtrasTitle}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
           Configure Veg/Non-Veg tags, HSN codes, prep time, QR menu descriptions, and Half/Full
@@ -86,6 +92,7 @@ export default async function MenuExtrasPage({
           items.map((item) => {
             const meta = metas.get(item.id)
             const variants = variantsByItem.get(item.id) ?? []
+            const gstStation = gstMap.get(item.id)
             return (
               <section key={item.id} className={cardClass}>
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
@@ -150,6 +157,35 @@ export default async function MenuExtrasPage({
                     </button>
                   </form>
                 </div>
+
+                <form action={saveItemGstStation} className="mt-4 flex flex-wrap items-end gap-3 border-t border-ink/10 pt-4">
+                  <input type="hidden" name="menu_item_id" value={item.id} />
+                  <div>
+                    <label className={labelClass}>Kitchen Station</label>
+                    <select name="station" defaultValue={gstStation?.station ?? 'kitchen'} className={`mt-1.5 ${inputClass} py-2 text-xs`}>
+                      <option value="kitchen">Main Kitchen</option>
+                      <option value="bar">Bar</option>
+                      <option value="dessert">Dessert</option>
+                      <option value="bakery">Bakery</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Item GST Override (%)</label>
+                    <input
+                      name="gst_rate"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      defaultValue={gstStation?.gst_rate ?? ''}
+                      placeholder="Default"
+                      className={`mt-1.5 w-32 ${inputClass} py-2 text-xs`}
+                    />
+                  </div>
+                  <button type="submit" disabled={missingSchema} className={`${primaryButtonClass} px-3 py-2 text-xs disabled:opacity-50`}>
+                    Save Station &amp; GST
+                  </button>
+                </form>
               </section>
             )
           })

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { linkCustomerToBill } from './actions'
 import { PrintButton } from './print-button'
 
 export const metadata: Metadata = { title: 'Bill' }
@@ -62,8 +63,15 @@ function pct(value: number) {
 
 const rowClass = 'flex items-center justify-between gap-4 text-sm'
 
-export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function BillPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ crm?: string }>
+}) {
   const { id } = await params
+  const query = await searchParams
   if (!UUID_RE.test(id)) notFound()
 
   const session = await getSessionProfile()
@@ -187,6 +195,50 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             </span>
           </footer>
         </article>
+
+        <section className="mt-6 rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-sm print:hidden">
+          <h2 className="font-serif text-xl font-semibold text-ink">
+            Link Customer &amp; Award Loyalty Points
+          </h2>
+          <p className="mt-1 text-xs text-ink/60">
+            Awards 1 loyalty point per ₹100 spent and updates visit count inside /crm.
+          </p>
+          {query.crm === 'saved' && (
+            <p className="mt-3 rounded-xl bg-moss/10 px-3 py-2 text-xs font-semibold text-moss">
+              Customer linked and loyalty points awarded!
+            </p>
+          )}
+          {query.crm === 'linked' && (
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              A customer is already linked to this bill.
+            </p>
+          )}
+          {(query.crm === 'invalid' || query.crm === 'error') && (
+            <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+              Enter a valid phone number (7+ digits). Make sure supabase/petpooja_advanced.sql is run.
+            </p>
+          )}
+          <form action={linkCustomerToBill} className="mt-4 flex flex-wrap gap-2">
+            <input type="hidden" name="bill_id" value={bill.id} />
+            <input
+              name="phone"
+              required
+              placeholder="Customer phone"
+              className="flex-1 rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-sm"
+            />
+            <input
+              name="name"
+              placeholder="Name (optional)"
+              className="flex-1 rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              className="rounded-xl bg-moss px-4 py-2 text-sm font-bold text-white transition hover:bg-ink"
+            >
+              Link &amp; Award
+            </button>
+          </form>
+        </section>
       </div>
     </div>
   )

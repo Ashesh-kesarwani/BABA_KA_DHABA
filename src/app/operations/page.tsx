@@ -13,23 +13,30 @@ import {
   primaryButtonClass,
 } from '@/app/menu/styles'
 import {
+  acceptQrToOrder,
   addTask,
   createQuickOrder,
   deleteTask,
+  generateQuickBill,
+  mergeTables,
   shiftTable,
   toggleTask,
   updateQrStatus,
   updateQuickOrderStatus,
 } from './actions'
 import { BillSplitter } from './bill-splitter'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 
 export const metadata: Metadata = { title: 'Operations Desk' }
 
 const NOTICES: Record<string, string> = {
   shifted: 'Open order moved to the new table.',
+  merged: 'Tables merged into one open order.',
   'quick-created': 'Takeaway / Delivery order saved.',
   updated: 'Order status updated.',
   'qr-updated': 'QR order request updated.',
+  'qr-accepted': 'QR order added to the table and KOT sent to kitchen.',
   'task-added': 'Shift task added to checklist.',
 }
 
@@ -37,6 +44,9 @@ const ERRORS: Record<string, string> = {
   'shift-invalid': 'Please select two different tables.',
   'target-occupied': 'The target table already has an open order.',
   'shift-failed': 'Could not shift order. Make sure the source table has an open order.',
+  'merge-failed': 'Could not merge tables. Both tables must have open orders.',
+  'qr-accept-failed': 'Could not convert QR request. Run supabase/petpooja_advanced.sql first.',
+  'quick-bill-failed': 'Could not generate GST bill. Run supabase/petpooja_advanced.sql first.',
   'quick-invalid': 'Customer name and items summary are required.',
   save: 'Could not save. Please check your inputs and try again.',
 }
@@ -78,9 +88,10 @@ export default async function OperationsPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   const { supabase } = session
+  const m = MESSAGES[lang]
 
   const query = await searchParams
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
@@ -118,7 +129,7 @@ export default async function OperationsPage({
       <header className="mb-8">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Operations</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
-          Operations desk
+          {m.operationsTitle}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
           Table shift, Takeaway/Delivery orders, Bill Splitter, QR order queue, and daily shift
@@ -175,6 +186,29 @@ export default async function OperationsPage({
             </div>
             <button type="submit" disabled={missingSchema} className={`${primaryButtonClass} disabled:opacity-50`}>
               Shift Table Order
+            </button>
+          </form>
+
+          <form action={mergeTables} className="mt-6 border-t border-dashed border-ink/15 pt-5 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-ember">
+              Merge Two Occupied Tables
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <select name="from_table_id" required className={inputClass}>
+                <option value="">Source table</option>
+                {occupiedTables.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+              <select name="to_table_id" required className={inputClass}>
+                <option value="">Merge into</option>
+                {occupiedTables.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" disabled={missingSchema || occupiedTables.length < 2} className={`${ghostButtonClass} disabled:opacity-50`}>
+              Merge Open Orders
             </button>
           </form>
         </section>
@@ -253,16 +287,24 @@ export default async function OperationsPage({
                     {order.address ? ` · ${order.address}` : ''}
                   </p>
                 </div>
-                <form action={updateQuickOrderStatus} className="flex items-center gap-2">
-                  <input type="hidden" name="id" value={order.id} />
-                  <select name="status" defaultValue={order.status} className="rounded-xl border border-ink/15 bg-cream/40 px-2.5 py-1.5 text-xs font-semibold">
-                    <option value="preparing">Preparing</option>
-                    <option value="ready">Ready</option>
-                    <option value="completed">Completed</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                  <button type="submit" className={ghostButtonClass}>Update</button>
-                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                  <form action={updateQuickOrderStatus} className="flex items-center gap-2">
+                    <input type="hidden" name="id" value={order.id} />
+                    <select name="status" defaultValue={order.status} className="rounded-xl border border-ink/15 bg-cream/40 px-2.5 py-1.5 text-xs font-semibold">
+                      <option value="preparing">Preparing</option>
+                      <option value="ready">Ready</option>
+                      <option value="completed">Completed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                    <button type="submit" className={ghostButtonClass}>Update</button>
+                  </form>
+                  <form action={generateQuickBill}>
+                    <input type="hidden" name="quick_order_id" value={order.id} />
+                    <input type="hidden" name="payment_mode" value={order.payment_mode} />
+                    <input type="hidden" name="discount_pct" value="0" />
+                    <button type="submit" className={primaryButtonClass}>GST Bill</button>
+                  </form>
+                </div>
               </div>
             ))
           )}
@@ -306,11 +348,12 @@ export default async function OperationsPage({
                   </p>
                   {req.notes && <p className="mt-0.5 text-[11px] italic text-ink/50">Note: {req.notes}</p>}
                   {req.status === 'pending' && (
-                    <div className="mt-2 flex items-center gap-2">
-                      <form action={updateQrStatus}>
-                        <input type="hidden" name="id" value={req.id} />
-                        <input type="hidden" name="status" value="accepted" />
-                        <button type="submit" className={ghostButtonClass}>Mark Accepted</button>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <form action={acceptQrToOrder}>
+                        <input type="hidden" name="request_id" value={req.id} />
+                        <button type="submit" className={`${primaryButtonClass} px-3 py-1.5 text-xs`}>
+                          Accept → Order &amp; KOT
+                        </button>
                       </form>
                       <form action={updateQrStatus}>
                         <input type="hidden" name="id" value={req.id} />

@@ -1,8 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
-import { cardClass } from '@/app/menu/styles'
+import { MESSAGES, OUTLET_COOKIE } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
+import { cardClass, ghostButtonClass, inputClass } from '@/app/menu/styles'
+import { switchOutlet } from './actions'
 
 export const metadata: Metadata = { title: 'Modules' }
 
@@ -79,23 +83,53 @@ const PUBLIC_GUEST_LINKS = [
 ]
 
 export default async function HubPage() {
-  const session = await getSessionProfile()
+  const [session, lang, cookieStore] = await Promise.all([
+    getSessionProfile(),
+    getServerLang(),
+    cookies(),
+  ])
   if (!session) redirect('/login')
   const isAdmin = session.profile.role === 'admin'
+  const m = MESSAGES[lang]
+  const activeOutletId = cookieStore.get(OUTLET_COOKIE)?.value ?? ''
 
-  const visibleCore = CORE_MODULES.filter((m) => !m.adminOnly || isAdmin)
-  const visibleExpansion = EXPANSION_MODULES.filter((m) => !m.adminOnly || isAdmin)
+  const { data: outletsData } = await session.supabase
+    .from('outlets')
+    .select('id, name, city')
+    .eq('active', true)
+    .order('name')
+  const outlets = (outletsData ?? []) as { id: string; name: string; city: string }[]
+
+  const visibleCore = CORE_MODULES.filter((mod) => !mod.adminOnly || isAdmin)
+  const visibleExpansion = EXPANSION_MODULES.filter((mod) => !mod.adminOnly || isAdmin)
 
   return (
     <>
-      <header className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Workspace</p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
-          All POS modules
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink/65">
-          All core operations and restaurant expansion modules in one place.
-        </p>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Workspace</p>
+          <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
+            {m.hubTitle}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-ink/65">{m.hubSubtitle}</p>
+        </div>
+
+        {outlets.length > 0 && (
+          <form action={switchOutlet} className="flex items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3 py-2">
+            <label htmlFor="outlet_id" className="text-xs font-bold text-ink/60">
+              {m.activeOutletLabel}:
+            </label>
+            <select id="outlet_id" name="outlet_id" defaultValue={activeOutletId} className={`${inputClass} py-1.5 text-xs`}>
+              <option value="">Main Outlet</option>
+              {outlets.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}{o.city ? ` (${o.city})` : ''}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className={ghostButtonClass}>Switch</button>
+          </form>
+        )}
       </header>
 
       <section className="mb-10">

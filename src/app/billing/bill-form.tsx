@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { createBill } from './actions'
@@ -9,6 +10,7 @@ type BillItem = {
   item_name: string
   unit_price: number | string
   quantity: number
+  gst_rate?: number
 }
 
 type BillFormProps = {
@@ -82,21 +84,38 @@ export function BillForm({ orderId, tableName, items, gstRate, notice, error }: 
       : round2(numericDiscount)
     : 0
   const taxable = round2(subtotal - discountAmount)
-  const cgst = round2((taxable * gstRate) / 200)
-  const sgst = cgst
+  const ratio = subtotal > 0 ? taxable / subtotal : 0
+  let cgst = 0
+  let sgst = 0
+  for (const item of items) {
+    const rate = typeof item.gst_rate === 'number' ? item.gst_rate : gstRate
+    const lineTaxable = round2(Number(item.unit_price) * item.quantity * ratio)
+    const lineCgst = round2((lineTaxable * rate) / 200)
+    cgst = round2(cgst + lineCgst)
+    sgst = round2(sgst + lineCgst)
+  }
+  const effectiveGst = taxable > 0 ? round2(((cgst + sgst) * 100) / taxable) : gstRate
   const total = round2(taxable + cgst + sgst)
 
   return (
     <>
-      <header className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Billing</p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-          Create bill
-        </h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-          Bill for open order on table <span className="font-bold text-ink">{tableName}</span>.
-          Final totals are calculated on the database.
-        </p>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Billing</p>
+          <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+            Create bill
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
+            Bill for open order on table <span className="font-bold text-ink">{tableName}</span>.
+            Final totals are calculated on the database.
+          </p>
+        </div>
+        <Link
+          href={`/billing/${orderId}/split`}
+          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold text-ink transition hover:border-ember hover:text-ember"
+        >
+          Split bill (itemized) →
+        </Link>
       </header>
 
       {notice && <p role="status" className={successClass}>{notice}</p>}
@@ -192,11 +211,11 @@ export function BillForm({ orderId, tableName, items, gstRate, notice, error }: 
                 <span className="font-semibold text-moss">− {formatPrice(discountAmount)}</span>
               </div>
               <div className={summaryRowClass}>
-                <span className="text-ink/65">CGST ({formatPercent(gstRate / 2)}%)</span>
+                <span className="text-ink/65">CGST ({formatPercent(effectiveGst / 2)}%)</span>
                 <span className="font-semibold">{formatPrice(cgst)}</span>
               </div>
               <div className={summaryRowClass}>
-                <span className="text-ink/65">SGST ({formatPercent(gstRate / 2)}%)</span>
+                <span className="text-ink/65">SGST ({formatPercent(effectiveGst / 2)}%)</span>
                 <span className="font-semibold">{formatPrice(sgst)}</span>
               </div>
               <div className="flex items-center justify-between gap-4 border-t border-dashed border-ink/15 pt-2 text-base font-bold">

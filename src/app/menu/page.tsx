@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { MenuScreen } from './menu-screen'
 import type { Category, MenuItem } from './types'
 
@@ -34,7 +36,7 @@ export default async function MenuPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
 
   const { supabase, profile } = session
@@ -56,6 +58,7 @@ export default async function MenuPage({
       isAdmin={isAdmin}
       notice={notice}
       error={error}
+      title={MESSAGES[lang].menuTitle}
       loadError={Boolean(categoriesResult.error || itemsResult.error)}
     />
   )

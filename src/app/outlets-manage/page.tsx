@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { SetupNotice } from '@/components/setup-notice'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
 import {
   cardClass,
@@ -30,10 +32,11 @@ export default async function OutletsManagePage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   if (session.profile.role !== 'admin') redirect('/dashboard')
   const { supabase } = session
+  const m = MESSAGES[lang]
 
   const query = await searchParams
   const { data, error } = await supabase.from('outlets').select('*').order('created_at')
@@ -45,7 +48,7 @@ export default async function OutletsManagePage({
       <header className="mb-8">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Chains</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
-          Multi-outlet directory
+          {m.outletsManageTitle}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink/65">
           Manage restaurant branches, addresses, phone numbers, and GSTIN details.

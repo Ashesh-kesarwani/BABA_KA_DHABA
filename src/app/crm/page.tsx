@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { SetupNotice } from '@/components/setup-notice'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
 import {
   cardClass,
@@ -51,10 +53,11 @@ export default async function CrmPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   const { supabase, profile } = session
   const isAdmin = profile.role === 'admin'
+  const m = MESSAGES[lang]
 
   const query = await searchParams
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
@@ -81,7 +84,7 @@ export default async function CrmPage({
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Growth</p>
           <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
-            CRM, loyalty &amp; feedback
+            {m.crmTitle}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-ink/65">
             Phone directory for repeat guests, loyalty points, and guest feedback inbox.

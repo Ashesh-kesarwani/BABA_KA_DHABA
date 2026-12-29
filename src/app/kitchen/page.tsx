@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { markKotReady } from './actions'
 import { KitchenRealtime } from './kitchen-realtime'
 
@@ -109,13 +111,14 @@ function KotCard({ kot }: { kot: KotWithItems }) {
 export default async function KitchenPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string }>
+  searchParams: Promise<{ notice?: string; error?: string; station?: string }>
 }) {
-  const session = await getSessionProfile()
+  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
+  const m = MESSAGES[lang]
 
   const { supabase, profile } = session
-  const [kotsResult, itemsResult] = await Promise.all([
+  const [kotsResult, itemsResult, menuItemsRes, stationsRes] = await Promise.all([
     supabase
       .from('kots')
       .select('id, kot_number, table_name, status, created_at')
@@ -124,26 +127,46 @@ export default async function KitchenPage({
       .from('kot_items')
       .select('kot_id, item_name, quantity')
       .order('created_at'),
+    supabase.from('menu_items').select('id, name'),
+    supabase.from('menu_item_gst_stations').select('menu_item_id, station'),
   ])
 
   const query = await searchParams
+  const stationFilter =
+    typeof query.station === 'string' && ['kitchen', 'bar', 'dessert', 'bakery'].includes(query.station)
+      ? query.station
+      : 'all'
   const notice = query.notice ? notices[query.notice] ?? null : null
   const error = query.error
     ? errors[query.error] ?? 'Something went wrong. Please try again.'
     : null
   const loadError = Boolean(kotsResult.error || itemsResult.error)
 
+  const itemIdByName = new Map(
+    ((menuItemsRes.data ?? []) as { id: string; name: string }[]).map((mi) => [mi.name.toLowerCase(), mi.id]),
+  )
+  const stationByItemId = new Map(
+    ((stationsRes.data ?? []) as { menu_item_id: string; station: string }[]).map((s) => [s.menu_item_id, s.station]),
+  )
+
   const itemsByKot = new Map<string, { item_name: string; quantity: number }[]>()
   for (const item of (itemsResult.data ?? []) as KotItemRow[]) {
+    if (stationFilter !== 'all') {
+      const id = itemIdByName.get(item.item_name.toLowerCase())
+      const st = id ? stationByItemId.get(id) ?? 'kitchen' : 'kitchen'
+      if (st !== stationFilter) continue
+    }
     const list = itemsByKot.get(item.kot_id) ?? []
     list.push({ item_name: item.item_name, quantity: item.quantity })
     itemsByKot.set(item.kot_id, list)
   }
 
-  const kots: KotWithItems[] = ((kotsResult.data ?? []) as KotRow[]).map((kot) => ({
-    ...kot,
-    items: itemsByKot.get(kot.id) ?? [],
-  }))
+  const kots: KotWithItems[] = ((kotsResult.data ?? []) as KotRow[])
+    .map((kot) => ({
+      ...kot,
+      items: itemsByKot.get(kot.id) ?? [],
+    }))
+    .filter((kot) => stationFilter === 'all' || kot.items.length > 0)
   const pendingKots = kots.filter((kot) => kot.status === 'pending')
   const readyKots = kots.filter((kot) => kot.status === 'ready')
 
@@ -153,7 +176,7 @@ export default async function KitchenPage({
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Kitchen</p>
           <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Kitchen screen
+            {m.kitchenTitle}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
             New KOTs appear here automatically. Mark pending KOTs as ready.
@@ -166,6 +189,28 @@ export default async function KitchenPage({
           </span>
         </div>
       </header>
+
+      <div className="mb-6 flex flex-wrap gap-2">
+        {[
+          { key: 'all', label: 'All Stations' },
+          { key: 'kitchen', label: 'Kitchen' },
+          { key: 'bar', label: 'Bar' },
+          { key: 'dessert', label: 'Dessert' },
+          { key: 'bakery', label: 'Bakery' },
+        ].map((st) => (
+          <Link
+            key={st.key}
+            href={st.key === 'all' ? '/kitchen' : `/kitchen?station=${st.key}`}
+            className={
+              stationFilter === st.key
+                ? 'rounded-full bg-ink px-4 py-1.5 text-xs font-bold text-cream'
+                : 'rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-bold text-ink/70 hover:border-ember hover:text-ember'
+            }
+          >
+            {st.label}
+          </Link>
+        ))}
+      </div>
 
       {loadError && (
         <p role="alert" className={errorClass}>

@@ -10,6 +10,7 @@ type MenuScreenProps = {
   notice: string | null
   error: string | null
   loadError: boolean
+  title?: string
 }
 
 const successClass =
@@ -17,14 +18,14 @@ const successClass =
 const errorClass =
   'mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
 
-export function MenuScreen({ categories, items, isAdmin, notice, error, loadError }: MenuScreenProps) {
+export function MenuScreen({ categories, items, isAdmin, notice, error, loadError, title = 'Menu management' }: MenuScreenProps) {
   return (
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Menu</p>
           <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Menu management
+            {title}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
             {isAdmin

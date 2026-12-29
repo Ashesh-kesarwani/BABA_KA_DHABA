@@ -57,28 +57,45 @@ export default async function OrderPage({
   let pendingKotQty = 0
   let itemsError = false
   if (order) {
-    const { data, error } = await supabase
+    const withVariant = await supabase
       .from('order_items')
-      .select('menu_item_id, item_name, unit_price, quantity, sent_quantity')
+      .select('menu_item_id, variant_name, item_name, unit_price, quantity, sent_quantity')
       .eq('order_id', order.id)
       .order('created_at')
-    const savedItems = (data ?? []) as (OrderItem & { sent_quantity: number | null })[]
-    initialItems = savedItems.map((item) => ({
+
+    let rawData: (OrderItem & { sent_quantity: number | null })[] = []
+    if (withVariant.error?.code === '42703') {
+      const fallback = await supabase
+        .from('order_items')
+        .select('menu_item_id, item_name, unit_price, quantity, sent_quantity')
+        .eq('order_id', order.id)
+        .order('created_at')
+      rawData = (fallback.data ?? []) as (OrderItem & { sent_quantity: number | null })[]
+      itemsError = Boolean(fallback.error)
+    } else {
+      rawData = (withVariant.data ?? []) as (OrderItem & { sent_quantity: number | null })[]
+      itemsError = Boolean(withVariant.error)
+    }
+
+    initialItems = rawData.map((item) => ({
       menu_item_id: item.menu_item_id,
+      variant_name: item.variant_name ?? '',
       item_name: item.item_name,
       unit_price: item.unit_price,
       quantity: item.quantity,
     }))
-    pendingKotQty = savedItems.reduce(
+    pendingKotQty = rawData.reduce(
       (sum, item) => sum + Math.max(0, item.quantity - (item.sent_quantity ?? 0)),
       0,
     )
-    itemsError = Boolean(error)
   }
 
-  const [itemsResult, categoriesResult] = await Promise.all([
+  const [itemsResult, categoriesResult, metaResult, variantsResult, stationsResult] = await Promise.all([
     supabase.from('menu_items').select('id, name, price, category_id').eq('available', true).order('name'),
     supabase.from('menu_categories').select('id, name'),
+    supabase.from('menu_item_meta').select('menu_item_id, dietary_type'),
+    supabase.from('menu_variants').select('menu_item_id, name, price').order('price'),
+    supabase.from('menu_item_gst_stations').select('menu_item_id, station'),
   ])
 
   const categoryNames = new Map(
@@ -87,6 +104,25 @@ export default async function OrderPage({
       category.name,
     ]),
   )
+  const metaMap = new Map(
+    ((metaResult.data ?? []) as { menu_item_id: string; dietary_type: string }[]).map((m) => [
+      m.menu_item_id,
+      m.dietary_type,
+    ]),
+  )
+  const stationMap = new Map(
+    ((stationsResult.data ?? []) as { menu_item_id: string; station: string }[]).map((s) => [
+      s.menu_item_id,
+      s.station,
+    ]),
+  )
+  const variantMap = new Map<string, { name: string; price: number }[]>()
+  for (const v of (variantsResult.data ?? []) as { menu_item_id: string; name: string; price: number }[]) {
+    const arr = variantMap.get(v.menu_item_id) ?? []
+    arr.push({ name: v.name, price: Number(v.price) })
+    variantMap.set(v.menu_item_id, arr)
+  }
+
   const menuItems: AvailableMenuItem[] = (
     (itemsResult.data ?? []) as { id: string; name: string; price: number | string; category_id: string }[]
   ).map((item) => ({
@@ -94,6 +130,9 @@ export default async function OrderPage({
     name: item.name,
     price: item.price,
     category: categoryNames.get(item.category_id) ?? 'Other',
+    dietary_type: metaMap.get(item.id),
+    station: stationMap.get(item.id),
+    variants: variantMap.get(item.id),
   }))
 
   const query = await searchParams
@@ -103,7 +142,7 @@ export default async function OrderPage({
     : null
 
   const orderKey = `${order?.id ?? 'draft'}:${initialItems
-    .map((item) => `${item.menu_item_id}:${item.quantity}:${item.unit_price}:${item.item_name}`)
+    .map((item) => `${item.menu_item_id}:${item.variant_name ?? ''}:${item.quantity}:${item.unit_price}:${item.item_name}`)
     .join('|')}`
 
   return (

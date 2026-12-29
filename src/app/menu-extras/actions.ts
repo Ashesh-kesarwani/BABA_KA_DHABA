@@ -63,3 +63,28 @@ export async function deleteVariant(formData: FormData) {
   revalidatePath('/menu-extras')
   redirect('/menu-extras?notice=deleted')
 }
+
+export async function saveItemGstStation(formData: FormData) {
+  const { supabase } = await requireAdmin()
+  const menuItemId = String(formData.get('menu_item_id') ?? '').trim()
+  const station = String(formData.get('station') ?? 'kitchen')
+  const gstRaw = String(formData.get('gst_rate') ?? '').trim()
+  const gstRate = gstRaw === '' ? null : Math.min(100, Math.max(0, Number(gstRaw)))
+
+  if (!menuItemId || !['kitchen', 'bar', 'dessert', 'bakery'].includes(station)) {
+    redirect('/menu-extras?error=save')
+  }
+
+  const { error } = await supabase.from('menu_item_gst_stations').upsert({
+    menu_item_id: menuItemId,
+    station,
+    gst_rate: gstRate !== null && Number.isFinite(gstRate) ? gstRate : null,
+    updated_at: new Date().toISOString(),
+  })
+  if (error) redirect('/menu-extras?error=save')
+
+  revalidatePath('/menu-extras')
+  revalidatePath('/kitchen')
+  revalidatePath('/tables')
+  redirect('/menu-extras?notice=meta')
+}

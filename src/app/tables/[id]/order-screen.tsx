@@ -8,7 +8,9 @@ import { cardClass } from '@/app/menu/styles'
 import type { AvailableMenuItem, OrderItem } from '../types'
 
 type CartLine = {
+  key: string
   menuItemId: string
+  variantName: string
   name: string
   price: number
   quantity: number
@@ -89,7 +91,9 @@ export function OrderScreen({
       item.menu_item_id
         ? [
             {
+              key: `${item.menu_item_id}::${item.variant_name ?? ''}`,
               menuItemId: item.menu_item_id,
+              variantName: item.variant_name ?? '',
               name: item.item_name,
               price: Number(item.unit_price),
               quantity: item.quantity,
@@ -99,27 +103,27 @@ export function OrderScreen({
     ),
   )
 
-  function addItem(item: AvailableMenuItem) {
+  function addItem(item: AvailableMenuItem, variant?: { name: string; price: number }) {
+    const variantName = variant?.name ?? ''
+    const key = `${item.id}::${variantName}`
+    const label = variantName ? `${item.name} (${variantName})` : item.name
+    const price = variant ? Number(variant.price) : Number(item.price)
+
     setCart((prev) => {
-      const existing = prev.find((line) => line.menuItemId === item.id)
+      const existing = prev.find((line) => line.key === key)
       if (existing) {
         return prev.map((line) =>
-          line.menuItemId === item.id
-            ? { ...line, quantity: Math.min(999, line.quantity + 1) }
-            : line,
+          line.key === key ? { ...line, quantity: Math.min(999, line.quantity + 1) } : line,
         )
       }
-      return [
-        ...prev,
-        { menuItemId: item.id, name: item.name, price: Number(item.price), quantity: 1 },
-      ]
+      return [...prev, { key, menuItemId: item.id, variantName, name: label, price, quantity: 1 }]
     })
   }
 
-  function changeQty(menuItemId: string, delta: number) {
+  function changeQty(key: string, delta: number) {
     setCart((prev) =>
       prev.flatMap((line) => {
-        if (line.menuItemId !== menuItemId) return [line]
+        if (line.key !== key) return [line]
         const next = line.quantity + delta
         if (next < 1) return []
         return [{ ...line, quantity: Math.min(999, next) }]
@@ -135,7 +139,11 @@ export function OrderScreen({
   }
 
   const payload = JSON.stringify(
-    cart.map((line) => ({ menu_item_id: line.menuItemId, quantity: line.quantity })),
+    cart.map((line) =>
+      line.variantName
+        ? { menu_item_id: line.menuItemId, variant_name: line.variantName, quantity: line.quantity }
+        : { menu_item_id: line.menuItemId, quantity: line.quantity },
+    ),
   )
   const emptyNewOrder = cart.length === 0 && !hasSavedOrder
 
@@ -201,8 +209,40 @@ export function OrderScreen({
                     {items.map((item) => (
                       <li key={item.id} className="flex items-center justify-between gap-3 py-3">
                         <div>
-                          <p className="text-sm font-semibold text-ink">{item.name}</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {item.dietary_type && (
+                              <span
+                                className={`inline-block h-2 w-2 rounded-full ${
+                                  item.dietary_type === 'non_veg'
+                                    ? 'bg-red-600'
+                                    : item.dietary_type === 'egg'
+                                      ? 'bg-amber-500'
+                                      : 'bg-green-600'
+                                }`}
+                              />
+                            )}
+                            <p className="text-sm font-semibold text-ink">{item.name}</p>
+                            {item.station && item.station !== 'kitchen' && (
+                              <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold uppercase text-ember">
+                                {item.station}
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs font-bold text-moss">{formatPrice(Number(item.price))}</p>
+                          {item.variants && item.variants.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {item.variants.map((v) => (
+                                <button
+                                  key={v.name}
+                                  type="button"
+                                  onClick={() => addItem(item, v)}
+                                  className="rounded-lg border border-moss/25 bg-moss/5 px-2.5 py-1 text-[11px] font-bold text-moss transition hover:bg-moss hover:text-white"
+                                >
+                                  + {v.name} {formatPrice(v.price)}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                         <button
                           type="button"
@@ -249,7 +289,7 @@ export function OrderScreen({
           {cart.length > 0 && (
             <ul className="mt-5 space-y-3">
               {cart.map((line) => (
-                <li key={line.menuItemId} className="rounded-2xl border border-ink/10 bg-cream/35 p-4">
+                <li key={line.key} className="rounded-2xl border border-ink/10 bg-cream/35 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-ink">{line.name}</p>
@@ -260,7 +300,7 @@ export function OrderScreen({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => changeQty(line.menuItemId, -1)}
+                        onClick={() => changeQty(line.key, -1)}
                         aria-label={`Decrease ${line.name} quantity`}
                         className={qtyButtonClass}
                       >
@@ -271,7 +311,7 @@ export function OrderScreen({
                       </span>
                       <button
                         type="button"
-                        onClick={() => changeQty(line.menuItemId, 1)}
+                        onClick={() => changeQty(line.key, 1)}
                         aria-label={`Increase ${line.name} quantity`}
                         className={qtyButtonClass}
                       >

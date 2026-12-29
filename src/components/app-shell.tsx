@@ -1,22 +1,47 @@
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { logout } from '@/app/dashboard/actions'
 import { getSessionProfile } from '@/lib/auth'
-import { MESSAGES } from '@/lib/i18n'
+import { MESSAGES, OUTLET_COOKIE } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { Brand } from '@/components/brand'
 import { LanguageToggle } from '@/components/language-toggle'
 
 export async function AppShell({ children }: { children: ReactNode }) {
-  const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
+  const [session, lang, cookieStore] = await Promise.all([
+    getSessionProfile(),
+    getServerLang(),
+    cookies(),
+  ])
   const isAdmin = session?.profile.role === 'admin'
   const m = MESSAGES[lang]
+  const activeOutletId = cookieStore.get(OUTLET_COOKIE)?.value ?? ''
+  let activeOutletName: string | null = null
+  if (session && activeOutletId) {
+    const { data } = await session.supabase
+      .from('outlets')
+      .select('name')
+      .eq('id', activeOutletId)
+      .maybeSingle()
+    if (data?.name) activeOutletName = String(data.name)
+  }
 
   return (
     <div className="min-h-screen bg-cream text-ink">
       <header className="mx-auto max-w-6xl px-5 pt-5 sm:px-8 sm:pt-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Brand />
+          <div className="flex items-center gap-3">
+            <Brand />
+            {activeOutletName && (
+              <Link
+                href="/hub"
+                className="hidden rounded-full bg-moss/10 px-3 py-1 text-[11px] font-bold text-moss sm:inline-block"
+              >
+                {activeOutletName}
+              </Link>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <nav aria-label="Main" className="flex flex-wrap items-center gap-1 rounded-full border border-ink/10 bg-white/60 p-1">
               <Link href="/dashboard" className="rounded-full px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-cream hover:text-ink sm:text-sm">
