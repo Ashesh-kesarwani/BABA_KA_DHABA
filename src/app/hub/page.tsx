@@ -80,6 +80,7 @@ const EXPANSION_MODULES: ModuleCard[] = [
 const PUBLIC_GUEST_LINKS = [
   { href: '/feedback', title: 'Guest Feedback Form', desc: 'Share this link or QR at tables' },
   { href: '/marketplace', title: 'Partner Integrations', desc: 'Zomato, Swiggy, Razorpay, Tally & WhatsApp status' },
+  { href: '/interactions', title: 'Motion UI Kit', desc: 'Live preview of all 10 animated micro-interactions' },
 ]
 
 export default async function HubPage() {

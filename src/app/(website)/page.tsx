@@ -21,6 +21,7 @@ import {
   UsersIcon,
 } from '@/components/website/icons'
 import { PosPreview } from '@/components/website/pos-preview'
+import { MagneticButton } from '@/components/ui/motion-kit'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 
@@ -102,13 +103,15 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href="/book-demo"
-                className="inline-flex items-center gap-2 rounded-full bg-ember px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-ember/25 transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25"
-              >
-                {m.ctaBookDemo}
-                <ArrowRightIcon className="h-4 w-4" />
-              </Link>
+              <MagneticButton>
+                <Link
+                  href="/book-demo"
+                  className="inline-flex items-center gap-2 rounded-full bg-ember px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-ember/25 transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25"
+                >
+                  {m.ctaBookDemo}
+                  <ArrowRightIcon className="h-4 w-4" />
+                </Link>
+              </MagneticButton>
               <Link
                 href="/login"
                 className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white/85 px-6 py-3.5 text-sm font-semibold text-ink transition hover:border-moss hover:text-moss focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"

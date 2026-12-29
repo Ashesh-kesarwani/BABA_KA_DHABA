@@ -15,6 +15,7 @@ const PUBLIC_PATHS = new Set([
   '/contact',
   '/book-demo',
   '/help',
+  '/interactions',
   '/privacy',
   '/terms',
 ])

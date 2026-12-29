@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { TabPillGlide } from '@/components/ui/motion-kit'
 
 type TabId = 'billing' | 'kitchen' | 'inventory' | 'reports'
 
@@ -106,26 +107,13 @@ export function ProductWalkthrough() {
         </h2>
       </div>
 
-      <div role="tablist" aria-label="Product walkthrough" className="mt-8 flex flex-wrap gap-2">
-        {TABS.map((tab) => {
-          const selected = tab.id === active
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setActive(tab.id)}
-              className={
-                selected
-                  ? 'rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-cream transition'
-                  : 'rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-ink/75 transition hover:border-ember hover:text-ember'
-              }
-            >
-              {tab.label}
-            </button>
-          )
-        })}
+      <div className="mt-8">
+        <TabPillGlide
+          ariaLabel="Product walkthrough"
+          tabs={TABS.map((tab) => ({ id: tab.id, label: tab.label }))}
+          value={active}
+          onChange={setActive}
+        />
       </div>
 
       <div className="mt-6 grid items-center gap-8 rounded-[2rem] border border-ink/10 bg-white p-6 shadow-[0_24px_70px_-42px_rgba(29,26,22,0.45)] sm:p-10 lg:grid-cols-[1.05fr_0.95fr]">

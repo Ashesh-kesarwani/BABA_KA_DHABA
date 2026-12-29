@@ -6,7 +6,21 @@ import { useState } from 'react'
 import { Brand } from '@/components/brand'
 import { useLang } from '@/components/lang-provider'
 import { LanguageToggle } from '@/components/language-toggle'
+import { SearchExpand, type SearchItem } from '@/components/ui/motion-kit'
 import { ArrowRightIcon, CloseIcon, LoginIcon, MenuIcon } from './icons'
+
+const SEARCH_ITEMS: SearchItem[] = [
+  { label: 'Features', href: '/features', hint: 'POS & KOT' },
+  { label: 'Outlets', href: '/outlets', hint: '10 formats' },
+  { label: 'Marketplace', href: '/marketplace', hint: 'Integrations' },
+  { label: 'Hardware', href: '/hardware', hint: 'Printers' },
+  { label: 'Pricing', href: '/pricing', hint: 'Plans' },
+  { label: 'Motion UI Kit', href: '/interactions', hint: '10 animations' },
+  { label: 'Blog & Guides', href: '/blog', hint: 'Resources' },
+  { label: 'Help & FAQs', href: '/help', hint: 'Support' },
+  { label: 'Book Demo', href: '/book-demo', hint: 'Walkthrough' },
+  { label: 'Staff Login', href: '/login', hint: 'POS' },
+]
 
 type NavGroup = {
   labelKey: 'navProducts' | 'navSolutions' | 'navResources'
@@ -36,6 +50,7 @@ const NAV_GROUPS: NavGroup[] = [
     labelKey: 'navResources',
     items: [
       { href: '/blog', label: 'Blog & Guides', desc: 'Playbooks & POS glossary' },
+      { href: '/interactions', label: 'UI Motion Kit', desc: '10 animated interactions' },
       { href: '/help', label: 'Help & FAQs', desc: 'Setup & billing answers' },
       { href: '/partners', label: 'Partners', desc: 'Reseller & channel program' },
       { href: '/careers', label: 'Careers', desc: 'Join the BABA KA DHABA team' },
@@ -124,7 +139,8 @@ export function Navbar() {
           </Link>
         </nav>
 
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="hidden items-center gap-2 lg:flex">
+          <SearchExpand items={SEARCH_ITEMS} placeholder="Search pages..." />
           <LanguageToggle />
           <Link
             href="/login"

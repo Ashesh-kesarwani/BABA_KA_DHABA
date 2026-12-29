@@ -1,7 +1,12 @@
+'use client'
+
+import { VelocityTilt } from '@/components/ui/motion-kit'
+
 export function PosPreview() {
   return (
+    <VelocityTilt maxTilt={8} className="mx-auto w-full max-w-lg lg:mx-0 lg:ml-auto">
     <div
-      className="relative mx-auto w-full max-w-lg lg:mx-0 lg:ml-auto"
+      className="relative w-full"
       aria-label="Illustration of BABA KA DHABA tables, KOT ticket, and GST bill"
     >
       <div className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full bg-ember/20 blur-3xl" />
@@ -100,5 +105,6 @@ export function PosPreview() {
         </div>
       </div>
     </div>
+    </VelocityTilt>
   )
 }
