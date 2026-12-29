@@ -83,6 +83,18 @@ begin
     raise exception 'order_not_found' using errcode = 'P0002';
   end if;
 
+  if p_discount_type is null or p_discount_type not in ('amount', 'percent') then
+    raise exception 'invalid_discount' using errcode = '22023';
+  end if;
+
+  if p_payment_mode is null or p_payment_mode not in ('cash', 'upi', 'card') then
+    raise exception 'invalid_payment' using errcode = '22023';
+  end if;
+
+  if p_discount_value is null or p_discount_value < 0 then
+    raise exception 'invalid_discount' using errcode = '22023';
+  end if;
+
   select * into v_order from public.orders where id = p_order_id for update;
   if not found then
     raise exception 'order_not_found' using errcode = 'P0002';
@@ -101,30 +113,42 @@ begin
     raise exception 'empty_order' using errcode = '22023';
   end if;
 
-  -- Stock deduction
-  for v_oi in select * from public.order_items where order_id = p_order_id loop
-    for v_recipe in select * from public.recipes where menu_item_id = v_oi.menu_item_id loop
-      update public.stock_items
-      set quantity = quantity - (v_recipe.quantity * v_oi.quantity)
-      where id = v_recipe.stock_item_id;
-      if not found then
-        raise exception 'insufficient_stock' using errcode = '22023';
-      end if;
-    end loop;
-  end loop;
-
   select round(coalesce(sum(round(unit_price * quantity, 2)), 0), 2)
   into v_subtotal
   from public.order_items
   where order_id = p_order_id;
 
   if p_discount_type = 'percent' then
+    if p_discount_value > 100 then
+      raise exception 'invalid_discount' using errcode = '22023';
+    end if;
     v_discount := round(v_subtotal * p_discount_value / 100, 2);
   else
+    if p_discount_value > v_subtotal then
+      raise exception 'invalid_discount' using errcode = '22023';
+    end if;
     v_discount := round(p_discount_value, 2);
   end if;
 
+  -- Stock deduction
+  for v_oi in select * from public.order_items where order_id = p_order_id loop
+    for v_recipe in select * from public.recipes where menu_item_id = v_oi.menu_item_id loop
+      update public.stock_items
+      set quantity = quantity - (v_recipe.quantity * v_oi.quantity),
+          updated_at = now()
+      where id = v_recipe.stock_item_id
+        and quantity >= (v_recipe.quantity * v_oi.quantity);
+      if not found then
+        raise exception 'insufficient_stock' using errcode = '22023';
+      end if;
+    end loop;
+  end loop;
+
   select gst_rate into v_gst_rate from public.settings where id = 1;
+  if not found then
+    v_gst_rate := 5;
+  end if;
+
   v_taxable := round(v_subtotal - v_discount, 2);
   v_cgst := round(v_taxable * v_gst_rate / 200, 2);
   v_sgst := v_cgst;
@@ -149,10 +173,14 @@ begin
   insert into public.bill_items (bill_id, item_name, unit_price, quantity, line_total)
   select v_bill_id, item_name, unit_price, quantity, round(unit_price * quantity, 2)
   from public.order_items
-  where order_id = p_order_id;
+  where order_id = p_order_id
+  order by created_at, id;
 
   update public.orders set status = 'paid', updated_at = now() where id = p_order_id;
 
   return v_bill_id;
 end;
 $$;
+
+revoke all on function public.create_bill(uuid, text, numeric, text) from public;
+grant execute on function public.create_bill(uuid, text, numeric, text) to authenticated;

@@ -31,6 +31,6 @@ export async function saveRecipe(formData: FormData) {
   const quantity = Number(formData.get('quantity'))
 
   await session.supabase.from('recipes').upsert({ menu_item_id, stock_item_id, quantity }, { onConflict: 'menu_item_id, stock_item_id' })
-  revalidatePath(`/inventory/recipe/${menu_item_id}`)
-  redirect(`/inventory/recipe/${menu_item_id}?notice=saved`)
+  revalidatePath(`/inventory/recipe/${stock_item_id}`)
+  redirect(`/inventory/recipe/${stock_item_id}?notice=saved`)
 }
