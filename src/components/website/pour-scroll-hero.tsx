@@ -94,27 +94,29 @@ function HeroContent({
   return (
     <div className="flex min-h-full w-full flex-1 flex-col justify-between">
       {/* Main Hero Area */}
-      <div className="mx-auto flex min-h-[calc(100svh-62px)] w-full max-w-6xl flex-1 items-start px-5 pb-16 pt-24 sm:min-h-0 sm:items-center sm:px-8 sm:pb-6 sm:pt-10 lg:py-4">
-        <div className="flex min-h-[calc(100svh-160px)] w-full flex-col justify-center sm:grid sm:min-h-0 sm:items-center sm:gap-6 lg:grid-cols-[1.22fr_0.78fr] lg:gap-12">
+      <div className="mx-auto flex min-h-[calc(100svh-62px)] w-full max-w-6xl flex-1 items-start px-5 pb-7 pt-5 min-[380px]:pb-12 sm:min-h-0 sm:items-center sm:px-8 sm:pb-6 sm:pt-10 lg:py-4">
+        <div className="flex min-h-[calc(100svh-140px)] w-full flex-col sm:grid sm:min-h-0 sm:items-center sm:gap-6 lg:grid-cols-[1.22fr_0.78fr] lg:gap-12">
           <div className="flex flex-1 flex-col sm:block">
-            <span
-              className={
-                wet
-                  ? 'inline-flex items-center gap-2 rounded-full border border-cream/40 bg-cream/12 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-cream sm:px-3.5 sm:py-1.5 sm:text-[11px] sm:tracking-[0.2em]'
-                  : 'inline-flex items-center gap-2 rounded-full border border-ink/12 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ink/80 shadow-sm sm:px-3.5 sm:py-1.5 sm:text-[11px] sm:tracking-[0.2em]'
-              }
-            >
+            <div className="flex min-h-[38px] items-center pr-20 sm:block sm:min-h-0 sm:pr-0">
               <span
                 className={
-                  wet ? 'h-1.5 w-1.5 rounded-full bg-cream' : 'h-1.5 w-1.5 rounded-full bg-ember'
+                  wet
+                    ? 'inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-cream/40 bg-cream/12 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-cream min-[380px]:gap-2 min-[380px]:px-3 min-[380px]:py-1.5 min-[380px]:text-[10px] min-[380px]:tracking-[0.15em] sm:px-3.5 sm:text-[11px] sm:tracking-[0.2em]'
+                    : 'inline-flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/12 bg-white/80 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink/80 shadow-sm min-[380px]:gap-2 min-[380px]:px-3 min-[380px]:py-1.5 min-[380px]:text-[10px] min-[380px]:tracking-[0.15em] sm:px-3.5 sm:text-[11px] sm:tracking-[0.2em]'
                 }
-              />
-              {badge}
-            </span>
+              >
+                <span
+                  className={
+                    wet ? 'h-1.5 w-1.5 shrink-0 rounded-full bg-cream' : 'h-1.5 w-1.5 shrink-0 rounded-full bg-ember'
+                  }
+                />
+                {badge}
+              </span>
+            </div>
 
             {lang === 'hi' ? (
               <h1
-                className={`mt-4 font-serif text-[2.15rem] font-semibold leading-[1.08] tracking-tight sm:mt-6 sm:text-5xl lg:text-6xl ${
+                className={`mt-14 font-serif text-[2.5rem] font-semibold leading-[1.08] tracking-tight sm:mt-6 sm:text-5xl lg:text-6xl ${
                   wet ? 'text-cream' : 'text-ink'
                 }`}
               >
@@ -122,7 +124,7 @@ function HeroContent({
               </h1>
             ) : (
               <h1
-                className={`mt-4 font-serif text-[clamp(2.35rem,5.2vw,4.9rem)] font-bold leading-[1.02] tracking-tight sm:mt-4 sm:leading-[1.0] ${
+                className={`mt-14 font-serif text-[clamp(2.35rem,11vw,3.3rem)] font-bold leading-[1.0] tracking-tight min-[380px]:mt-14 sm:mt-4 sm:text-[clamp(2.35rem,5.2vw,4.9rem)] sm:leading-[1.0] ${
                   wet ? 'text-cream' : 'text-ink'
                 }`}
               >
@@ -134,43 +136,48 @@ function HeroContent({
             )}
 
             <p
-              className={`mt-3.5 max-w-lg text-[15px] leading-relaxed sm:mt-4 sm:text-base lg:text-lg ${
-                wet ? 'text-cream/92' : 'text-ink/70'
+              className={`mt-4 max-w-lg text-[15px] leading-[1.5] min-[380px]:mt-5 min-[380px]:text-[17px] min-[380px]:leading-[1.58] sm:mt-4 sm:text-base sm:leading-relaxed lg:text-lg ${
+                wet ? 'text-cream/92' : 'text-ink/75'
               }`}
             >
               {heroSubtitle}
             </p>
 
-            <div ref={ctaRef} className="mt-24 flex flex-wrap items-center gap-2.5 sm:mt-5 sm:gap-3.5">
-              {wet ? (
-                <>
-                  <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-cream px-5 py-3 text-xs font-bold text-ink shadow-lg shadow-black/15 sm:px-7 sm:py-3.5 sm:text-sm">
-                    {ctaBookDemo}
-                    <ArrowRightIcon className="h-4 w-4 shrink-0" />
-                  </span>
-                  <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-cream/65 bg-transparent px-5 py-3 text-xs font-semibold text-cream sm:px-7 sm:py-3.5 sm:text-sm">
-                    <LoginIcon className="h-4 w-4 shrink-0" />
-                    {ctaStaffLogin}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/book-demo"
-                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-5 py-3 text-xs font-bold text-cream shadow-lg shadow-ink/15 transition duration-300 hover:bg-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25 sm:px-7 sm:py-3.5 sm:text-sm"
-                  >
-                    {ctaBookDemo}
-                    <ArrowRightIcon className="h-4 w-4 shrink-0" />
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-ink/25 bg-white/70 px-5 py-3 text-xs font-semibold text-ink transition duration-300 hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20 sm:px-7 sm:py-3.5 sm:text-sm"
-                  >
-                    <LoginIcon className="h-4 w-4 shrink-0" />
-                    {ctaStaffLogin}
-                  </Link>
-                </>
-              )}
+            <div className="mt-auto pt-14 sm:mt-5 sm:pt-0">
+              <div
+                ref={ctaRef}
+                className="flex flex-col items-stretch gap-2.5 min-[380px]:gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5"
+              >
+                {wet ? (
+                  <>
+                    <span className="inline-flex w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-cream px-7 py-3 text-sm font-bold text-ink shadow-lg shadow-black/15 min-[380px]:py-4 min-[380px]:text-[15px] sm:w-auto sm:gap-2 sm:px-7 sm:py-3.5 sm:text-sm">
+                      {ctaBookDemo}
+                      <ArrowRightIcon className="h-4 w-4 shrink-0" />
+                    </span>
+                    <span className="inline-flex w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-cream/70 bg-transparent px-7 py-3 text-sm font-semibold text-cream min-[380px]:py-4 min-[380px]:text-[15px] sm:w-auto sm:gap-2 sm:px-7 sm:py-3.5 sm:text-sm">
+                      <LoginIcon className="h-4 w-4 shrink-0" />
+                      {ctaStaffLogin}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/book-demo"
+                      className="inline-flex w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-ink px-7 py-3 text-sm font-bold text-cream shadow-lg shadow-ink/15 transition duration-300 hover:bg-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25 min-[380px]:py-4 min-[380px]:text-[15px] sm:w-auto sm:gap-2 sm:px-7 sm:py-3.5 sm:text-sm"
+                    >
+                      {ctaBookDemo}
+                      <ArrowRightIcon className="h-4 w-4 shrink-0" />
+                    </Link>
+                    <Link
+                      href="/login"
+                      className="inline-flex w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-ink/25 bg-white/70 px-7 py-3 text-sm font-semibold text-ink transition duration-300 hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20 min-[380px]:py-4 min-[380px]:text-[15px] sm:w-auto sm:gap-2 sm:px-7 sm:py-3.5 sm:text-sm"
+                    >
+                      <LoginIcon className="h-4 w-4 shrink-0" />
+                      {ctaStaffLogin}
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
@@ -334,10 +341,10 @@ export function PourScrollHero(props: PourScrollHeroProps) {
       let waveStartY: number
 
       if (isMobile && ctaRef.current) {
-        // Mobile opening screen: wave sits strictly above CTA buttons so both
-        // "Book a Free Demo" and "Staff Login" are already submerged in the liquid.
+        // Mobile opening screen: keep the liquid compact around the lower ~32% of
+        // the viewport with both larger stacked CTAs fully submerged inside it.
         const ctaTopInStage = ctaRef.current.getBoundingClientRect().top - stageRect.top
-        waveStartY = Math.max(0, ctaTopInStage - 84)
+        waveStartY = Math.max(0, ctaTopInStage - 82)
       } else {
         const rowsHeight = rowsRef.current?.offsetHeight ?? 0
         const padBottom = 16

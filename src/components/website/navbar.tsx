@@ -7,6 +7,7 @@ import { Brand } from '@/components/brand'
 import { useLang } from '@/components/lang-provider'
 import { LanguageToggle } from '@/components/language-toggle'
 import { useTheme } from '@/components/theme-provider'
+import { LiquidMenuBackdrop } from '@/components/ui/liquid-menu-backdrop'
 import { SearchExpand, type SearchItem } from '@/components/ui/motion-kit'
 import { ArrowRightIcon, CloseIcon, LoginIcon, MenuIcon } from './icons'
 
@@ -101,17 +102,20 @@ export function Navbar() {
                 <span aria-hidden="true" className="text-[10px]">▾</span>
               </button>
               <div className="pointer-events-none absolute left-0 top-full z-50 w-64 pt-2 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-                <div className="rounded-2xl border border-ink/10 bg-white p-2 shadow-2xl shadow-ink/10">
-                  {group.items.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className="block rounded-xl px-3.5 py-2.5 transition hover:bg-cream/80"
-                    >
-                      <p className="text-sm font-semibold text-ink">{item.label}</p>
-                      <p className="text-[11px] text-ink/55">{item.desc}</p>
-                    </Link>
-                  ))}
+                <div className="relative isolate overflow-hidden rounded-2xl border border-ink/10 bg-white p-2 shadow-2xl shadow-ink/10">
+                  <LiquidMenuBackdrop variant="dropdown" />
+                  <div className="relative z-10">
+                    {group.items.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="block rounded-xl px-3.5 py-2.5 transition hover:bg-cream/80"
+                      >
+                        <p className="text-sm font-semibold text-ink">{item.label}</p>
+                        <p className="text-[11px] text-ink/55">{item.desc}</p>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -196,54 +200,57 @@ export function Navbar() {
       {open && (
         <div
           id="mobile-website-menu"
-          className="border-t border-ink/8 bg-cream px-5 pb-5 pt-3 shadow-xl shadow-ink/5 lg:hidden"
+          className="menu-drawer-drop relative isolate overflow-hidden border-t border-cream/20 bg-cream px-5 pb-6 pt-5 shadow-2xl shadow-black/25 lg:hidden"
         >
-          <nav aria-label="Mobile website" className="flex flex-col gap-1">
-            {[
-              { href: '/', label: t('navHome') },
-              { href: '/features', label: t('navFeatures') },
-              { href: '/outlets', label: t('navOutlets') },
-              { href: '/marketplace', label: t('navMarketplace') },
-              { href: '/hardware', label: t('footerHardware') },
-              { href: '/pricing', label: t('navPricing') },
-              { href: '/blog', label: t('footerBlog') },
-              { href: '/help', label: t('footerHelp') },
-              { href: '/contact', label: t('navContact') },
-            ].map((link) => {
-              const active = isActive(link.href)
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? 'page' : undefined}
-                  className={
-                    active
-                      ? 'rounded-2xl bg-ink px-4 py-2.5 text-sm font-semibold text-cream'
-                      : 'rounded-2xl px-4 py-2.5 text-sm font-semibold text-ink/80 transition hover:bg-white/75 hover:text-ink'
-                  }
-                >
-                  {link.label}
-                </Link>
-              )
-            })}
-          </nav>
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
-            <Link
-              href="/login"
-              onClick={() => setOpen(false)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm font-semibold text-ink"
-            >
-              <LoginIcon className="h-4 w-4" />
-              {t('navLogin')}
-            </Link>
-            <Link
-              href="/book-demo"
-              onClick={() => setOpen(false)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-ember px-4 py-2.5 text-sm font-semibold text-white"
-            >
-              {t('navBookDemo')}
-            </Link>
+          <LiquidMenuBackdrop variant="drawer" />
+          <div className="relative z-10">
+            <nav aria-label="Mobile website" className="flex flex-col gap-1">
+              {[
+                { href: '/', label: t('navHome') },
+                { href: '/features', label: t('navFeatures') },
+                { href: '/outlets', label: t('navOutlets') },
+                { href: '/marketplace', label: t('navMarketplace') },
+                { href: '/hardware', label: t('footerHardware') },
+                { href: '/pricing', label: t('navPricing') },
+                { href: '/blog', label: t('footerBlog') },
+                { href: '/help', label: t('footerHelp') },
+                { href: '/contact', label: t('navContact') },
+              ].map((link) => {
+                const active = isActive(link.href)
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={active ? 'page' : undefined}
+                    className={
+                      active
+                        ? 'rounded-2xl bg-[#f7f2e8] px-4 py-2.5 text-sm font-bold text-[#1d1a16] shadow-md shadow-black/15'
+                        : 'rounded-2xl px-4 py-2.5 text-sm font-semibold text-[#f7f2e8]/95 transition hover:bg-[#f7f2e8]/18'
+                    }
+                  >
+                    {link.label}
+                  </Link>
+                )
+              })}
+            </nav>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#f7f2e8]/65 bg-[#1d1a16]/25 px-4 py-2.5 text-sm font-semibold text-[#f7f2e8] backdrop-blur-sm"
+              >
+                <LoginIcon className="h-4 w-4" />
+                {t('navLogin')}
+              </Link>
+              <Link
+                href="/book-demo"
+                onClick={() => setOpen(false)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#f7f2e8] px-4 py-2.5 text-sm font-bold text-[#1d1a16] shadow-md shadow-black/15"
+              >
+                {t('navBookDemo')}
+              </Link>
+            </div>
           </div>
         </div>
       )}

@@ -470,6 +470,102 @@ body {
   animation: cord-cue-bob 2.2s ease-in-out infinite;
 }
 
+/* Liquid shimmer menu drawer & bubbles */
+@keyframes menu-drawer-drop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes menu-liquid-rise {
+  0% {
+    transform: translate3d(0, 38%, 0);
+    opacity: 0.72;
+  }
+  65% {
+    transform: translate3d(0, -3%, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes menu-liquid-bubble-rise {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.92;
+  }
+  60% {
+    transform: translate3d(6px, -90px, 0) scale(1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-4px, -195px, 0) scale(1.12);
+    opacity: 0;
+  }
+}
+
+@keyframes menu-glass-glint {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+  }
+}
+
+.menu-drawer-drop {
+  animation: menu-drawer-drop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.menu-liquid-fill {
+  animation: menu-liquid-rise 460ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+  will-change: transform;
+}
+
+.menu-liquid-fill-soft {
+  animation: menu-liquid-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.menu-liquid-bubble {
+  animation: menu-liquid-bubble-rise 4.8s ease-in-out infinite;
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 250, 238, 0.96) 0%,
+    rgba(255, 232, 194, 0.42) 32%,
+    rgba(255, 210, 150, 0.1) 68%,
+    rgba(255, 236, 204, 0.24) 100%
+  );
+  border: 1px solid rgba(255, 245, 224, 0.62);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 252, 242, 0.7),
+    0 2px 6px rgba(58, 19, 4, 0.24);
+  will-change: transform, opacity;
+}
+
+.menu-glass-glint {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 246, 224, 0.18) 48%,
+    transparent 100%
+  );
+  animation: menu-glass-glint 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer::after,
   .progress-stripes,
@@ -490,7 +586,12 @@ body {
   .animate-page-slide,
   .animate-curtain-lift,
   .animate-cord-sway,
-  .animate-cord-cue {
+  .animate-cord-cue,
+  .menu-drawer-drop,
+  .menu-liquid-fill,
+  .menu-liquid-fill-soft,
+  .menu-liquid-bubble,
+  .menu-glass-glint {
     animation: none !important;
   }
 
@@ -569,7 +670,8 @@ body {
     color: rgba(245, 237, 224, 0.88);
   }
 
-  html.dark .text-ink\/75 {
+  html.dark .text-ink\/75,
+  html.dark .text-ink\/72 {
     color: rgba(245, 237, 224, 0.82);
   }
 
