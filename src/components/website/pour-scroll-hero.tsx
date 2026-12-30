@@ -82,19 +82,21 @@ function HeroContent({
   ctaStaffLogin,
   badgePathId,
   rowsRef,
+  ctaRef,
 }: PourScrollHeroProps & {
   tone: 'dry' | 'wet'
   badgePathId: string
   rowsRef?: React.RefObject<HTMLDivElement | null>
+  ctaRef?: React.RefObject<HTMLDivElement | null>
 }) {
   const wet = tone === 'wet'
 
   return (
     <div className="flex min-h-full w-full flex-1 flex-col justify-between">
       {/* Main Hero Area */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pb-5 pt-7 sm:px-8 sm:pb-10 sm:pt-14">
-        <div className="grid w-full items-center gap-6 lg:grid-cols-[1.22fr_0.78fr] lg:gap-12">
-          <div>
+      <div className="mx-auto flex min-h-[calc(100svh-62px)] w-full max-w-6xl flex-1 items-start px-5 pb-16 pt-24 sm:min-h-0 sm:items-center sm:px-8 sm:pb-6 sm:pt-10 lg:py-4">
+        <div className="flex min-h-[calc(100svh-160px)] w-full flex-col justify-center sm:grid sm:min-h-0 sm:items-center sm:gap-6 lg:grid-cols-[1.22fr_0.78fr] lg:gap-12">
+          <div className="flex flex-1 flex-col sm:block">
             <span
               className={
                 wet
@@ -120,7 +122,7 @@ function HeroContent({
               </h1>
             ) : (
               <h1
-                className={`mt-4 font-serif text-[clamp(2.35rem,6.5vw,5.25rem)] font-bold leading-[1.02] tracking-tight sm:mt-6 sm:leading-[1.0] ${
+                className={`mt-4 font-serif text-[clamp(2.35rem,5.2vw,4.9rem)] font-bold leading-[1.02] tracking-tight sm:mt-4 sm:leading-[1.0] ${
                   wet ? 'text-cream' : 'text-ink'
                 }`}
               >
@@ -132,14 +134,14 @@ function HeroContent({
             )}
 
             <p
-              className={`mt-3.5 max-w-lg text-[15px] leading-relaxed sm:mt-5 sm:text-lg ${
+              className={`mt-3.5 max-w-lg text-[15px] leading-relaxed sm:mt-4 sm:text-base lg:text-lg ${
                 wet ? 'text-cream/92' : 'text-ink/70'
               }`}
             >
               {heroSubtitle}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:mt-8 sm:gap-3.5">
+            <div ref={ctaRef} className="mt-24 flex flex-wrap items-center gap-2.5 sm:mt-5 sm:gap-3.5">
               {wet ? (
                 <>
                   <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-cream px-5 py-3 text-xs font-bold text-ink shadow-lg shadow-black/15 sm:px-7 sm:py-3.5 sm:text-sm">
@@ -228,10 +230,10 @@ function HeroContent({
         </div>
       </div>
 
-      {/* Bottom Preview Rows inside the rising amber pour */}
-      <div className="mx-auto w-full max-w-6xl px-5 pb-4 pt-2 sm:px-8 sm:pb-7 sm:pt-0">
+      {/* Bottom Preview Rows inside the rising amber pour (below opening fold on mobile) */}
+      <div className="mx-auto w-full max-w-6xl px-5 pb-6 pt-10 sm:px-8 sm:pb-4 sm:pt-0">
         <p
-          className={`mb-10 font-sans text-[11px] font-bold uppercase tracking-[0.22em] sm:mb-7 ${
+          className={`mb-10 font-sans text-[11px] font-bold uppercase tracking-[0.22em] sm:mb-10 ${
             wet ? 'text-cream/85' : 'text-ink/55'
           }`}
         >
@@ -247,7 +249,7 @@ function HeroContent({
             wet ? (
               <div
                 key={row.num}
-                className="flex items-center justify-between gap-3 py-2.5 sm:gap-4 sm:py-4"
+                className="flex items-center justify-between gap-3 py-2.5 sm:gap-4 sm:py-3"
               >
                 <div className="flex min-w-0 items-baseline gap-3 sm:gap-7">
                   <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-cream/90 sm:text-xs sm:tracking-[0.16em]">
@@ -268,7 +270,7 @@ function HeroContent({
               <Link
                 key={row.num}
                 href={row.href}
-                className="group flex items-center justify-between gap-3 py-2.5 transition duration-300 hover:px-2 sm:gap-4 sm:py-4"
+                className="group flex items-center justify-between gap-3 py-2.5 transition duration-300 hover:px-2 sm:gap-4 sm:py-3"
               >
                 <div className="flex min-w-0 items-baseline gap-3 sm:gap-7">
                   <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-ember sm:text-xs sm:tracking-[0.16em]">
@@ -299,6 +301,7 @@ export function PourScrollHero(props: PourScrollHeroProps) {
   const liquidRef = useRef<HTMLDivElement>(null)
   const wetLayerRef = useRef<HTMLDivElement>(null)
   const rowsRef = useRef<HTMLDivElement>(null)
+  const ctaRef = useRef<HTMLDivElement>(null)
   const dryBadgeId = useId()
   const wetBadgeId = useId()
   const frontGradId = useId()
@@ -325,20 +328,31 @@ export function PourScrollHero(props: PourScrollHeroProps) {
 
     function applyVisuals(progress: number) {
       if (!stage || !liquid || !wetLayer) return
+      const stageRect = stage.getBoundingClientRect()
       const stageHeight = stage.offsetHeight || window.innerHeight - getHeaderHeight()
-      const rowsHeight = rowsRef.current?.offsetHeight ?? 0
       const isMobile = window.innerWidth < 640
-      const padBottom = isMobile ? 16 : 28
-      const crestLift = isMobile ? 58 : 54
-      const fillMin =
-        rowsHeight > 0
-          ? rowsHeight + padBottom + crestLift
-          : isMobile
-            ? Math.max(262, stageHeight * 0.34)
-            : Math.max(250, stageHeight * 0.305)
-      const fillMax = stageHeight + 96
-      const liquidHeight = fillMin + (fillMax - fillMin) * progress
-      const waveTopY = stageHeight - liquidHeight
+      let waveStartY: number
+
+      if (isMobile && ctaRef.current) {
+        // Mobile opening screen: wave sits strictly above CTA buttons so both
+        // "Book a Free Demo" and "Staff Login" are already submerged in the liquid.
+        const ctaTopInStage = ctaRef.current.getBoundingClientRect().top - stageRect.top
+        waveStartY = Math.max(0, ctaTopInStage - 84)
+      } else {
+        const rowsHeight = rowsRef.current?.offsetHeight ?? 0
+        const padBottom = 16
+        const crestLift = isMobile ? 58 : 52
+        const fillMin =
+          rowsHeight > 0
+            ? rowsHeight + padBottom + crestLift
+            : isMobile
+              ? Math.max(262, stageHeight * 0.34)
+              : Math.max(250, stageHeight * 0.305)
+        waveStartY = stageHeight - fillMin
+      }
+
+      const waveEndY = -96
+      const waveTopY = waveStartY + (waveEndY - waveStartY) * progress
 
       liquid.style.transform = `translate3d(0, ${waveTopY.toFixed(2)}px, 0)`
       wetLayer.style.clipPath = `inset(${Math.max(0, waveTopY + 46).toFixed(1)}px 0 0 0)`
@@ -422,7 +436,7 @@ export function PourScrollHero(props: PourScrollHeroProps) {
 
         {/* Dry Foreground Content (Ink on Cream, interactive links/buttons, z-10) */}
         <div className="relative z-10 flex w-full flex-1 flex-col">
-          <HeroContent {...props} tone="dry" badgePathId={dryBadgeId} rowsRef={rowsRef} />
+          <HeroContent {...props} tone="dry" badgePathId={dryBadgeId} rowsRef={rowsRef} ctaRef={ctaRef} />
         </div>
 
         {/* Scroll-bound rising 3D glossy roasted-amber liquid (z-20) */}

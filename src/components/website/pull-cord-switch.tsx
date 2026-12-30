@@ -3,7 +3,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useTheme } from '@/components/theme-provider'
 
-const BASE_CORD = 58
 const MAX_PULL = 66
 const TRIGGER_PULL = 26
 
@@ -86,23 +85,21 @@ export function PullCordSwitch() {
     }
   }
 
-  const cordHeight = BASE_CORD + pull + Math.max(0, mag.y)
+  const extraCord = pull + Math.max(0, mag.y)
   const angleDeg = -mag.x * 0.65
 
   return (
-    <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-40 hidden justify-end pr-5 md:flex lg:pr-12"
-    >
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-end pr-2 [--cord-base:30px] sm:pr-5 sm:[--cord-base:54px] lg:pr-12">
       <div
         ref={zoneRef}
         onPointerMove={onZoneMove}
         onPointerLeave={onZoneLeave}
-        className="pointer-events-auto flex flex-col items-center px-6 pb-8"
+        className="pointer-events-auto flex flex-col items-center px-1.5 pb-4 sm:px-6 sm:pb-6"
       >
       {/* Ceiling brass mount tucked flush under navbar edge */}
       <span
         aria-hidden="true"
-        className={`h-2.5 w-8 rounded-b-full border-x border-b shadow-sm transition-colors duration-300 ${
+        className={`h-2 w-6 rounded-b-full border-x border-b shadow-sm transition-colors duration-300 sm:h-2.5 sm:w-8 ${
           isDark ? 'border-cream/25 bg-[#3b2c22]' : 'border-ink/20 bg-moss'
         }`}
       />
@@ -135,7 +132,7 @@ export function PullCordSwitch() {
               triggerClickToggle()
             }
           }}
-          className="group relative flex cursor-grab touch-none flex-col items-center px-3 pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ember/60 focus-visible:ring-offset-2 active:cursor-grabbing"
+          className="group relative flex cursor-grab touch-none flex-col items-center px-2 pb-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ember/60 focus-visible:ring-offset-2 active:cursor-grabbing sm:px-3 sm:pb-2"
         >
           {/* Braided cord line */}
           <span
@@ -146,7 +143,7 @@ export function PullCordSwitch() {
                 : 'bg-gradient-to-b from-moss via-ink/70 to-ember'
             }`}
             style={{
-              height: `${cordHeight}px`,
+              height: `calc(var(--cord-base) + ${extraCord}px)`,
               transition: dragging
                 ? 'none'
                 : mag.active
@@ -161,22 +158,22 @@ export function PullCordSwitch() {
               aria-hidden="true"
               className={`pointer-events-none absolute rounded-full transition-all duration-500 ${
                 flash
-                  ? 'h-16 w-16 bg-ember/35 blur-md opacity-100'
+                  ? 'h-12 w-12 bg-ember/35 blur-md opacity-100 sm:h-16 sm:w-16'
                   : isDark
-                    ? 'h-11 w-11 bg-ember/25 blur-md opacity-85'
-                    : 'h-12 w-12 bg-[#f0bd7b]/50 blur-md opacity-90'
+                    ? 'h-8 w-8 bg-ember/25 blur-md opacity-85 sm:h-11 sm:w-11'
+                    : 'h-9 w-9 bg-[#f0bd7b]/50 blur-md opacity-90 sm:h-12 sm:w-12'
               }`}
             />
 
             <span
-              className={`relative flex h-8 w-5 items-center justify-center rounded-full border shadow-md transition-all duration-300 group-hover:scale-110 ${
+              className={`relative flex h-6 w-4 items-center justify-center rounded-full border shadow-md transition-all duration-300 group-hover:scale-110 sm:h-8 sm:w-5 ${
                 isDark
                   ? 'border-[#f0bd7b]/65 bg-[#2a1d16] shadow-black/50'
                   : 'border-ink/20 bg-ember shadow-ember/30'
               }`}
             >
               <span
-                className={`h-2 w-2 rounded-full transition-colors duration-300 ${
+                className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 sm:h-2 sm:w-2 ${
                   isDark
                     ? 'bg-[#f0bd7b] shadow-[0_0_8px_rgba(240,189,123,0.95)]'
                     : 'bg-cream shadow-[0_0_8px_rgba(247,242,232,0.95)]'
@@ -188,7 +185,7 @@ export function PullCordSwitch() {
           {/* Always-visible subtle downward pull hint so visitors know to tug it */}
           <span
             aria-hidden="true"
-            className={`animate-cord-cue pointer-events-none mt-1.5 flex items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-300 ${
+            className={`animate-cord-cue pointer-events-none mt-1 flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-[0.12em] transition-colors duration-300 sm:mt-1.5 sm:px-2 sm:text-[9px] sm:tracking-[0.14em] ${
               isDark ? 'bg-cream/12 text-cream/90' : 'bg-ink/8 text-ink/75'
             }`}
           >
