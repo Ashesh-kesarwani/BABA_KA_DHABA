@@ -150,10 +150,10 @@ export function ProductWalkthrough() {
                 <span
                   className={
                     row.tone === 'moss'
-                      ? 'font-mono text-xs font-bold text-moss'
+                      ? 'shrink-0 whitespace-nowrap font-mono text-xs font-bold text-moss'
                       : row.tone === 'ember'
-                        ? 'font-mono text-xs font-bold text-ember'
-                        : 'font-mono text-xs font-semibold text-ink'
+                        ? 'shrink-0 whitespace-nowrap font-mono text-xs font-bold text-ember'
+                        : 'shrink-0 whitespace-nowrap font-mono text-xs font-semibold text-ink'
                   }
                 >
                   {row.value}
@@ -161,7 +161,7 @@ export function ProductWalkthrough() {
               </div>
             ))}
           </div>
-          <p className="mt-4 text-center font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/50">
+          <p className="mt-4 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-ink/50 sm:text-[11px] sm:tracking-[0.12em]">
             {current.footer}
           </p>
         </div>

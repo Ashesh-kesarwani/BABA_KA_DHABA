@@ -86,11 +86,11 @@ function FeatureVisual({ id }: { id: FeatureId }) {
         {members.map((member) => (
           <div
             key={member.email}
-            className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 shadow-sm"
+            className="flex items-center justify-between gap-2 rounded-2xl bg-white px-4 py-3 shadow-sm"
           >
-            <div>
-              <p className="text-sm font-semibold text-ink">{member.name}</p>
-              <p className="text-xs text-ink/55">{member.email}</p>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-ink">{member.name}</p>
+              <p className="truncate text-xs text-ink/55">{member.email}</p>
             </div>
             <span
               className={
@@ -120,13 +120,13 @@ function FeatureVisual({ id }: { id: FeatureId }) {
           {rows.map((row) => (
             <div
               key={row.name}
-              className="flex items-center justify-between rounded-2xl bg-white px-4 py-3 text-sm shadow-sm"
+              className="flex items-center justify-between gap-2 rounded-2xl bg-white px-3.5 py-3 text-sm shadow-sm sm:px-4"
             >
-              <div>
-                <p className="font-semibold text-ink">{row.name}</p>
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-ink">{row.name}</p>
                 <p className="text-xs text-ink/50">{row.category}</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <span className="font-mono font-semibold text-ink">{row.price}</span>
                 <span
                   className={
@@ -155,14 +155,14 @@ function FeatureVisual({ id }: { id: FeatureId }) {
       { code: 'T-06', state: 'Free', meta: '2 seats', active: false },
     ]
     return (
-      <div className="grid grid-cols-3 gap-3 rounded-3xl border border-ink/10 bg-moss p-5 text-cream">
+      <div className="grid grid-cols-2 gap-2.5 rounded-3xl border border-ink/10 bg-moss p-4 text-cream sm:grid-cols-3 sm:gap-3 sm:p-5">
         {tables.map((t) => (
           <div
             key={t.code}
             className={
               t.active
-                ? 'rounded-2xl border border-ember/60 bg-ember/20 p-3.5'
-                : 'rounded-2xl border border-cream/15 bg-cream/8 p-3.5'
+                ? 'rounded-2xl border border-ember/60 bg-ember/20 p-3 sm:p-3.5'
+                : 'rounded-2xl border border-cream/15 bg-cream/8 p-3 sm:p-3.5'
             }
           >
             <p className="font-mono text-xs text-cream/70">{t.code}</p>
@@ -253,18 +253,18 @@ function FeatureVisual({ id }: { id: FeatureId }) {
   if (id === 'reports') {
     return (
       <div className="space-y-4 rounded-3xl border border-ink/10 bg-cream p-5">
-        <div className="grid grid-cols-3 gap-2.5 text-center">
-          <div className="rounded-2xl bg-white p-3.5 shadow-sm">
+        <div className="grid grid-cols-3 gap-2 text-center sm:gap-2.5">
+          <div className="rounded-2xl bg-white p-2.5 shadow-sm sm:p-3.5">
             <p className="text-[11px] text-ink/55">UPI</p>
-            <p className="mt-1 font-mono text-sm font-bold text-ink">₹15,400</p>
+            <p className="mt-1 font-mono text-xs font-bold text-ink sm:text-sm">₹15,400</p>
           </div>
-          <div className="rounded-2xl bg-white p-3.5 shadow-sm">
+          <div className="rounded-2xl bg-white p-2.5 shadow-sm sm:p-3.5">
             <p className="text-[11px] text-ink/55">Cash</p>
-            <p className="mt-1 font-mono text-sm font-bold text-ink">₹8,250</p>
+            <p className="mt-1 font-mono text-xs font-bold text-ink sm:text-sm">₹8,250</p>
           </div>
-          <div className="rounded-2xl bg-white p-3.5 shadow-sm">
+          <div className="rounded-2xl bg-white p-2.5 shadow-sm sm:p-3.5">
             <p className="text-[11px] text-ink/55">Card</p>
-            <p className="mt-1 font-mono text-sm font-bold text-ink">₹4,800</p>
+            <p className="mt-1 font-mono text-xs font-bold text-ink sm:text-sm">₹4,800</p>
           </div>
         </div>
         <div className="flex items-end gap-2 rounded-2xl bg-white p-4 shadow-sm" aria-hidden="true">

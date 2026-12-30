@@ -173,9 +173,17 @@ export function TabPillGlide<T extends string>({
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const [pill, setPill] = useState<{ left: number; width: number; ready: boolean }>({
+  const [pill, setPill] = useState<{
+    left: number
+    top: number
+    width: number
+    height: number
+    ready: boolean
+  }>({
     left: 0,
+    top: 0,
     width: 0,
+    height: 0,
     ready: false,
   })
 
@@ -183,7 +191,13 @@ export function TabPillGlide<T extends string>({
     function measure() {
       const el = btnRefs.current[value]
       if (!el) return
-      setPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true })
+      setPill({
+        left: el.offsetLeft,
+        top: el.offsetTop,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        ready: true,
+      })
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -196,14 +210,15 @@ export function TabPillGlide<T extends string>({
       ref={containerRef}
       role="tablist"
       aria-label={ariaLabel}
-      className="relative inline-flex flex-wrap items-center gap-1 rounded-full border border-ink/12 bg-white p-1.5 shadow-sm"
+      className="relative inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-3xl border border-ink/12 bg-white p-1.5 shadow-sm sm:rounded-full"
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-1.5 top-1.5 rounded-full bg-ink transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.34,1.36,0.64,1)]"
+        className="pointer-events-none absolute left-0 top-0 rounded-full bg-ink transition-[transform,width,height,opacity] duration-300 ease-[cubic-bezier(0.34,1.36,0.64,1)]"
         style={{
           width: pill.width,
-          transform: `translateX(${pill.left}px)`,
+          height: pill.height,
+          transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
           opacity: pill.ready ? 1 : 0,
         }}
       />
@@ -219,7 +234,7 @@ export function TabPillGlide<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(tab.id)}
-            className={`relative z-10 rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 ${
+            className={`relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 sm:px-4 sm:py-2 sm:text-sm ${
               active ? 'text-cream' : 'text-ink/70 hover:text-ink'
             }`}
           >

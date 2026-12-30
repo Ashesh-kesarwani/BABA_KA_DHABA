@@ -68,15 +68,15 @@ function AboutContent({
   const wet = tone === 'wet'
 
   return (
-    <div className="flex h-full w-full flex-col justify-between">
+    <div className="flex min-h-full w-full flex-1 flex-col justify-between">
       <div className="mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pb-4 pt-6 sm:px-8 sm:pb-5 sm:pt-8">
-        <div className="grid w-full items-center gap-8 lg:grid-cols-[1.22fr_0.78fr] lg:gap-12">
+        <div className="grid w-full items-center gap-6 lg:grid-cols-[1.22fr_0.78fr] lg:gap-12">
           <div>
             <span
               className={
                 wet
-                  ? 'inline-flex items-center gap-2 rounded-full border border-cream/40 bg-cream/12 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-cream'
-                  : 'inline-flex items-center gap-2 rounded-full border border-ink/12 bg-white/80 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-ink/80 shadow-sm'
+                  ? 'inline-flex items-center gap-2 rounded-full border border-cream/40 bg-cream/12 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-cream sm:px-3.5 sm:py-1.5 sm:text-[11px] sm:tracking-[0.2em]'
+                  : 'inline-flex items-center gap-2 rounded-full border border-ink/12 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ink/80 shadow-sm sm:px-3.5 sm:py-1.5 sm:text-[11px] sm:tracking-[0.2em]'
               }
             >
               <span
@@ -88,7 +88,7 @@ function AboutContent({
             </span>
 
             <h2
-              className={`mt-4 font-serif text-[clamp(2.35rem,5.2vw,4.35rem)] font-bold leading-[1.03] tracking-tight ${
+              className={`mt-4 font-serif text-[clamp(2rem,5.2vw,4.35rem)] font-bold leading-[1.04] tracking-tight ${
                 wet ? 'text-cream' : 'text-ink'
               }`}
             >
@@ -99,7 +99,7 @@ function AboutContent({
             </h2>
 
             <p
-              className={`mt-4 max-w-lg text-base leading-relaxed sm:text-lg ${
+              className={`mt-3 max-w-lg text-[15px] leading-relaxed sm:mt-4 sm:text-lg ${
                 wet ? 'text-cream/92' : 'text-ink/70'
               }`}
             >
@@ -107,15 +107,15 @@ function AboutContent({
               only the screens your team actually touches, from first order to closing report.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3.5">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3.5">
               {wet ? (
                 <>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-cream px-7 py-3.5 text-sm font-bold text-ink shadow-lg shadow-black/15">
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-cream px-5 py-2.5 text-xs font-bold text-ink shadow-lg shadow-black/15 sm:px-7 sm:py-3.5 sm:text-sm">
                     Book a Free Demo
-                    <ArrowRightIcon className="h-4 w-4" />
+                    <ArrowRightIcon className="h-4 w-4 shrink-0" />
                   </span>
-                  <span className="inline-flex items-center gap-2 rounded-full border border-cream/65 bg-transparent px-7 py-3.5 text-sm font-semibold text-cream">
-                    <LoginIcon className="h-4 w-4" />
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-cream/65 bg-transparent px-5 py-2.5 text-xs font-semibold text-cream sm:px-7 sm:py-3.5 sm:text-sm">
+                    <LoginIcon className="h-4 w-4 shrink-0" />
                     Read Our Story
                   </span>
                 </>
@@ -123,16 +123,16 @@ function AboutContent({
                 <>
                   <Link
                     href="/book-demo"
-                    className="inline-flex items-center gap-2 rounded-full bg-ink px-7 py-3.5 text-sm font-bold text-cream shadow-lg shadow-ink/15 transition duration-300 hover:bg-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25"
+                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-cream shadow-lg shadow-ink/15 transition duration-300 hover:bg-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25 sm:px-7 sm:py-3.5 sm:text-sm"
                   >
                     Book a Free Demo
-                    <ArrowRightIcon className="h-4 w-4" />
+                    <ArrowRightIcon className="h-4 w-4 shrink-0" />
                   </Link>
                   <Link
                     href="/about"
-                    className="inline-flex items-center gap-2 rounded-full border border-ink/25 bg-white/70 px-7 py-3.5 text-sm font-semibold text-ink transition duration-300 hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
+                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-ink/25 bg-white/70 px-5 py-2.5 text-xs font-semibold text-ink transition duration-300 hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20 sm:px-7 sm:py-3.5 sm:text-sm"
                   >
-                    <LoginIcon className="h-4 w-4" />
+                    <LoginIcon className="h-4 w-4 shrink-0" />
                     Read Our Story
                   </Link>
                 </>
@@ -140,7 +140,7 @@ function AboutContent({
             </div>
           </div>
 
-          <div className="flex items-center lg:justify-end">
+          <div className="hidden items-center sm:flex lg:justify-end">
             <div className="relative flex h-36 w-36 shrink-0 items-center justify-center sm:h-44 sm:w-44 lg:h-48 lg:w-48">
               <svg
                 viewBox="0 0 200 200"
@@ -195,7 +195,7 @@ function AboutContent({
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-6xl px-5 pb-28 sm:px-8 sm:pb-32">
+      <div className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8 sm:pb-32">
         <p
           className={`mb-2 font-sans text-[11px] font-bold uppercase tracking-[0.22em] ${
             wet ? 'text-cream/85' : 'text-ink/55'
@@ -212,17 +212,17 @@ function AboutContent({
             wet ? (
               <div
                 key={row.num}
-                className="flex items-center justify-between gap-4 py-2.5 sm:py-3"
+                className="flex items-center justify-between gap-3 py-2.5 sm:gap-4 sm:py-3"
               >
-                <div className="flex min-w-0 items-baseline gap-4 sm:gap-7">
-                  <span className="font-mono text-xs font-bold tracking-[0.16em] text-cream/90">
+                <div className="flex min-w-0 items-baseline gap-3 sm:gap-7">
+                  <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-cream/90 sm:text-xs sm:tracking-[0.16em]">
                     {row.num}
                   </span>
                   <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-4">
-                    <span className="font-serif text-base font-bold tracking-tight text-cream sm:text-xl">
+                    <span className="font-serif text-[15px] font-bold leading-snug tracking-tight text-cream sm:text-xl">
                       {row.title}
                     </span>
-                    <span className="truncate text-xs text-cream/85 sm:text-sm">
+                    <span className="text-[11px] leading-snug text-cream/85 sm:text-sm">
                       {row.desc}
                     </span>
                   </div>
@@ -233,17 +233,19 @@ function AboutContent({
               <Link
                 key={row.num}
                 href={row.href}
-                className="group flex items-center justify-between gap-4 py-2.5 transition duration-300 hover:px-2 sm:py-3"
+                className="group flex items-center justify-between gap-3 py-2.5 transition duration-300 hover:px-2 sm:gap-4 sm:py-3"
               >
-                <div className="flex min-w-0 items-baseline gap-4 sm:gap-7">
-                  <span className="font-mono text-xs font-bold tracking-[0.16em] text-ember">
+                <div className="flex min-w-0 items-baseline gap-3 sm:gap-7">
+                  <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-ember sm:text-xs sm:tracking-[0.16em]">
                     {row.num}
                   </span>
                   <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-4">
-                    <span className="font-serif text-base font-bold tracking-tight text-ink transition group-hover:text-ember sm:text-xl">
+                    <span className="font-serif text-[15px] font-bold leading-snug tracking-tight text-ink transition group-hover:text-ember sm:text-xl">
                       {row.title}
                     </span>
-                    <span className="truncate text-xs text-ink/65 sm:text-sm">{row.desc}</span>
+                    <span className="text-[11px] leading-snug text-ink/65 sm:text-sm">
+                      {row.desc}
+                    </span>
                   </div>
                 </div>
                 <ArrowRightIcon className="h-4 w-4 shrink-0 text-ink/60 transition group-hover:translate-x-1 group-hover:text-ember" />
@@ -292,8 +294,9 @@ export function PourDrainAbout() {
       const stageHeight = stage.offsetHeight || window.innerHeight - getHeaderHeight()
       // Continuous sea drain: starts FULL at top of About Us (100%) and drains gradually down
       // cleanly BELOW row 03 ("Secure role-based access") with generous Cream clearance above the wave
+      const isMobile = window.innerWidth < 1024
       const fillStart = stageHeight + 96
-      const fillEnd = 74
+      const fillEnd = isMobile ? 52 : 74
       const liquidHeight = fillStart - (fillStart - fillEnd) * progress
       const waveTopY = stageHeight - liquidHeight
       const clipTop = Math.max(0, waveTopY + 46)
@@ -315,8 +318,8 @@ export function PourDrainAbout() {
         return Math.max(0, Math.min(1, (stickyTop - rect.top) / scrollable))
       }
 
-      const scrollable = Math.max(1, rect.height * 0.85)
-      return Math.max(0, Math.min(1, (window.innerHeight * 0.35 - rect.top) / scrollable))
+      const scrollable = Math.max(1, rect.height * 0.55)
+      return Math.max(0, Math.min(1, (window.innerHeight * 0.55 - rect.top) / scrollable))
     }
 
     function tick(now: number) {
@@ -368,7 +371,7 @@ export function PourDrainAbout() {
     >
       <div
         ref={stageRef}
-        className="relative flex min-h-[calc(100svh-71px)] flex-col overflow-hidden border-t border-ink/10 bg-cream lg:sticky lg:top-[71px] lg:h-[calc(100svh-71px)]"
+        className="relative flex flex-col overflow-hidden border-t border-ink/10 bg-cream lg:sticky lg:top-[71px] lg:h-[calc(100svh-71px)]"
       >
         <div
           aria-hidden="true"
@@ -376,7 +379,7 @@ export function PourDrainAbout() {
         />
 
         {/* Dry Foreground Content (Ink on Cream, interactive links, z-10) */}
-        <div className="relative z-10 flex h-full w-full flex-1 flex-col">
+        <div className="relative z-10 flex w-full flex-1 flex-col">
           <AboutContent tone="dry" badgePathId={dryBadgeId} />
         </div>
 
@@ -490,7 +493,7 @@ export function PourDrainAbout() {
         <div
           ref={wetLayerRef}
           aria-hidden="true"
-          className="pour-wet-layer pointer-events-none absolute inset-0 z-30 will-change-[clip-path]"
+          className="pour-wet-layer pointer-events-none absolute inset-0 z-30 flex flex-col will-change-[clip-path]"
           style={{ clipPath: 'inset(0px 0 0 0)' }}
         >
           <AboutContent tone="wet" badgePathId={wetBadgeId} />

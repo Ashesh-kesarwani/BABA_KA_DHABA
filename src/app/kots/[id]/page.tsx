@@ -95,22 +95,24 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
             </p>
           </section>
 
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-y border-ink/15 text-left text-[11px] uppercase tracking-wider text-ink/55">
-                <th className="py-2 font-bold">Item</th>
-                <th className="py-2 text-right font-bold">Qty</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item, index) => (
-                <tr key={`${item.item_name}-${index}`} className="border-b border-dashed border-ink/10">
-                  <td className="py-3 pr-3 font-medium">{item.item_name}</td>
-                  <td className="py-3 text-right font-bold">{item.quantity}</td>
+          <div className="overflow-x-auto print:overflow-visible">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-y border-ink/15 text-left text-[11px] uppercase tracking-wider text-ink/55">
+                  <th className="py-2 font-bold">Item</th>
+                  <th className="py-2 text-right font-bold">Qty</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((item, index) => (
+                  <tr key={`${item.item_name}-${index}`} className="border-b border-dashed border-ink/10">
+                    <td className="py-3 pr-3 font-medium">{item.item_name}</td>
+                    <td className="py-3 text-right font-bold">{item.quantity}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <footer className="mt-5 flex items-center justify-between border-t border-dashed border-ink/15 pt-4 text-sm">
             <span className="text-ink/60">Total quantity</span>

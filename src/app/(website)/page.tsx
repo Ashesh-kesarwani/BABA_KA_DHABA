@@ -142,7 +142,7 @@ export default async function HomePage() {
           </div>
           <Link
             href="/features"
-            className="draw-underline inline-flex w-fit items-center gap-1.5 rounded-full border border-moss/40 bg-transparent px-4 py-2 text-sm font-semibold text-ink transition duration-300 hover:border-ember hover:text-ember"
+            className="draw-underline inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-moss/40 bg-transparent px-4 py-2 text-sm font-semibold text-ink transition duration-300 hover:border-ember hover:text-ember"
           >
             {m.exploreAllFeatures}
             <ArrowRightIcon className="h-4 w-4 text-ember" />
@@ -292,7 +292,7 @@ export default async function HomePage() {
       </section>
 
       <section className="mx-auto max-w-4xl px-5 pt-20 sm:px-8 sm:pt-24">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="font-sans text-xs font-bold uppercase tracking-[0.22em] text-ember">
               {m.faqsEyebrow}
@@ -305,7 +305,7 @@ export default async function HomePage() {
           </div>
           <Link
             href="/help"
-            className="draw-underline inline-flex items-center gap-1.5 text-sm font-semibold text-moss transition duration-300 hover:text-ember"
+            className="draw-underline inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-moss transition duration-300 hover:text-ember"
           >
             {m.seeAllFaqs}
             <ArrowRightIcon className="h-4 w-4" />

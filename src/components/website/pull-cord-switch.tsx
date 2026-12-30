@@ -91,8 +91,7 @@ export function PullCordSwitch() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-40 flex justify-end pr-4 sm:pr-8 lg:pr-12"
-      style={{ position: 'absolute', top: 0, left: 0, right: 0, display: 'flex', justifyContent: 'flex-end' }}
+      className="pointer-events-none absolute inset-x-0 top-0 z-40 hidden justify-end pr-5 md:flex lg:pr-12"
     >
       <div
         ref={zoneRef}

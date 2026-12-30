@@ -33,7 +33,7 @@ export function MarketplaceSection({ compact = false }: { compact?: boolean }) {
           </div>
           <Link
             href="/marketplace"
-            className="draw-underline inline-flex w-fit items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:border-ember hover:text-ember"
+            className="draw-underline inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:border-ember hover:text-ember"
           >
             Explore marketplace
             <ArrowRightIcon className="h-4 w-4" />
@@ -67,7 +67,7 @@ export function MarketplaceSection({ compact = false }: { compact?: boolean }) {
               {item.href && (
                 <Link
                   href={item.href}
-                  className="draw-underline mt-4 inline-flex w-fit items-center gap-1 text-xs font-bold text-ember hover:text-ink"
+                  className="draw-underline mt-4 inline-flex w-fit shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold text-ember hover:text-ink"
                 >
                   Learn more
                   <ArrowRightIcon className="h-3.5 w-3.5" />

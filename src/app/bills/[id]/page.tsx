@@ -136,26 +136,28 @@ export default async function BillPage({
             </p>
           </section>
 
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-y border-ink/15 text-left text-[11px] uppercase tracking-wider text-ink/55">
-                <th className="py-2 font-bold">Item</th>
-                <th className="py-2 text-center font-bold">Qty</th>
-                <th className="py-2 text-right font-bold">Rate</th>
-                <th className="py-2 text-right font-bold">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item, index) => (
-                <tr key={`${item.item_name}-${index}`} className="border-b border-dashed border-ink/10">
-                  <td className="py-2.5 pr-3 font-medium">{item.item_name}</td>
-                  <td className="py-2.5 text-center">{item.quantity}</td>
-                  <td className="py-2.5 text-right">{money(item.unit_price)}</td>
-                  <td className="py-2.5 text-right font-semibold">{money(item.line_total)}</td>
+          <div className="overflow-x-auto print:overflow-visible">
+            <table className="w-full min-w-[420px] border-collapse text-sm print:min-w-0">
+              <thead>
+                <tr className="border-y border-ink/15 text-left text-[11px] uppercase tracking-wider text-ink/55">
+                  <th className="py-2 font-bold">Item</th>
+                  <th className="py-2 text-center font-bold">Qty</th>
+                  <th className="py-2 text-right font-bold">Rate</th>
+                  <th className="py-2 text-right font-bold">Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((item, index) => (
+                  <tr key={`${item.item_name}-${index}`} className="border-b border-dashed border-ink/10">
+                    <td className="py-2.5 pr-3 font-medium">{item.item_name}</td>
+                    <td className="py-2.5 text-center">{item.quantity}</td>
+                    <td className="py-2.5 text-right">{money(item.unit_price)}</td>
+                    <td className="py-2.5 text-right font-semibold">{money(item.line_total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <section className="mt-5 ml-auto w-full max-w-xs space-y-2">
             <div className={rowClass}>
@@ -218,18 +220,18 @@ export default async function BillPage({
               Enter a valid phone number (7+ digits). Make sure supabase/petpooja_advanced.sql is run.
             </p>
           )}
-          <form action={linkCustomerToBill} className="mt-4 flex flex-wrap gap-2">
+          <form action={linkCustomerToBill} className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <input type="hidden" name="bill_id" value={bill.id} />
             <input
               name="phone"
               required
               placeholder="Customer phone"
-              className="flex-1 rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-sm"
+              className="min-w-0 flex-1 rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-sm"
             />
             <input
               name="name"
               placeholder="Name (optional)"
-              className="flex-1 rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-sm"
+              className="min-w-0 flex-1 rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-sm"
             />
             <button
               type="submit"

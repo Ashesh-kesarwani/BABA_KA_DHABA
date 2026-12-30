@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Brand } from '@/components/brand'
 import { useLang } from '@/components/lang-provider'
 import { LanguageToggle } from '@/components/language-toggle'
+import { useTheme } from '@/components/theme-provider'
 import { SearchExpand, type SearchItem } from '@/components/ui/motion-kit'
 import { ArrowRightIcon, CloseIcon, LoginIcon, MenuIcon } from './icons'
 
@@ -62,6 +63,7 @@ const NAV_GROUPS: NavGroup[] = [
 export function Navbar() {
   const pathname = usePathname()
   const { t } = useLang()
+  const { isDark, toggleTheme } = useTheme()
   const [open, setOpen] = useState(false)
 
   function isActive(href: string) {
@@ -70,7 +72,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-ink/8 bg-cream/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3.5 sm:px-8">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-8 sm:py-3.5">
         <Brand />
 
         <nav
@@ -158,7 +160,25 @@ export function Navbar() {
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-1.5 lg:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={isDark}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/15 bg-white/80 text-ink transition hover:border-ember hover:text-ember md:hidden"
+          >
+            {isDark ? (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path strokeLinecap="round" d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.66 6.34-1.41 1.41m12.73-12.73-1.41 1.41" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+              </svg>
+            )}
+          </button>
           <LanguageToggle />
           <button
             type="button"
@@ -166,7 +186,7 @@ export function Navbar() {
             aria-expanded={open}
             aria-controls="mobile-website-menu"
             aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 bg-white/80 text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/15 bg-white/80 text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
           >
             {open ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
           </button>

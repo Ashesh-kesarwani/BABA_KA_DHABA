@@ -286,7 +286,6 @@ body {
 /* 3. Draw underline */
 .draw-underline {
   position: relative;
-  display: inline-block;
 }
 
 .draw-underline::after {

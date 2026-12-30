@@ -33,7 +33,7 @@ export function OutletTypesSection({ compact = false }: { compact?: boolean }) {
           </div>
           <Link
             href="/outlets"
-            className="draw-underline inline-flex w-fit items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:border-ember hover:text-ember"
+            className="draw-underline inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:border-ember hover:text-ember"
           >
             View all 10 formats
             <ArrowRightIcon className="h-4 w-4" />

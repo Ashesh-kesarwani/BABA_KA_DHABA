@@ -82,7 +82,7 @@ export default async function QuickBillPage({ params }: { params: Promise<{ id: 
   return (
     <div className="min-h-screen bg-cream px-5 py-8 text-ink print:bg-white print:p-0 print:text-black">
       <div className="mx-auto max-w-2xl">
-        <div className="mb-5 flex items-center justify-between print:hidden">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link href="/operations" className="text-sm font-bold text-ember transition duration-300 hover:text-ember hover:underline">
             ← Back to Operations
           </Link>
@@ -129,32 +129,34 @@ export default async function QuickBillPage({ params }: { params: Promise<{ id: 
           </section>
 
           {items.length > 0 ? (
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-y border-ink/20 text-left text-[11px] uppercase tracking-wider text-moss print:border-black/25 print:text-neutral-600">
-                  <th className="py-2 font-bold">Item</th>
-                  <th className="py-2 text-center font-bold">Qty</th>
-                  <th className="py-2 text-right font-bold">Rate</th>
-                  <th className="py-2 text-right font-bold">GST</th>
-                  <th className="py-2 text-right font-bold">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id} className="border-b border-dashed border-ink/12 print:border-black/15">
-                    <td className="py-2.5 pr-3 font-medium text-ink print:text-black">{item.item_name}</td>
-                    <td className="py-2.5 text-center">{item.quantity}</td>
-                    <td className="py-2.5 text-right">{moneyFmt.format(Number(item.unit_price))}</td>
-                    <td className="py-2.5 text-right text-xs text-ink/55 print:text-neutral-600">
-                      {Number(Number(item.gst_rate).toFixed(2))}%
-                    </td>
-                    <td className="py-2.5 text-right font-semibold text-ink print:text-black">
-                      {moneyFmt.format(Number(item.line_total))}
-                    </td>
+            <div className="overflow-x-auto print:overflow-visible">
+              <table className="w-full min-w-[440px] border-collapse text-sm print:min-w-0">
+                <thead>
+                  <tr className="border-y border-ink/20 text-left text-[11px] uppercase tracking-wider text-moss print:border-black/25 print:text-neutral-600">
+                    <th className="py-2 font-bold">Item</th>
+                    <th className="py-2 text-center font-bold">Qty</th>
+                    <th className="py-2 text-right font-bold">Rate</th>
+                    <th className="py-2 text-right font-bold">GST</th>
+                    <th className="py-2 text-right font-bold">Amount</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.id} className="border-b border-dashed border-ink/12 print:border-black/15">
+                      <td className="py-2.5 pr-3 font-medium text-ink print:text-black">{item.item_name}</td>
+                      <td className="py-2.5 text-center">{item.quantity}</td>
+                      <td className="py-2.5 text-right">{moneyFmt.format(Number(item.unit_price))}</td>
+                      <td className="py-2.5 text-right text-xs text-ink/55 print:text-neutral-600">
+                        {Number(Number(item.gst_rate).toFixed(2))}%
+                      </td>
+                      <td className="py-2.5 text-right font-semibold text-ink print:text-black">
+                        {moneyFmt.format(Number(item.line_total))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <section className="rounded-xl border border-ink/10 bg-cream/40 p-4 text-sm print:border-black/15 print:bg-neutral-100">
               <p className="text-xs font-bold uppercase tracking-wider text-ink/55 print:text-neutral-600">Items</p>
