@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { DemoForm } from '@/components/website/demo-form'
+import { CurtainReveal } from '@/components/ui/website-motion'
 import { CheckIcon, LoginIcon } from '@/components/website/icons'
 
 export const metadata: Metadata = {
@@ -38,6 +39,7 @@ export default async function BookDemoPage({
       <div className="pointer-events-none absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-moss/15 blur-3xl" />
 
       <div className="relative mx-auto max-w-6xl px-5 pb-8 pt-12 sm:px-8 sm:pt-16">
+        <CurtainReveal>
         <div className="grid overflow-hidden rounded-[2rem] border border-ink/10 bg-white shadow-[0_28px_80px_-36px_rgba(29,26,22,0.45)] lg:grid-cols-[0.95fr_1.05fr]">
           <div className="relative flex flex-col justify-between overflow-hidden bg-moss p-7 text-cream sm:p-10 lg:p-12">
             <div className="pointer-events-none absolute -right-20 top-10 h-64 w-64 rounded-full bg-ember/25 blur-3xl" />
@@ -95,6 +97,7 @@ export default async function BookDemoPage({
             </div>
           </div>
         </div>
+        </CurtainReveal>
       </div>
     </section>
   )

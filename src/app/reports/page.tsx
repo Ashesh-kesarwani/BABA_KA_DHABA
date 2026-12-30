@@ -44,11 +44,24 @@ type TopItem = {
   revenue: number | string
 }
 
+const orderTypesMeta = [
+  { key: 'dine_in', label: 'Dine-In' },
+  { key: 'takeaway', label: 'Takeaway' },
+  { key: 'delivery', label: 'Delivery' },
+]
+
+type OrderTypeTotal = {
+  order_type: string
+  bill_count: number
+  total: number | string
+}
+
 type SalesReport = {
   total_bills: number
   total_sales: number | string
   daily_sales: DailySale[]
   payment_modes: PaymentModeTotal[]
+  order_types?: OrderTypeTotal[]
   top_items: TopItem[]
 }
 
@@ -116,6 +129,9 @@ export default async function ReportsPage({
   const modeTotals = new Map(
     (report?.payment_modes ?? []).map((mode) => [mode.payment_mode, mode]),
   )
+  const orderTypeTotals = new Map(
+    (report?.order_types ?? []).map((entry) => [entry.order_type, entry]),
+  )
 
   return (
     <>
@@ -136,7 +152,7 @@ export default async function ReportsPage({
           >
             GST &amp; CSV Export →
           </Link>
-          <span className="rounded-full bg-moss px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-cream">
+          <span className="rounded-full bg-moss px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ink">
             Admin access
           </span>
         </div>
@@ -201,7 +217,32 @@ export default async function ReportsPage({
                 Total bills
               </p>
               <p className="mt-2 font-serif text-4xl font-semibold">{report.total_bills}</p>
-              <p className="mt-2 text-xs text-ink/60">Paid bills only</p>
+              <p className="mt-2 text-xs text-ink/60">Dine-In, Takeaway &amp; Delivery paid bills</p>
+            </div>
+          </section>
+
+          <section className={`${cardClass} mb-8`}>
+            <h2 className="font-serif text-2xl font-semibold">Order type breakdown</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {orderTypesMeta.map((type) => {
+                const entry = orderTypeTotals.get(type.key)
+                return (
+                  <div
+                    key={type.key}
+                    className="rounded-2xl border border-ink/10 bg-cream/35 px-4 py-3"
+                  >
+                    <p className="text-xs font-bold uppercase tracking-wider text-ink/60">
+                      {type.label}
+                    </p>
+                    <p className="mt-1 font-serif text-2xl font-semibold text-ink">
+                      {priceFormatter.format(Number(entry?.total ?? 0))}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink/55">
+                      {entry?.bill_count ?? 0} {(entry?.bill_count ?? 0) === 1 ? 'bill' : 'bills'}
+                    </p>
+                  </div>
+                )
+              })}
             </div>
           </section>
 
@@ -287,7 +328,7 @@ export default async function ReportsPage({
                         key={item.item_name}
                         className="border-b border-dashed border-ink/10 last:border-0"
                       >
-                        <td className="py-3 pr-3 text-ink/50">{index + 1}</td>
+                        <td className="py-3 pr-3 text-ink/55">{index + 1}</td>
                         <td className="py-3 pr-3 font-medium">{item.item_name}</td>
                         <td className="py-3 pr-3 text-right font-bold">{item.quantity}</td>
                         <td className="py-3 text-right">

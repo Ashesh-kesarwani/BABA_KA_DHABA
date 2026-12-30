@@ -79,7 +79,7 @@ export default async function BillingPage({
   const bills = (billsResult.data ?? []) as BillRow[]
 
   const successClass =
-    'mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800'
+    'mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900'
   const errorClass =
     'mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
 

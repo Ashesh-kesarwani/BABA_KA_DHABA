@@ -37,6 +37,7 @@ type KotItemRow = {
   kot_id: string
   item_name: string
   quantity: number
+  station?: string | null
 }
 
 type KotWithItems = KotRow & {
@@ -44,14 +45,14 @@ type KotWithItems = KotRow & {
 }
 
 const successClass =
-  'mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800'
+  'mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900'
 const errorClass =
   'mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
 
 function KotCard({ kot }: { kot: KotWithItems }) {
   const isPending = kot.status === 'pending'
   return (
-    <article className="rounded-[1.75rem] border border-ink/10 bg-white p-5 shadow-[0_18px_50px_-30px_rgba(29,26,22,0.35)]">
+    <article className="rounded-[1.75rem] border border-ink/10 bg-white p-5 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.38)]">
       <header className="flex items-start justify-between gap-3 border-b border-dashed border-ink/10 pb-3">
         <div>
           <p className="font-mono text-xs font-bold text-ink/60">{kot.kot_number}</p>
@@ -63,8 +64,8 @@ function KotCard({ kot }: { kot: KotWithItems }) {
         <span
           className={
             isPending
-              ? 'rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800'
-              : 'rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800'
+              ? 'rounded-full bg-ember/15 px-3 py-1 text-[11px] font-bold text-ember'
+              : 'rounded-full bg-moss/12 px-3 py-1 text-[11px] font-bold text-moss'
           }
         >
           {isPending ? 'Pending' : 'Ready'}
@@ -118,18 +119,29 @@ export default async function KitchenPage({
   const m = MESSAGES[lang]
 
   const { supabase, profile } = session
-  const [kotsResult, itemsResult, menuItemsRes, stationsRes] = await Promise.all([
+  const [kotsResult, itemsWithStationResult, menuItemsRes, stationsRes] = await Promise.all([
     supabase
       .from('kots')
       .select('id, kot_number, table_name, status, created_at')
       .order('created_at', { ascending: false }),
     supabase
       .from('kot_items')
-      .select('kot_id, item_name, quantity')
+      .select('kot_id, item_name, quantity, station')
       .order('created_at'),
     supabase.from('menu_items').select('id, name'),
     supabase.from('menu_item_gst_stations').select('menu_item_id, station'),
   ])
+
+  let itemsResultData = (itemsWithStationResult.data ?? []) as KotItemRow[]
+  let itemsResultError = itemsWithStationResult.error
+  if (itemsWithStationResult.error?.code === '42703') {
+    const fallback = await supabase
+      .from('kot_items')
+      .select('kot_id, item_name, quantity')
+      .order('created_at')
+    itemsResultData = (fallback.data ?? []) as KotItemRow[]
+    itemsResultError = fallback.error
+  }
 
   const query = await searchParams
   const stationFilter =
@@ -140,7 +152,7 @@ export default async function KitchenPage({
   const error = query.error
     ? errors[query.error] ?? 'Something went wrong. Please try again.'
     : null
-  const loadError = Boolean(kotsResult.error || itemsResult.error)
+  const loadError = Boolean(kotsResult.error || itemsResultError)
 
   const itemIdByName = new Map(
     ((menuItemsRes.data ?? []) as { id: string; name: string }[]).map((mi) => [mi.name.toLowerCase(), mi.id]),
@@ -150,10 +162,11 @@ export default async function KitchenPage({
   )
 
   const itemsByKot = new Map<string, { item_name: string; quantity: number }[]>()
-  for (const item of (itemsResult.data ?? []) as KotItemRow[]) {
+  for (const item of itemsResultData) {
     if (stationFilter !== 'all') {
-      const id = itemIdByName.get(item.item_name.toLowerCase())
-      const st = id ? stationByItemId.get(id) ?? 'kitchen' : 'kitchen'
+      const storedStation = item.station
+      const fallbackId = itemIdByName.get(item.item_name.toLowerCase())
+      const st = storedStation ?? (fallbackId ? stationByItemId.get(fallbackId) ?? 'kitchen' : 'kitchen')
       if (st !== stationFilter) continue
     }
     const list = itemsByKot.get(item.kot_id) ?? []
@@ -203,7 +216,7 @@ export default async function KitchenPage({
             href={st.key === 'all' ? '/kitchen' : `/kitchen?station=${st.key}`}
             className={
               stationFilter === st.key
-                ? 'rounded-full bg-ink px-4 py-1.5 text-xs font-bold text-cream'
+                ? 'rounded-full bg-ember px-4 py-1.5 text-xs font-bold text-cream'
                 : 'rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-bold text-ink/70 hover:border-ember hover:text-ember'
             }
           >
@@ -234,7 +247,7 @@ export default async function KitchenPage({
           <section>
             <div className="mb-4 flex items-center gap-2">
               <h2 className="font-serif text-2xl font-semibold">Pending</h2>
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+              <span className="rounded-full bg-ember/20 px-2.5 py-0.5 text-xs font-bold text-ember">
                 {pendingKots.length}
               </span>
             </div>
@@ -254,7 +267,7 @@ export default async function KitchenPage({
           <section>
             <div className="mb-4 flex items-center gap-2">
               <h2 className="font-serif text-2xl font-semibold">Ready</h2>
-              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+              <span className="rounded-full bg-moss/12 px-2.5 py-0.5 text-xs font-bold text-moss">
                 {readyKots.length}
               </span>
             </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { OrangeBubbles } from '@/components/ui/orange-bubbles'
 import { TabPillGlide } from '@/components/ui/motion-kit'
 
 type TabId = 'billing' | 'kitchen' | 'inventory' | 'reports'
@@ -116,7 +117,8 @@ export function ProductWalkthrough() {
         />
       </div>
 
-      <div className="mt-6 grid items-center gap-8 rounded-[2rem] border border-ink/10 bg-white p-6 shadow-[0_24px_70px_-42px_rgba(29,26,22,0.45)] sm:p-10 lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="relative isolate mt-6 grid items-center gap-8 overflow-hidden rounded-[2rem] border border-ink/10 bg-white p-6 shadow-[0_24px_70px_-42px_rgba(29,26,22,0.45)] sm:p-10 lg:grid-cols-[1.05fr_0.95fr]">
+        <OrangeBubbles />
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-ember">
             {current.label}

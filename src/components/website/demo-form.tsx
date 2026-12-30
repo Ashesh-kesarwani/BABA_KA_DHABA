@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import { submitDemoRequest, type DemoFormState } from '@/app/(website)/book-demo/actions'
+import { SoftShake } from '@/components/ui/website-motion'
 import { ArrowRightIcon, CheckIcon } from './icons'
 
 export function DemoForm({
@@ -33,8 +34,10 @@ export function DemoForm({
         role="status"
         className="rounded-3xl border border-moss/20 bg-moss/5 p-7 text-center sm:p-8"
       >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-moss text-cream">
-          <CheckIcon className="h-6 w-6" />
+        <div className="animate-tick-pop mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ember text-white shadow-lg shadow-ember/25">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" className="h-6 w-6" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.2 4.2L19 7" className="animate-tick-stroke" />
+          </svg>
         </div>
         <h3 className="mt-4 font-serif text-2xl font-semibold text-ink">Demo request saved</h3>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink/70">
@@ -57,6 +60,9 @@ export function DemoForm({
     )
   }
 
+  const hasError = state.status === 'error'
+  const errorShakeKey = hasError ? Object.keys(state.fieldErrors).length * 10 + state.message.length : 0
+
   return (
     <form
       action={formAction}
@@ -65,12 +71,14 @@ export function DemoForm({
       className="space-y-4"
     >
       {state.status === 'error' && state.message && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm font-medium text-ink"
-        >
-          {state.message}
-        </div>
+        <SoftShake shakeKey={errorShakeKey}>
+          <div
+            role="alert"
+            className="rounded-2xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm font-medium text-ink"
+          >
+            {state.message}
+          </div>
+        </SoftShake>
       )}
 
       <div>

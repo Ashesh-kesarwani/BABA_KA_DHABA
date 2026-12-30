@@ -6,7 +6,7 @@ export async function Welcome({ name, role }: { name: string; role: string }) {
   const m = MESSAGES[await getServerLang()]
 
   return (
-    <section className="relative overflow-hidden rounded-[2rem] bg-moss px-7 py-10 text-cream shadow-[0_28px_80px_-40px_rgba(31,68,56,0.8)] sm:px-12 sm:py-14">
+    <section className="relative overflow-hidden rounded-[2rem] bg-moss px-7 py-10 text-cream shadow-[0_28px_80px_-40px_rgba(43,30,22,0.75)] sm:px-12 sm:py-14">
       <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-ember/30 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-cream/10 blur-3xl" />
       <div className="relative">

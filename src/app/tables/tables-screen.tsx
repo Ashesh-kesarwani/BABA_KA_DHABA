@@ -19,7 +19,7 @@ type TablesScreenProps = {
 }
 
 const successClass =
-  'mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800'
+  'mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900'
 const errorClass =
   'mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
 
@@ -112,7 +112,7 @@ export function TablesScreen({
                           className={
                             isOccupied
                               ? 'rounded-full bg-ember/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ember ring-1 ring-inset ring-ember/25'
-                              : 'rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800 ring-1 ring-inset ring-emerald-600/20'
+                              : 'rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-900 ring-1 ring-inset ring-amber-600/25'
                           }
                         >
                           {isOccupied ? 'Occupied' : 'Free'}

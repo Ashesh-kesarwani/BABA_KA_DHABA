@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { CtaBand } from '@/components/website/cta-band'
+import { OrangeBubbles } from '@/components/ui/orange-bubbles'
+import { PourDrainAbout } from '@/components/website/pour-drain-about'
+import { CurtainReveal, ShrinkingHeadline } from '@/components/ui/website-motion'
 import { ArrowRightIcon, ShieldIcon, SparkIcon, TableIcon } from '@/components/website/icons'
 
 export const metadata: Metadata = {
@@ -55,9 +57,11 @@ export default function AboutPage() {
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
               About BABA KA DHABA
             </p>
-            <h1 className="mt-3 font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-              Restaurant software that respects how busy a real shift gets.
-            </h1>
+            <ShrinkingHeadline>
+              <h1 className="mt-3 font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
+                Restaurant software that respects how busy a real shift gets.
+              </h1>
+            </ShrinkingHeadline>
           </div>
           <p className="text-sm leading-relaxed text-ink/70 sm:text-base">
             Most billing tools feel cluttered, outdated, or buried under buttons nobody uses.
@@ -68,7 +72,8 @@ export default function AboutPage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="grid gap-6 rounded-[2rem] bg-moss p-7 text-cream sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+        <CurtainReveal>
+          <div className="grid gap-6 rounded-[2rem] bg-moss p-7 text-cream sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-cream/60">
               Our Story
@@ -122,6 +127,7 @@ export default function AboutPage() {
             </ul>
           </div>
         </div>
+        </CurtainReveal>
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pt-16 sm:px-8 sm:pt-20">
@@ -135,8 +141,9 @@ export default function AboutPage() {
             return (
               <article
                 key={item.title}
-                className="rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.4)]"
+                className="relative isolate overflow-hidden rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.4)]"
               >
+                <OrangeBubbles density="subtle" />
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cream text-ember">
                   <Icon className="h-5 w-5" />
                 </div>
@@ -171,8 +178,9 @@ export default function AboutPage() {
           {FORMATS.map((format) => (
             <div
               key={format.title}
-              className="rounded-3xl border border-ink/10 bg-white/85 p-5"
+              className="relative isolate overflow-hidden rounded-3xl border border-ink/10 bg-white/85 p-5"
             >
+              <OrangeBubbles density="subtle" />
               <h3 className="font-serif text-lg font-semibold text-ink">{format.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink/65">{format.desc}</p>
             </div>
@@ -180,7 +188,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <CtaBand />
+      <PourDrainAbout />
     </>
   )
 }

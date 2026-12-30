@@ -70,7 +70,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-ink/8 bg-cream/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3.5 sm:px-8">
         <Brand />
 
         <nav
@@ -82,8 +82,8 @@ export function Navbar() {
             aria-current={isActive('/') ? 'page' : undefined}
             className={
               isActive('/')
-                ? 'rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-cream transition'
-                : 'rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
+                ? 'whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-cream transition'
+                : 'draw-underline whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
             }
           >
             {t('navHome')}
@@ -93,7 +93,7 @@ export function Navbar() {
             <div key={group.labelKey} className="group relative">
               <button
                 type="button"
-                className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink"
               >
                 {t(group.labelKey)}
                 <span aria-hidden="true" className="text-[10px]">▾</span>
@@ -120,8 +120,8 @@ export function Navbar() {
             aria-current={isActive('/pricing') ? 'page' : undefined}
             className={
               isActive('/pricing')
-                ? 'rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-cream transition'
-                : 'rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
+                ? 'whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-cream transition'
+                : 'draw-underline whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
             }
           >
             {t('navPricing')}
@@ -131,27 +131,27 @@ export function Navbar() {
             aria-current={isActive('/contact') ? 'page' : undefined}
             className={
               isActive('/contact')
-                ? 'rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-cream transition'
-                : 'rounded-full px-4 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
+                ? 'whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-cream transition'
+                : 'draw-underline whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
             }
           >
             {t('navContact')}
           </Link>
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
           <SearchExpand items={SEARCH_ITEMS} placeholder="Search pages..." />
           <LanguageToggle />
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white/80 px-4 py-2 text-sm font-semibold text-ink transition hover:border-moss hover:text-moss focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/15 bg-white/80 px-4 py-2 text-sm font-semibold text-ink transition hover:border-moss hover:text-moss focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
           >
             <LoginIcon className="h-4 w-4" />
             {t('navLogin')}
           </Link>
           <Link
             href="/book-demo"
-            className="inline-flex items-center gap-1.5 rounded-full bg-ember px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-ember/20 transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-ember px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-ember/20 transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25"
           >
             {t('navBookDemo')}
             <ArrowRightIcon className="h-4 w-4" />

@@ -36,6 +36,12 @@ function isDate(value: string) {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
 
+const orderTypeLabels = [
+  { key: 'dine_in', label: 'Dine-In' },
+  { key: 'takeaway', label: 'Takeaway' },
+  { key: 'delivery', label: 'Delivery' },
+]
+
 type AdvancedReport = {
   gst_summary: {
     bill_count: number
@@ -47,6 +53,7 @@ type AdvancedReport = {
     total_gst: number
     gross_total: number
   }
+  order_types?: { order_type: string; bill_count: number; total: number }[]
   hourly_sales: { hour: number; bill_count: number; total: number }[]
   staff_sales: { staff_name: string; bill_count: number; total: number }[]
 }
@@ -73,6 +80,9 @@ export default async function AdvancedReportsPage({
   const missingSchema = isMissingSchemaError(error)
   const report = (data ?? null) as AdvancedReport | null
   const gst = report?.gst_summary
+  const orderTypeMap = new Map(
+    (report?.order_types ?? []).map((entry) => [entry.order_type, entry]),
+  )
 
   return (
     <>
@@ -100,6 +110,12 @@ export default async function AdvancedReportsPage({
       </header>
 
       {missingSchema && <SetupNotice moduleName="GST & Advanced Reports" />}
+
+      {error && !missingSchema && (
+        <p role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          Could not load report: {error.message}
+        </p>
+      )}
 
       <form className={`${cardClass} mb-6 flex flex-wrap items-end gap-4`}>
         <div>
@@ -136,6 +152,33 @@ export default async function AdvancedReportsPage({
             </div>
           </section>
 
+          <section className={`${cardClass} mb-6`}>
+            <h2 className="font-serif text-2xl font-semibold text-ink">
+              Order type breakdown (Dine-In vs Takeaway / Delivery)
+            </h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {orderTypeLabels.map((type) => {
+                const entry = orderTypeMap.get(type.key)
+                return (
+                  <div
+                    key={type.key}
+                    className="rounded-2xl border border-ink/10 bg-cream/35 px-4 py-3"
+                  >
+                    <p className="text-xs font-bold uppercase tracking-wider text-ink/60">
+                      {type.label}
+                    </p>
+                    <p className="mt-1 font-serif text-2xl font-semibold text-ink">
+                      {money.format(Number(entry?.total ?? 0))}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink/55">
+                      {entry?.bill_count ?? 0} {(entry?.bill_count ?? 0) === 1 ? 'bill' : 'bills'}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
           <div className="grid gap-6 lg:grid-cols-2">
             <section className={cardClass}>
               <h2 className="font-serif text-2xl font-semibold text-ink">Hourly Sales (IST)</h2>
@@ -145,7 +188,7 @@ export default async function AdvancedReportsPage({
                 ) : (
                   report.hourly_sales.map((h) => (
                     <div key={h.hour} className="flex items-center justify-between py-2.5 text-sm">
-                      <span className="font-mono text-ink/75">
+                      <span className="font-mono text-ink/70">
                         {String(h.hour).padStart(2, '0')}:00 – {String(h.hour).padStart(2, '0')}:59
                       </span>
                       <span className="text-xs text-ink/55">{h.bill_count} bills</span>

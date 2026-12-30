@@ -2,6 +2,9 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { TabPillGlide } from '@/components/ui/motion-kit'
+import { OrangeBubbles } from '@/components/ui/orange-bubbles'
+import { GrowingCard } from '@/components/ui/website-motion'
 import { ArrowRightIcon, CheckIcon } from './icons'
 
 type Plan = {
@@ -77,61 +80,32 @@ export function PricingGrid() {
   return (
     <div>
       <div className="flex justify-center">
-        <div
-          role="group"
-          aria-label="Billing cycle"
-          className="inline-flex items-center gap-1 rounded-full border border-ink/12 bg-white p-1.5 shadow-sm"
-        >
-          <button
-            type="button"
-            onClick={() => setBilling('monthly')}
-            aria-pressed={billing === 'monthly'}
-            className={
-              billing === 'monthly'
-                ? 'rounded-full bg-ink px-5 py-2 text-sm font-semibold text-cream transition'
-                : 'rounded-full px-5 py-2 text-sm font-semibold text-ink/70 transition hover:text-ink'
-            }
-          >
-            Monthly
-          </button>
-          <button
-            type="button"
-            onClick={() => setBilling('yearly')}
-            aria-pressed={billing === 'yearly'}
-            className={
-              billing === 'yearly'
-                ? 'inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-cream transition'
-                : 'inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-ink/70 transition hover:text-ink'
-            }
-          >
-            Yearly
-            <span
-              className={
-                billing === 'yearly'
-                  ? 'rounded-full bg-ember px-2 py-0.5 text-[11px] font-bold text-white'
-                  : 'rounded-full bg-ember/15 px-2 py-0.5 text-[11px] font-bold text-ember'
-              }
-            >
-              Save 20%
-            </span>
-          </button>
-        </div>
+        <TabPillGlide
+          ariaLabel="Billing cycle"
+          tabs={[
+            { id: 'monthly', label: 'Monthly' },
+            { id: 'yearly', label: 'Yearly · Save 20%' },
+          ]}
+          value={billing}
+          onChange={setBilling}
+        />
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-3">
-        {PLANS.map((plan) => {
+        {PLANS.map((plan, index) => {
           const price = billing === 'yearly' ? plan.yearly : plan.monthly
           const featured = Boolean(plan.featured)
 
           return (
+            <GrowingCard key={plan.id} delayMs={index * 70} className="flex">
             <article
-              key={plan.id}
               className={
                 featured
-                  ? 'relative flex flex-col rounded-[2rem] border border-moss bg-moss p-7 text-cream shadow-[0_28px_80px_-36px_rgba(29,26,22,0.55)] sm:p-8'
-                  : 'flex flex-col rounded-[2rem] border border-ink/10 bg-white p-7 text-ink shadow-[0_18px_50px_-38px_rgba(29,26,22,0.4)] sm:p-8'
+                  ? 'relative flex w-full flex-col rounded-[2rem] border border-moss bg-moss p-7 text-cream shadow-[0_28px_80px_-36px_rgba(43,30,22,0.55)] sm:p-8'
+                  : 'relative isolate flex w-full flex-col overflow-hidden rounded-[2rem] border border-ink/10 bg-white p-7 text-ink shadow-[0_18px_50px_-38px_rgba(29,26,22,0.4)] sm:p-8'
               }
             >
+              {!featured && <OrangeBubbles density="subtle" />}
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-serif text-2xl font-semibold">{plan.name}</h2>
                 {plan.badge && (
@@ -213,6 +187,7 @@ export function PricingGrid() {
                 <ArrowRightIcon className="h-4 w-4" />
               </Link>
             </article>
+            </GrowingCard>
           )
         })}
       </div>

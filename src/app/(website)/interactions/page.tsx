@@ -4,7 +4,7 @@ import { InteractionsPlayground } from '@/components/website/interactions-playgr
 export const metadata: Metadata = {
   title: 'UI Motion Kit',
   description:
-    'Interactive showcase of all 10 animated micro-interactions built into BABA KA DHABA.',
+    'Interactive showcase of all signature animations and micro-interactions built into BABA KA DHABA.',
 }
 
 export default function InteractionsPage() {
@@ -15,11 +15,11 @@ export default function InteractionsPage() {
           UI Motion Kit
         </p>
         <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-          10 animated micro-interactions.
+          Every signature website motion in one place.
         </h1>
         <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
-          Zero extra libraries — pure React, CSS springs, and reduced-motion friendly keyframes.
-          Interact with every card below to test the physics live.
+          Zero extra libraries — pure React, GPU transforms, and reduced-motion friendly keyframes.
+          Interact with every card below to test the effects live.
         </p>
       </div>
 

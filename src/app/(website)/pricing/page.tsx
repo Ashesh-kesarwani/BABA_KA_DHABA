@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { CtaBand } from '@/components/website/cta-band'
+import { ShrinkingHeadline } from '@/components/ui/website-motion'
 import { CheckIcon } from '@/components/website/icons'
 import { PricingGrid } from '@/components/website/pricing-grid'
 
@@ -42,9 +43,11 @@ export default function PricingPage() {
     <>
       <section className="mx-auto max-w-6xl px-5 pb-12 pt-12 text-center sm:px-8 sm:pt-16">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Pricing</p>
-        <h1 className="mx-auto mt-3 max-w-2xl font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-          Honest pricing for every kind of kitchen.
-        </h1>
+        <ShrinkingHeadline className="origin-center">
+          <h1 className="mx-auto mt-3 max-w-2xl font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+            Honest pricing for every kind of kitchen.
+          </h1>
+        </ShrinkingHeadline>
         <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-ink/70">
           Pick a plan that fits your service today. Upgrade smoothly as you add kitchen screens,
           reporting, or more outlets.

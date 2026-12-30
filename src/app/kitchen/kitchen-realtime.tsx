@@ -36,7 +36,7 @@ export function KitchenRealtime() {
     <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/10 bg-white/70 px-3 py-1.5 text-[11px] font-bold text-ink/65">
       <span
         aria-hidden="true"
-        className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-emerald-500' : 'bg-ink/25'}`}
+        className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-ember' : 'bg-ink/25'}`}
       />
       {live ? 'Live' : 'Connecting'}
     </span>

@@ -31,12 +31,16 @@ export async function GET(request: NextRequest) {
     p_to: to,
   })
   if (error || !data) {
-    return NextResponse.json({ error: 'Report unavailable' }, { status: 500 })
+    return NextResponse.json(
+      { error: error?.message ?? 'Report unavailable' },
+      { status: 500 },
+    )
   }
 
   const bills = (data as { bills?: Record<string, unknown>[] }).bills ?? []
   const headers = [
     'bill_number',
+    'order_type',
     'created_at',
     'table_name',
     'payment_mode',

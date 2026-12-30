@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { SetupNotice } from '@/components/setup-notice'
 import { getSessionProfile } from '@/lib/auth'
+import { MESSAGES } from '@/lib/i18n'
+import { getServerLang } from '@/lib/i18n-server'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
 import {
   cardClass,
@@ -15,25 +17,33 @@ import {
 import {
   acceptQrToOrder,
   addTask,
-  createQuickOrder,
   deleteTask,
   generateQuickBill,
   mergeTables,
+  sendQuickKot,
   shiftTable,
   toggleTask,
   updateQrStatus,
   updateQuickOrderStatus,
 } from './actions'
 import { BillSplitter } from './bill-splitter'
-import { MESSAGES } from '@/lib/i18n'
-import { getServerLang } from '@/lib/i18n-server'
+import { QuickOrderForm, type QuickMenuItem } from './quick-order-form'
 
 export const metadata: Metadata = { title: 'Operations Desk' }
+
+const money = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
 
 const NOTICES: Record<string, string> = {
   shifted: 'Open order moved to the new table.',
   merged: 'Tables merged into one open order.',
   'quick-created': 'Takeaway / Delivery order saved.',
+  'quick-created-kot': 'Takeaway / Delivery order saved and KOT sent to the kitchen.',
+  'kot-sent': 'Pending items sent to the kitchen as a KOT.',
   updated: 'Order status updated.',
   'qr-updated': 'QR order request updated.',
   'qr-accepted': 'QR order added to the table and KOT sent to kitchen.',
@@ -46,8 +56,14 @@ const ERRORS: Record<string, string> = {
   'shift-failed': 'Could not shift order. Make sure the source table has an open order.',
   'merge-failed': 'Could not merge tables. Both tables must have open orders.',
   'qr-accept-failed': 'Could not convert QR request. Run supabase/petpooja_advanced.sql first.',
-  'quick-bill-failed': 'Could not generate GST bill. Run supabase/petpooja_advanced.sql first.',
-  'quick-invalid': 'Customer name and items summary are required.',
+  'quick-bill-failed': 'Could not generate GST bill. Check database migrations and try again.',
+  'insufficient-stock': 'Insufficient inventory stock for a recipe ingredient. Update stock on /inventory first.',
+  'quick-invalid': 'Please enter a customer name and valid order details.',
+  'quick-empty': 'Please select at least one menu item.',
+  'quick-discount': 'Discount value is invalid (0–100% or up to subtotal).',
+  'quick-item-unavailable': 'One or more selected menu items are currently unavailable. Refresh and try again.',
+  'kot-empty': 'No unsent items left to send to the kitchen.',
+  'kot-failed': 'Could not send KOT to the kitchen.',
   save: 'Could not save. Please check your inputs and try again.',
 }
 
@@ -61,10 +77,21 @@ type QuickOrder = {
   phone: string
   address: string
   items_summary: string
+  subtotal?: number
+  discount_amount?: number
+  gst_amount?: number
   total_amount: number
   payment_mode: string
   status: string
 }
+type QuickOrderItemRow = {
+  quick_order_id: string
+  item_name: string
+  quantity: number
+  sent_quantity: number
+  station: string
+}
+type QuickBillRef = { id: string; quick_order_id: string; bill_number: string }
 type QrReq = {
   id: string
   table_id: string
@@ -86,7 +113,7 @@ type TaskRow = {
 export default async function OperationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string }>
+  searchParams: Promise<{ notice?: string; error?: string; detail?: string }>
 }) {
   const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
@@ -95,24 +122,94 @@ export default async function OperationsPage({
 
   const query = await searchParams
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
-  const errorMsg = typeof query.error === 'string' ? ERRORS[query.error] : undefined
+  const errorMsg = typeof query.error === 'string' ? ERRORS[query.error] ?? ERRORS.save : undefined
+  const errorDetail = typeof query.detail === 'string' ? query.detail : undefined
 
-  const [tablesRes, openOrdersRes, quickRes, qrRes, tasksRes] = await Promise.all([
+  const [
+    tablesRes,
+    openOrdersRes,
+    quickRes,
+    quickItemsRes,
+    quickBillsRes,
+    qrRes,
+    tasksRes,
+    menuItemsRes,
+    categoriesRes,
+    metaRes,
+    variantsRes,
+    gstStationRes,
+    settingsRes,
+  ] = await Promise.all([
     supabase.from('tables').select('id, name').order('name'),
     supabase.from('orders').select('id, table_id').eq('status', 'open'),
     supabase.from('quick_orders').select('*').order('created_at', { ascending: false }).limit(30),
-    supabase
-      .from('qr_order_requests')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(20),
+    supabase.from('quick_order_items').select('quick_order_id, item_name, quantity, sent_quantity, station'),
+    supabase.from('quick_bills').select('id, quick_order_id, bill_number'),
+    supabase.from('qr_order_requests').select('*').order('created_at', { ascending: false }).limit(20),
     supabase.from('daily_tasks').select('*').order('created_at', { ascending: false }),
+    supabase.from('menu_items').select('id, name, price, category_id').eq('available', true).order('name'),
+    supabase.from('menu_categories').select('id, name'),
+    supabase.from('menu_item_meta').select('menu_item_id, dietary_type'),
+    supabase.from('menu_variants').select('menu_item_id, name, price').order('price'),
+    supabase.from('menu_item_gst_stations').select('menu_item_id, gst_rate, station'),
+    supabase.from('settings').select('gst_rate').eq('id', 1).maybeSingle(),
   ])
 
   const missingSchema =
     isMissingSchemaError(quickRes.error) ||
     isMissingSchemaError(qrRes.error) ||
     isMissingSchemaError(tasksRes.error)
+  const missingQuickMigration = isMissingSchemaError(quickItemsRes.error)
+
+  const defaultGstRate = Number((settingsRes.data as { gst_rate: number | string } | null)?.gst_rate ?? 5)
+  const categoryMap = new Map(
+    ((categoriesRes.data ?? []) as { id: string; name: string }[]).map((c) => [c.id, c.name]),
+  )
+  const dietMap = new Map(
+    ((metaRes.data ?? []) as { menu_item_id: string; dietary_type: string }[]).map((x) => [
+      x.menu_item_id,
+      x.dietary_type,
+    ]),
+  )
+  const gstStationMap = new Map(
+    ((gstStationRes.data ?? []) as { menu_item_id: string; gst_rate: number | null; station: string }[]).map(
+      (x) => [x.menu_item_id, x],
+    ),
+  )
+  const variantMap = new Map<string, { name: string; price: number }[]>()
+  for (const v of (variantsRes.data ?? []) as { menu_item_id: string; name: string; price: number }[]) {
+    const arr = variantMap.get(v.menu_item_id) ?? []
+    arr.push({ name: v.name, price: Number(v.price) })
+    variantMap.set(v.menu_item_id, arr)
+  }
+
+  const quickMenuItems: QuickMenuItem[] = (
+    (menuItemsRes.data ?? []) as { id: string; name: string; price: number | string; category_id: string }[]
+  ).map((item) => {
+    const gs = gstStationMap.get(item.id)
+    return {
+      id: item.id,
+      name: item.name,
+      category: categoryMap.get(item.category_id) ?? 'Other',
+      price: Number(item.price),
+      gstRate: gs?.gst_rate !== null && gs?.gst_rate !== undefined ? Number(gs.gst_rate) : defaultGstRate,
+      station: gs?.station ?? 'kitchen',
+      dietaryType: dietMap.get(item.id) ?? 'veg',
+      variants: variantMap.get(item.id) ?? [],
+    }
+  })
+
+  const itemsByQuickOrder = new Map<string, QuickOrderItemRow[]>()
+  for (const row of (quickItemsRes.data ?? []) as QuickOrderItemRow[]) {
+    const list = itemsByQuickOrder.get(row.quick_order_id) ?? []
+    list.push(row)
+    itemsByQuickOrder.set(row.quick_order_id, list)
+  }
+
+  const billByQuickOrder = new Map<string, QuickBillRef>()
+  for (const b of (quickBillsRes.data ?? []) as QuickBillRef[]) {
+    billByQuickOrder.set(b.quick_order_id, b)
+  }
 
   const tables = (tablesRes.data ?? []) as TableRow[]
   const openOrders = (openOrdersRes.data ?? []) as OpenOrder[]
@@ -138,15 +235,28 @@ export default async function OperationsPage({
       </header>
 
       {missingSchema && <SetupNotice moduleName="Operations Desk" />}
+      {!missingSchema && missingQuickMigration && (
+        <div className="mb-6 rounded-2xl border border-ember/30 bg-amber-50 px-5 py-4 text-sm text-amber-950">
+          <p className="font-bold">Migration required for structured Takeaway / Delivery orders</p>
+          <p className="mt-1">
+            Run{' '}
+            <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs">
+              supabase/migrations/20261229050000_quick_orders_structured.sql
+            </code>{' '}
+            in Supabase Dashboard → SQL Editor, then refresh this page.
+          </p>
+        </div>
+      )}
       {notice && (
-        <p className="mb-6 rounded-2xl border border-moss/25 bg-moss/10 px-4 py-3 text-sm font-medium text-moss">
+        <p role="status" className="mb-6 rounded-2xl border border-moss/25 bg-moss/10 px-4 py-3 text-sm font-medium text-moss">
           {notice}
         </p>
       )}
       {errorMsg && (
-        <p className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          {errorMsg}
-        </p>
+        <div role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p className="font-medium">{errorMsg}</p>
+          {errorDetail && <p className="mt-1 font-mono text-xs text-red-600/85">{errorDetail}</p>}
+        </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -158,28 +268,20 @@ export default async function OperationsPage({
           <form action={shiftTable} className="mt-4 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="from_table_id" className={labelClass}>
-                  From (Occupied)
-                </label>
+                <label htmlFor="from_table_id" className={labelClass}>From (Occupied)</label>
                 <select id="from_table_id" name="from_table_id" required className={`mt-1.5 ${inputClass}`}>
                   <option value="">Select table</option>
                   {occupiedTables.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
+                    <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label htmlFor="to_table_id" className={labelClass}>
-                  To (Free)
-                </label>
+                <label htmlFor="to_table_id" className={labelClass}>To (Free)</label>
                 <select id="to_table_id" name="to_table_id" required className={`mt-1.5 ${inputClass}`}>
                   <option value="">Select table</option>
                   {freeTables.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
+                    <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
               </div>
@@ -189,7 +291,7 @@ export default async function OperationsPage({
             </button>
           </form>
 
-          <form action={mergeTables} className="mt-6 border-t border-dashed border-ink/15 pt-5 space-y-3">
+          <form action={mergeTables} className="mt-6 space-y-3 border-t border-dashed border-ink/15 pt-5">
             <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-ember">
               Merge Two Occupied Tables
             </h3>
@@ -223,91 +325,131 @@ export default async function OperationsPage({
       </div>
 
       <section className={`${cardClass} mt-6`}>
-        <h2 className="font-serif text-2xl font-semibold text-ink">Takeaway &amp; Delivery Orders</h2>
-        <form action={createQuickOrder} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <label htmlFor="order_type" className={labelClass}>Type</label>
-            <select id="order_type" name="order_type" className={`mt-1.5 ${inputClass}`}>
-              <option value="takeaway">Takeaway</option>
-              <option value="delivery">Delivery</option>
-            </select>
+            <h2 className="font-serif text-2xl font-semibold text-ink">
+              Takeaway &amp; Delivery Orders
+            </h2>
+            <p className="mt-1 text-xs text-ink/60">
+              Select dishes &amp; variants from your menu. KOTs route by kitchen station and GST
+              bills auto-deduct recipe stock.
+            </p>
           </div>
-          <div>
-            <label htmlFor="customer_name" className={labelClass}>Customer Name</label>
-            <input id="customer_name" name="customer_name" required placeholder="Amit Verma" className={`mt-1.5 ${inputClass}`} />
-          </div>
-          <div>
-            <label htmlFor="phone" className={labelClass}>Phone</label>
-            <input id="phone" name="phone" placeholder="9876543210" className={`mt-1.5 ${inputClass}`} />
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="items_summary" className={labelClass}>Items</label>
-            <input id="items_summary" name="items_summary" required placeholder="2x Paneer Tikka, 4x Butter Naan" className={`mt-1.5 ${inputClass}`} />
-          </div>
-          <div>
-            <label htmlFor="total_amount" className={labelClass}>Total (₹)</label>
-            <input id="total_amount" name="total_amount" type="number" min="0" step="0.01" defaultValue="0" className={`mt-1.5 ${inputClass}`} />
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="address" className={labelClass}>Delivery Address (optional)</label>
-            <input id="address" name="address" placeholder="Sector 14, Near Park" className={`mt-1.5 ${inputClass}`} />
-          </div>
-          <div>
-            <label htmlFor="payment_mode" className={labelClass}>Payment</label>
-            <select id="payment_mode" name="payment_mode" className={`mt-1.5 ${inputClass}`}>
-              <option value="cash">Cash</option>
-              <option value="upi">UPI</option>
-              <option value="card">Card</option>
-            </select>
-          </div>
-          <div className="sm:col-span-2 lg:col-span-3">
-            <button type="submit" disabled={missingSchema} className={`${primaryButtonClass} disabled:opacity-50`}>
-              Create Quick Order
-            </button>
-          </div>
-        </form>
+        </div>
 
-        <div className="mt-6 divide-y divide-ink/10">
-          {quickOrders.length === 0 ? (
-            <p className="text-sm text-ink/55">No takeaway or delivery orders yet.</p>
-          ) : (
-            quickOrders.map((order) => (
-              <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div>
-                  <p className="text-sm font-semibold text-ink">
-                    {order.order_number} · {order.customer_name}{' '}
-                    <span className="ml-1 rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold uppercase text-ember">
-                      {order.order_type}
-                    </span>
-                  </p>
-                  <p className="text-xs text-ink/65">{order.items_summary}</p>
-                  <p className="text-[11px] text-ink/45">
-                    ₹{Number(order.total_amount).toFixed(2)} · {order.payment_mode.toUpperCase()}
-                    {order.phone ? ` · ${order.phone}` : ''}
-                    {order.address ? ` · ${order.address}` : ''}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <form action={updateQuickOrderStatus} className="flex items-center gap-2">
-                    <input type="hidden" name="id" value={order.id} />
-                    <select name="status" defaultValue={order.status} className="rounded-xl border border-ink/15 bg-cream/40 px-2.5 py-1.5 text-xs font-semibold">
-                      <option value="preparing">Preparing</option>
-                      <option value="ready">Ready</option>
-                      <option value="completed">Completed</option>
-                      <option value="cancelled">Cancelled</option>
-                    </select>
-                    <button type="submit" className={ghostButtonClass}>Update</button>
-                  </form>
-                  <form action={generateQuickBill}>
-                    <input type="hidden" name="quick_order_id" value={order.id} />
-                    <input type="hidden" name="payment_mode" value={order.payment_mode} />
-                    <input type="hidden" name="discount_pct" value="0" />
-                    <button type="submit" className={primaryButtonClass}>GST Bill</button>
-                  </form>
-                </div>
-              </div>
-            ))
-          )}
+        <QuickOrderForm
+          menuItems={quickMenuItems}
+          defaultGstRate={defaultGstRate}
+          disabled={missingSchema || missingQuickMigration}
+        />
+
+        <div className="mt-8 border-t border-ink/10 pt-5">
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-ink/55">
+            Recent Orders ({quickOrders.length})
+          </h3>
+          <div className="divide-y divide-ink/10">
+            {quickOrders.length === 0 ? (
+              <p className="text-sm text-ink/55">No takeaway or delivery orders yet.</p>
+            ) : (
+              quickOrders.map((order) => {
+                const lines = itemsByQuickOrder.get(order.id) ?? []
+                const unsentQty = lines.reduce(
+                  (sum, l) => sum + Math.max(0, l.quantity - (l.sent_quantity ?? 0)),
+                  0,
+                )
+                const billRef = billByQuickOrder.get(order.id)
+
+                return (
+                  <div key={order.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink">
+                        {order.order_number} · {order.customer_name}{' '}
+                        <span className="ml-1 rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold uppercase text-ember">
+                          {order.order_type}
+                        </span>
+                        {billRef && (
+                          <span className="ml-1 rounded-full bg-moss/10 px-2 py-0.5 font-mono text-[10px] font-bold text-moss">
+                            {billRef.bill_number}
+                          </span>
+                        )}
+                      </p>
+                      {lines.length > 0 ? (
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {lines.map((l, idx) => (
+                            <span
+                              key={`${l.item_name}-${idx}`}
+                              className="rounded-lg bg-cream/60 px-2 py-0.5 text-[11px] font-medium text-ink/80"
+                            >
+                              {l.quantity}× {l.item_name}
+                              {l.station !== 'kitchen' ? ` (${l.station})` : ''}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-0.5 text-xs text-ink/65">{order.items_summary}</p>
+                      )}
+                      <p className="mt-1 text-[11px] text-ink/55">
+                        Total {money.format(Number(order.total_amount))}
+                        {Number(order.gst_amount ?? 0) > 0
+                          ? ` (incl. GST ${money.format(Number(order.gst_amount))})`
+                          : ''}
+                        {Number(order.discount_amount ?? 0) > 0
+                          ? ` · Disc −${money.format(Number(order.discount_amount))}`
+                          : ''}
+                        {' · '}
+                        {order.payment_mode.toUpperCase()}
+                        {order.phone ? ` · ${order.phone}` : ''}
+                        {order.address ? ` · ${order.address}` : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <form action={updateQuickOrderStatus} className="flex items-center gap-1.5">
+                        <input type="hidden" name="id" value={order.id} />
+                        <select
+                          name="status"
+                          defaultValue={order.status}
+                          className="rounded-xl border border-ink/15 bg-cream/40 px-2.5 py-1.5 text-xs font-semibold"
+                        >
+                          <option value="preparing">Preparing</option>
+                          <option value="ready">Ready</option>
+                          <option value="completed">Completed</option>
+                          <option value="cancelled">Cancelled</option>
+                        </select>
+                        <button type="submit" className={ghostButtonClass}>Update</button>
+                      </form>
+
+                      {unsentQty > 0 && order.status !== 'cancelled' && (
+                        <form action={sendQuickKot}>
+                          <input type="hidden" name="quick_order_id" value={order.id} />
+                          <button
+                            type="submit"
+                            className="rounded-xl bg-moss px-3 py-2 text-xs font-bold text-cream transition hover:bg-ink"
+                          >
+                            Send KOT ({unsentQty})
+                          </button>
+                        </form>
+                      )}
+
+                      {billRef ? (
+                        <Link href={`/quick-bills/${billRef.id}`} className={primaryButtonClass}>
+                          View GST Bill
+                        </Link>
+                      ) : (
+                        <form action={generateQuickBill}>
+                          <input type="hidden" name="quick_order_id" value={order.id} />
+                          <input type="hidden" name="payment_mode" value={order.payment_mode} />
+                          <button type="submit" disabled={missingQuickMigration} className={`${primaryButtonClass} disabled:opacity-50`}>
+                            GST Bill
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                )
+              })
+            )}
+          </div>
         </div>
       </section>
 
@@ -325,7 +467,7 @@ export default async function OperationsPage({
             ))}
           </div>
 
-          <h3 className="mt-6 text-xs font-bold uppercase tracking-[0.14em] text-ink/50">
+          <h3 className="mt-6 text-xs font-bold uppercase tracking-[0.14em] text-ink/55">
             Incoming Guest Requests
           </h3>
           <div className="mt-3 divide-y divide-ink/10">
@@ -346,7 +488,7 @@ export default async function OperationsPage({
                     {(req.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(', ')} — ₹
                     {Number(req.total_estimate).toFixed(2)}
                   </p>
-                  {req.notes && <p className="mt-0.5 text-[11px] italic text-ink/50">Note: {req.notes}</p>}
+                  {req.notes && <p className="mt-0.5 text-[11px] italic text-ink/55">Note: {req.notes}</p>}
                   {req.status === 'pending' && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <form action={acceptQrToOrder}>

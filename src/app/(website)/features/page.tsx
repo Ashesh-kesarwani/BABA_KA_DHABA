@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { OrangeBubbles } from '@/components/ui/orange-bubbles'
 import { CtaBand } from '@/components/website/cta-band'
+import { CurtainReveal, ShrinkingHeadline } from '@/components/ui/website-motion'
 import {
   COMING_NEXT_FEATURES,
   FEATURES,
@@ -311,9 +313,11 @@ export default function FeaturesPage() {
       <section className="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-8 sm:pt-16">
         <div className="max-w-3xl">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Features</p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Every workflow your shift relies on — kept simple.
-          </h1>
+          <ShrinkingHeadline>
+            <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+              Every workflow your shift relies on — kept simple.
+            </h1>
+          </ShrinkingHeadline>
           <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
             No bloated enterprise screens. BABA KA DHABA focuses on the core steps that move an order
             from table to kitchen to GST bill to daily sales report.
@@ -341,11 +345,12 @@ export default function FeaturesPage() {
         {LIVE_FEATURES.map((feature, index) => {
           const reversed = index % 2 === 1
           return (
+            <CurtainReveal key={feature.id}>
             <article
-              key={feature.id}
               id={feature.id}
-              className="scroll-mt-24 grid items-center gap-8 rounded-[2rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.4)] sm:p-9 lg:grid-cols-2 lg:gap-12"
+              className="scroll-mt-24 relative isolate grid items-center gap-8 overflow-hidden rounded-[2rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.4)] sm:p-9 lg:grid-cols-2 lg:gap-12"
             >
+              <OrangeBubbles />
               <div className={reversed ? 'lg:order-2' : undefined}>
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cream text-ember">
@@ -377,6 +382,7 @@ export default function FeaturesPage() {
                 <FeatureVisual id={feature.id} />
               </div>
             </article>
+            </CurtainReveal>
           )
         })}
 

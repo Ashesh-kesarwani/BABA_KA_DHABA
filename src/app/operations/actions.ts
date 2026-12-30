@@ -4,27 +4,34 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 async function requireStaff() {
   const session = await getSessionProfile()
   if (!session) redirect('/login')
   return session
 }
 
+function redirectError(code: string, message?: string): never {
+  const params = new URLSearchParams({ error: code })
+  if (message) params.set('detail', message.slice(0, 180))
+  redirect(`/operations?${params.toString()}`)
+}
+
 export async function shiftTable(formData: FormData) {
   const { supabase } = await requireStaff()
   const fromId = String(formData.get('from_table_id') ?? '')
   const toId = String(formData.get('to_table_id') ?? '')
-  if (!fromId || !toId || fromId === toId) redirect('/operations?error=shift-invalid')
+  if (!fromId || !toId || fromId === toId) redirectError('shift-invalid')
 
   const { error } = await supabase.rpc('shift_table_order', {
     p_from_table_id: fromId,
     p_to_table_id: toId,
   })
   if (error) {
-    redirect(
-      error.message.includes('target_occupied')
-        ? '/operations?error=target-occupied'
-        : '/operations?error=shift-failed',
+    redirectError(
+      error.message.includes('target_occupied') ? 'target-occupied' : 'shift-failed',
+      error.message,
     )
   }
 
@@ -34,45 +41,88 @@ export async function shiftTable(formData: FormData) {
 }
 
 export async function createQuickOrder(formData: FormData) {
-  const { supabase, profile } = await requireStaff()
+  const { supabase } = await requireStaff()
   const orderType = String(formData.get('order_type') ?? 'takeaway')
   const customerName = String(formData.get('customer_name') ?? '').trim().slice(0, 80)
   const phone = String(formData.get('phone') ?? '').trim().slice(0, 20)
   const address = String(formData.get('address') ?? '').trim().slice(0, 240)
-  const itemsSummary = String(formData.get('items_summary') ?? '').trim().slice(0, 1000)
-  const totalAmount = Math.max(0, Number(formData.get('total_amount') ?? 0))
+  const discountType = String(formData.get('discount_type') ?? 'amount')
+  const rawDiscount = String(formData.get('discount_value') ?? '0').trim()
+  const discountValue = Number(rawDiscount)
   const paymentMode = String(formData.get('payment_mode') ?? 'cash')
+  const sendKot = formData.get('send_kot') === 'on'
+  const itemsRaw = String(formData.get('items_json') ?? '[]')
 
-  if (!customerName || !itemsSummary) redirect('/operations?error=quick-invalid')
-  if (!['takeaway', 'delivery'].includes(orderType)) redirect('/operations?error=quick-invalid')
-  if (!['cash', 'upi', 'card'].includes(paymentMode)) redirect('/operations?error=quick-invalid')
+  if (!customerName) redirectError('quick-invalid', 'Customer name is required.')
+  if (!['takeaway', 'delivery'].includes(orderType)) redirectError('quick-invalid')
+  if (!['amount', 'percent'].includes(discountType)) redirectError('quick-discount')
+  if (!Number.isFinite(discountValue) || discountValue < 0) redirectError('quick-discount')
+  if (!['cash', 'upi', 'card'].includes(paymentMode)) redirectError('quick-invalid')
 
-  const orderNumber = `${orderType === 'delivery' ? 'DL' : 'TW'}-${Date.now().toString().slice(-6)}`
-  const { error } = await supabase.from('quick_orders').insert({
-    order_number: orderNumber,
-    order_type: orderType,
-    customer_name: customerName,
-    phone,
-    address,
-    items_summary: itemsSummary,
-    total_amount: Number.isFinite(totalAmount) ? totalAmount : 0,
-    payment_mode: paymentMode,
-    created_by: profile.id,
+  let items: { menu_item_id: string; variant_name?: string; quantity: number }[] = []
+  try {
+    const parsed = JSON.parse(itemsRaw)
+    if (Array.isArray(parsed)) items = parsed
+  } catch {
+    redirectError('quick-invalid', 'Invalid items payload.')
+  }
+
+  if (items.length === 0) redirectError('quick-empty')
+
+  const { error } = await supabase.rpc('create_quick_order_structured', {
+    p_order_type: orderType,
+    p_customer_name: customerName,
+    p_phone: phone,
+    p_address: address,
+    p_discount_type: discountType,
+    p_discount_value: Math.round(discountValue * 100) / 100,
+    p_payment_mode: paymentMode,
+    p_items: items,
+    p_send_kot: sendKot,
   })
 
-  if (error) redirect('/operations?error=save')
+  if (error) {
+    const msg = error.message ?? ''
+    if (msg.includes('invalid_discount')) redirectError('quick-discount')
+    if (msg.includes('empty_order')) redirectError('quick-empty')
+    if (msg.includes('item_unavailable')) redirectError('quick-item-unavailable')
+    if (msg.includes('invalid_variant')) redirectError('quick-invalid', 'Selected variant is no longer valid.')
+    redirectError('save', msg)
+  }
+
   revalidatePath('/operations')
-  redirect('/operations?notice=quick-created')
+  revalidatePath('/kitchen')
+  redirect(`/operations?notice=${sendKot ? 'quick-created-kot' : 'quick-created'}`)
+}
+
+export async function sendQuickKot(formData: FormData) {
+  const { supabase } = await requireStaff()
+  const quickOrderId = String(formData.get('quick_order_id') ?? '').trim()
+  if (!UUID_RE.test(quickOrderId)) redirectError('save', 'Invalid quick order ID.')
+
+  const { error } = await supabase.rpc('create_quick_kot', {
+    p_quick_order_id: quickOrderId,
+  })
+  if (error) {
+    const msg = error.message ?? ''
+    if (msg.includes('nothing_to_send')) redirectError('kot-empty')
+    redirectError('kot-failed', msg)
+  }
+
+  revalidatePath('/operations')
+  revalidatePath('/kitchen')
+  redirect('/operations?notice=kot-sent')
 }
 
 export async function updateQuickOrderStatus(formData: FormData) {
   const { supabase } = await requireStaff()
   const id = String(formData.get('id') ?? '')
   const status = String(formData.get('status') ?? '')
-  if (!id || !['preparing', 'ready', 'completed', 'cancelled'].includes(status)) {
-    redirect('/operations?error=save')
+  if (!UUID_RE.test(id) || !['preparing', 'ready', 'completed', 'cancelled'].includes(status)) {
+    redirectError('save', 'Invalid status update.')
   }
-  await supabase.from('quick_orders').update({ status }).eq('id', id)
+  const { error } = await supabase.from('quick_orders').update({ status }).eq('id', id)
+  if (error) redirectError('save', error.message)
   revalidatePath('/operations')
   redirect('/operations?notice=updated')
 }
@@ -81,9 +131,10 @@ export async function updateQrStatus(formData: FormData) {
   const { supabase } = await requireStaff()
   const id = String(formData.get('id') ?? '')
   const status = String(formData.get('status') ?? '')
-  if (!id || !['accepted', 'dismissed'].includes(status)) redirect('/operations?error=save')
+  if (!UUID_RE.test(id) || !['accepted', 'dismissed'].includes(status)) redirectError('save')
 
-  await supabase.from('qr_order_requests').update({ status }).eq('id', id)
+  const { error } = await supabase.from('qr_order_requests').update({ status }).eq('id', id)
+  if (error) redirectError('save', error.message)
   revalidatePath('/operations')
   redirect('/operations?notice=qr-updated')
 }
@@ -92,13 +143,13 @@ export async function mergeTables(formData: FormData) {
   const { supabase } = await requireStaff()
   const fromId = String(formData.get('from_table_id') ?? '')
   const toId = String(formData.get('to_table_id') ?? '')
-  if (!fromId || !toId || fromId === toId) redirect('/operations?error=shift-invalid')
+  if (!fromId || !toId || fromId === toId) redirectError('shift-invalid')
 
   const { error } = await supabase.rpc('merge_table_orders', {
     p_from_table_id: fromId,
     p_to_table_id: toId,
   })
-  if (error) redirect('/operations?error=merge-failed')
+  if (error) redirectError('merge-failed', error.message)
 
   revalidatePath('/operations')
   revalidatePath('/tables')
@@ -109,12 +160,12 @@ export async function mergeTables(formData: FormData) {
 export async function acceptQrToOrder(formData: FormData) {
   const { supabase } = await requireStaff()
   const requestId = String(formData.get('request_id') ?? '')
-  if (!requestId) redirect('/operations?error=save')
+  if (!UUID_RE.test(requestId)) redirectError('save')
 
   const { data: orderId, error } = await supabase.rpc('accept_qr_order_to_table', {
     p_request_id: requestId,
   })
-  if (error || !orderId) redirect('/operations?error=qr-accept-failed')
+  if (error || !orderId) redirectError('qr-accept-failed', error?.message)
 
   revalidatePath('/operations')
   revalidatePath('/tables')
@@ -126,19 +177,24 @@ export async function generateQuickBill(formData: FormData) {
   const { supabase } = await requireStaff()
   const quickOrderId = String(formData.get('quick_order_id') ?? '')
   const paymentMode = String(formData.get('payment_mode') ?? 'cash')
-  const discountPct = Math.max(0, Math.min(100, Number(formData.get('discount_pct') ?? 0)))
-  if (!quickOrderId || !['cash', 'upi', 'card'].includes(paymentMode)) {
-    redirect('/operations?error=save')
+  if (!UUID_RE.test(quickOrderId) || !['cash', 'upi', 'card'].includes(paymentMode)) {
+    redirectError('save', 'Invalid quick bill request.')
   }
 
   const { data: billId, error } = await supabase.rpc('create_quick_bill', {
     p_quick_order_id: quickOrderId,
-    p_discount_pct: Number.isFinite(discountPct) ? discountPct : 0,
+    p_discount_pct: null,
     p_payment_mode: paymentMode,
   })
-  if (error || !billId) redirect('/operations?error=quick-bill-failed')
+  if (error || !billId) {
+    const msg = error?.message ?? ''
+    if (msg.includes('insufficient_stock')) redirectError('insufficient-stock')
+    redirectError('quick-bill-failed', msg)
+  }
 
   revalidatePath('/operations')
+  revalidatePath('/inventory')
+  revalidatePath('/reports')
   redirect(`/quick-bills/${billId}`)
 }
 
@@ -148,9 +204,10 @@ export async function addTask(formData: FormData) {
   const shift = String(formData.get('shift') ?? 'opening')
   const assignedTo = String(formData.get('assigned_to') ?? '').trim().slice(0, 60)
   if (!title || !['opening', 'service', 'closing'].includes(shift)) {
-    redirect('/operations?error=save')
+    redirectError('save', 'Task title and shift are required.')
   }
-  await supabase.from('daily_tasks').insert({ title, shift, assigned_to: assignedTo })
+  const { error } = await supabase.from('daily_tasks').insert({ title, shift, assigned_to: assignedTo })
+  if (error) redirectError('save', error.message)
   revalidatePath('/operations')
   redirect('/operations?notice=task-added')
 }
@@ -159,7 +216,8 @@ export async function toggleTask(formData: FormData) {
   const { supabase } = await requireStaff()
   const id = String(formData.get('id') ?? '')
   const completed = formData.get('completed') === 'true'
-  await supabase.from('daily_tasks').update({ completed: !completed }).eq('id', id)
+  const { error } = await supabase.from('daily_tasks').update({ completed: !completed }).eq('id', id)
+  if (error) redirectError('save', error.message)
   revalidatePath('/operations')
   redirect('/operations')
 }
@@ -167,7 +225,8 @@ export async function toggleTask(formData: FormData) {
 export async function deleteTask(formData: FormData) {
   const { supabase } = await requireStaff()
   const id = String(formData.get('id') ?? '')
-  await supabase.from('daily_tasks').delete().eq('id', id)
+  const { error } = await supabase.from('daily_tasks').delete().eq('id', id)
+  if (error) redirectError('save', error.message)
   revalidatePath('/operations')
   redirect('/operations')
 }
