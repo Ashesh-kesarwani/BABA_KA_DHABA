@@ -52,6 +52,8 @@ export async function createQuickOrder(formData: FormData) {
   const paymentMode = String(formData.get('payment_mode') ?? 'cash')
   const sendKot = formData.get('send_kot') === 'on'
   const itemsRaw = String(formData.get('items_json') ?? '[]')
+  const overridePin = String(formData.get('override_pin') ?? '').trim() || null
+  const discountReason = String(formData.get('discount_reason') ?? '').trim().slice(0, 240)
 
   if (!customerName) redirectError('quick-invalid', 'Customer name is required.')
   if (!['takeaway', 'delivery'].includes(orderType)) redirectError('quick-invalid')
@@ -59,7 +61,7 @@ export async function createQuickOrder(formData: FormData) {
   if (!Number.isFinite(discountValue) || discountValue < 0) redirectError('quick-discount')
   if (!['cash', 'upi', 'card'].includes(paymentMode)) redirectError('quick-invalid')
 
-  let items: { menu_item_id: string; variant_name?: string; quantity: number }[] = []
+  let items: { menu_item_id: string; variant_id?: string; variant_name?: string; quantity: number }[] = []
   try {
     const parsed = JSON.parse(itemsRaw)
     if (Array.isArray(parsed)) items = parsed
@@ -69,7 +71,7 @@ export async function createQuickOrder(formData: FormData) {
 
   if (items.length === 0) redirectError('quick-empty')
 
-  const { error } = await supabase.rpc('create_quick_order_structured', {
+  const { error } = await supabase.rpc('create_quick_order_unified', {
     p_order_type: orderType,
     p_customer_name: customerName,
     p_phone: phone,
@@ -79,10 +81,15 @@ export async function createQuickOrder(formData: FormData) {
     p_payment_mode: paymentMode,
     p_items: items,
     p_send_kot: sendKot,
+    p_override_pin: overridePin,
+    p_discount_reason: discountReason,
   })
 
   if (error) {
     const msg = error.message ?? ''
+    if (msg.includes('discount_override_required')) redirectError('override-required')
+    if (msg.includes('invalid_manager_pin')) redirectError('invalid-pin')
+    if (msg.includes('reason_required')) redirectError('reason-required')
     if (msg.includes('invalid_discount')) redirectError('quick-discount')
     if (msg.includes('empty_order')) redirectError('quick-empty')
     if (msg.includes('item_unavailable')) redirectError('quick-item-unavailable')
@@ -92,16 +99,20 @@ export async function createQuickOrder(formData: FormData) {
 
   revalidatePath('/operations')
   revalidatePath('/kitchen')
+  revalidatePath('/tables')
+  revalidatePath('/billing')
+  revalidatePath('/dashboard')
+  revalidatePath('/audit')
   redirect(`/operations?notice=${sendKot ? 'quick-created-kot' : 'quick-created'}`)
 }
 
 export async function sendQuickKot(formData: FormData) {
   const { supabase } = await requireStaff()
-  const quickOrderId = String(formData.get('quick_order_id') ?? '').trim()
-  if (!UUID_RE.test(quickOrderId)) redirectError('save', 'Invalid quick order ID.')
+  const orderId = String(formData.get('order_id') ?? '').trim()
+  if (!UUID_RE.test(orderId)) redirectError('save', 'Invalid order ID.')
 
-  const { error } = await supabase.rpc('create_quick_kot', {
-    p_quick_order_id: quickOrderId,
+  const { error } = await supabase.rpc('create_kot', {
+    p_order_id: orderId,
   })
   if (error) {
     const msg = error.message ?? ''
@@ -121,9 +132,17 @@ export async function updateQuickOrderStatus(formData: FormData) {
   if (!UUID_RE.test(id) || !['preparing', 'ready', 'completed', 'cancelled'].includes(status)) {
     redirectError('save', 'Invalid status update.')
   }
-  const { error } = await supabase.from('quick_orders').update({ status }).eq('id', id)
-  if (error) redirectError('save', error.message)
+  const { error } = await supabase.rpc('update_unified_quick_order_status', {
+    p_order_id: id,
+    p_status: status,
+  })
+  if (error) {
+    if (error.message.includes('void_approval_required')) redirectError('void-approval-required')
+    redirectError('save', error.message)
+  }
   revalidatePath('/operations')
+  revalidatePath('/dashboard')
+  revalidatePath('/audit')
   redirect('/operations?notice=updated')
 }
 
@@ -175,27 +194,43 @@ export async function acceptQrToOrder(formData: FormData) {
 
 export async function generateQuickBill(formData: FormData) {
   const { supabase } = await requireStaff()
-  const quickOrderId = String(formData.get('quick_order_id') ?? '')
+  const orderId = String(formData.get('order_id') ?? '')
   const paymentMode = String(formData.get('payment_mode') ?? 'cash')
-  if (!UUID_RE.test(quickOrderId) || !['cash', 'upi', 'card'].includes(paymentMode)) {
-    redirectError('save', 'Invalid quick bill request.')
+  const discountType = String(formData.get('discount_type') ?? 'amount')
+  const discountValue = Number(String(formData.get('discount_value') ?? '0'))
+  if (
+    !UUID_RE.test(orderId) ||
+    !['cash', 'upi', 'card'].includes(paymentMode) ||
+    !['amount', 'percent'].includes(discountType) ||
+    !Number.isFinite(discountValue) ||
+    discountValue < 0
+  ) {
+    redirectError('save', 'Invalid bill request.')
   }
 
-  const { data: billId, error } = await supabase.rpc('create_quick_bill', {
-    p_quick_order_id: quickOrderId,
-    p_discount_pct: null,
+  // Calls the exact same create_bill() RPC used for dine-in orders (identical GST + stock deduction).
+  const { data: billId, error } = await supabase.rpc('create_bill', {
+    p_order_id: orderId,
+    p_discount_type: discountType,
+    p_discount_value: Math.round(discountValue * 100) / 100,
     p_payment_mode: paymentMode,
   })
   if (error || !billId) {
     const msg = error?.message ?? ''
+    if (msg.includes('discount_override_required')) {
+      redirect(`/billing/${orderId}?error=discount_override_required`)
+    }
     if (msg.includes('insufficient_stock')) redirectError('insufficient-stock')
+    if (msg.includes('invalid_discount')) redirectError('quick-discount')
     redirectError('quick-bill-failed', msg)
   }
 
   revalidatePath('/operations')
+  revalidatePath('/billing')
   revalidatePath('/inventory')
   revalidatePath('/reports')
-  redirect(`/quick-bills/${billId}`)
+  revalidatePath('/dashboard')
+  redirect(`/bills/${billId}`)
 }
 
 export async function addTask(formData: FormData) {

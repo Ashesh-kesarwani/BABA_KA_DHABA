@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
 import type { ReactNode } from 'react'
 import { logout } from '@/app/dashboard/actions'
-import { getSessionProfile } from '@/lib/auth'
+import { getSessionProfile, isAdminOrManagerRole } from '@/lib/auth'
 import { MESSAGES, OUTLET_COOKIE } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { PosNavbar } from '@/components/pos-navbar'
@@ -13,6 +13,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
     cookies(),
   ])
   const isAdmin = session?.profile.role === 'admin'
+  const isManagerOrAdmin = isAdminOrManagerRole(session?.profile.role)
   const m = MESSAGES[lang]
   const activeOutletId = cookieStore.get(OUTLET_COOKIE)?.value ?? ''
   let activeOutletName: string | null = null
@@ -29,6 +30,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-cream text-ink">
       <PosNavbar
         isAdmin={isAdmin}
+        isManagerOrAdmin={isManagerOrAdmin}
         activeOutletName={activeOutletName}
         labels={{
           posDashboard: m.posDashboard,

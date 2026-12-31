@@ -12,7 +12,7 @@ import {
   labelClass,
   primaryButtonClass,
 } from '@/app/menu/styles'
-import { createCashier, deleteCashier } from './actions'
+import { createCashier, deleteCashier, updateRbacSettings, updateStaffRole } from './actions'
 
 export const metadata: Metadata = { title: 'Staff' }
 
@@ -24,6 +24,8 @@ const dateFormatter = new Intl.DateTimeFormat('en-IN', {
 const NOTICES: Record<string, string> = {
   created: 'New Cashier account created. They can now sign in at /login.',
   deleted: 'Cashier account deleted.',
+  'rbac-updated': 'RBAC discount threshold and override PIN settings updated.',
+  'role-updated': 'Staff role updated and recorded in audit logs.',
 }
 
 const ERRORS: Record<string, string> = {
@@ -33,6 +35,10 @@ const ERRORS: Record<string, string> = {
   env: 'SUPABASE_SECRET_KEY is missing. Add it to .env.local and restart the server.',
   self: 'You cannot delete your own account.',
   role: 'Only Cashier accounts can be deleted here.',
+  threshold: 'Cashier max discount must be between 0 and 100%.',
+  'pin-format': 'Manager Override PIN must be 4–8 digits.',
+  'rbac-save': 'Could not update RBAC settings. Make sure the Step 2 SQL migration is run.',
+  'role-update': 'Could not update staff role. Make sure the Step 2 SQL migration is run.',
   'has-records': 'This Cashier cannot be deleted because they have existing orders, KOTs, or bills.',
   create: 'Could not create Cashier account. Please try again.',
 }
@@ -58,10 +64,23 @@ export default async function StaffPage({
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const error = typeof query.error === 'string' ? ERRORS[query.error] : undefined
 
-  const { data: profiles, error: loadError } = await session.supabase
-    .from('profiles')
-    .select('id, full_name, role, created_at')
-    .order('created_at', { ascending: true })
+  const [{ data: profiles, error: loadError }, settingsRes, hasPinRes] = await Promise.all([
+    session.supabase
+      .from('profiles')
+      .select('id, full_name, role, created_at')
+      .order('created_at', { ascending: true }),
+    session.supabase
+      .from('settings')
+      .select('cashier_max_discount_pct')
+      .eq('id', 1)
+      .maybeSingle(),
+    session.supabase.rpc('has_manager_pin'),
+  ])
+  const cashierMaxDiscountPct = Number(
+    (settingsRes.data as { cashier_max_discount_pct?: number | string } | null)?.cashier_max_discount_pct ?? 0,
+  )
+  const hasManagerPin = Boolean(!hasPinRes.error && hasPinRes.data)
+  const missingRbacMigration = Boolean(settingsRes.error?.code === '42703')
 
   const admin = createAdminClient()
   const hasAdminKey = Boolean(admin)
@@ -116,6 +135,76 @@ export default async function StaffPage({
           </p>
         </div>
       )}
+
+      <section className={`${cardClass} mb-6`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-2xl font-semibold text-ink">
+              RBAC Discount &amp; Override PIN
+            </h2>
+            <p className="mt-1 text-xs text-ink/60">
+              Cashiers cannot apply manual discounts above this limit without the hashed Manager Override PIN. Default is 0%.
+            </p>
+          </div>
+          <span
+            className={
+              hasManagerPin
+                ? 'rounded-full bg-moss/12 px-3 py-1 text-[11px] font-bold text-moss'
+                : 'rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800'
+            }
+          >
+            {hasManagerPin ? 'Override PIN configured' : 'No PIN set'}
+          </span>
+        </div>
+
+        {missingRbacMigration && (
+          <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Run <code className="rounded bg-amber-100 px-1 py-0.5">supabase/migrations/20261231010000_rbac_audit_logs.sql</code> in Supabase SQL Editor to enable RBAC controls.
+          </p>
+        )}
+
+        <form action={updateRbacSettings} className="mt-4 grid gap-4 sm:grid-cols-[200px_220px_auto] sm:items-end">
+          <div>
+            <label htmlFor="cashier_max_discount_pct" className={labelClass}>
+              Cashier Max Discount (%)
+            </label>
+            <input
+              id="cashier_max_discount_pct"
+              name="cashier_max_discount_pct"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              defaultValue={cashierMaxDiscountPct}
+              disabled={missingRbacMigration}
+              className={`mt-1.5 ${inputClass} disabled:opacity-60`}
+            />
+          </div>
+          <div>
+            <label htmlFor="manager_pin" className={labelClass}>
+              {hasManagerPin ? 'Rotate Override PIN (optional)' : 'Set Override PIN (4–8 digits)'}
+            </label>
+            <input
+              id="manager_pin"
+              name="manager_pin"
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={8}
+              placeholder="e.g. 4829"
+              disabled={missingRbacMigration}
+              className={`mt-1.5 font-mono tracking-[0.2em] ${inputClass} disabled:opacity-60`}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={missingRbacMigration}
+            className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            Save RBAC Settings
+          </button>
+        </form>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
         <section className={cardClass}>
@@ -199,6 +288,7 @@ export default async function StaffPage({
             <div className="divide-y divide-ink/10">
               {staff.map((member) => {
                 const isAdminMember = member.role === 'admin'
+                const isManagerMember = member.role === 'manager'
                 const email = emailById.get(member.id)
                 const joined = dateFormatter.format(new Date(member.created_at))
 
@@ -214,10 +304,12 @@ export default async function StaffPage({
                           className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] ${
                             isAdminMember
                               ? 'bg-ember/15 text-ember'
-                              : 'bg-moss/10 text-moss'
+                              : isManagerMember
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-moss/10 text-moss'
                           }`}
                         >
-                          {isAdminMember ? 'Admin' : 'Cashier'}
+                          {isAdminMember ? 'Admin' : isManagerMember ? 'Manager' : 'Cashier'}
                         </span>
                       </div>
                       {email && <p className="mt-0.5 truncate text-xs text-ink/65">{email}</p>}
@@ -226,17 +318,37 @@ export default async function StaffPage({
 
                     {isAdminMember ? (
                       <span className="text-xs font-medium text-ink/40">Protected</span>
-                    ) : hasAdminKey ? (
-                      <details className="text-right">
-                        <summary className={detailsSummaryClass}>Delete</summary>
-                        <form action={deleteCashier} className="mt-2 flex items-center gap-2">
-                          <input type="hidden" name="id" value={member.id} />
-                          <button type="submit" className={dangerButtonClass}>
-                            Confirm delete
-                          </button>
-                        </form>
-                      </details>
-                    ) : null}
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!missingRbacMigration && (
+                          <form action={updateStaffRole} className="flex items-center gap-1.5">
+                            <input type="hidden" name="id" value={member.id} />
+                            <input
+                              type="hidden"
+                              name="role"
+                              value={isManagerMember ? 'cashier' : 'manager'}
+                            />
+                            <button
+                              type="submit"
+                              className="rounded-xl border border-ink/15 bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink transition hover:border-ember hover:text-ember"
+                            >
+                              {isManagerMember ? 'Make Cashier' : 'Make Manager'}
+                            </button>
+                          </form>
+                        )}
+                        {hasAdminKey && !isManagerMember && (
+                          <details className="text-right">
+                            <summary className={detailsSummaryClass}>Delete</summary>
+                            <form action={deleteCashier} className="mt-2 flex items-center gap-2">
+                              <input type="hidden" name="id" value={member.id} />
+                              <button type="submit" className={dangerButtonClass}>
+                                Confirm delete
+                              </button>
+                            </form>
+                          </details>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )
               })}

@@ -38,9 +38,17 @@ type BillRow = {
   id: string
   bill_number: string
   table_name: string
+  order_type?: string | null
+  status?: string | null
   total: number | string
   payment_mode: string
   created_at: string
+}
+
+const orderTypeLabels: Record<string, string> = {
+  dine_in: 'Dine-In',
+  takeaway: 'Takeaway',
+  delivery: 'Delivery',
 }
 
 const paymentLabels: Record<string, string> = {
@@ -61,13 +69,22 @@ export default async function BillingPage({
   const { supabase, profile } = session
   const isAdmin = profile.role === 'admin'
 
-  const [settingsResult, billsResult] = await Promise.all([
+  const [settingsResult, billsWithTypeResult] = await Promise.all([
     supabase.from('settings').select('gst_rate').eq('id', 1).maybeSingle(),
     supabase
       .from('bills')
-      .select('id, bill_number, table_name, total, payment_mode, created_at')
+      .select('id, bill_number, table_name, order_type, status, total, payment_mode, created_at')
       .order('created_at', { ascending: false }),
   ])
+
+  let billsResult = billsWithTypeResult
+  if (billsWithTypeResult.error?.code === '42703') {
+    const fallback = await supabase
+      .from('bills')
+      .select('id, bill_number, table_name, total, payment_mode, created_at')
+      .order('created_at', { ascending: false })
+    billsResult = fallback as typeof billsWithTypeResult
+  }
 
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null
@@ -168,7 +185,24 @@ export default async function BillingPage({
                     className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink/10 bg-white px-5 py-4 shadow-[0_12px_35px_-25px_rgba(29,26,22,0.35)]"
                   >
                     <div>
-                      <p className="font-mono text-sm font-bold text-ink">{bill.bill_number}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className={`font-mono text-sm font-bold ${bill.status === 'voided' ? 'line-through text-ink/45' : 'text-ink'}`}>
+                          {bill.bill_number}
+                        </p>
+                        <span className="rounded-full bg-ember/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ember">
+                          {orderTypeLabels[bill.order_type ?? 'dine_in'] ?? 'Dine-In'}
+                        </span>
+                        {bill.status === 'voided' && (
+                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-700">
+                            Voided
+                          </span>
+                        )}
+                        {bill.status === 'void_requested' && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                            Void Requested
+                          </span>
+                        )}
+                      </div>
                       <p className="mt-1 text-xs text-ink/60">
                         {bill.table_name} · {dateFormatter.format(new Date(bill.created_at))}
                       </p>

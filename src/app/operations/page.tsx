@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { SetupNotice } from '@/components/setup-notice'
-import { getSessionProfile } from '@/lib/auth'
+import { getSessionProfile, isAdminOrManagerRole } from '@/lib/auth'
+import { VoidControls } from '@/components/void-controls'
+import { rejectVoidRequestAction, voidOrderAction } from '@/app/billing/actions'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
@@ -64,32 +66,46 @@ const ERRORS: Record<string, string> = {
   'quick-item-unavailable': 'One or more selected menu items are currently unavailable. Refresh and try again.',
   'kot-empty': 'No unsent items left to send to the kitchen.',
   'kot-failed': 'Could not send KOT to the kitchen.',
+  'override-required': 'Manager/Admin Override PIN is required for this discount.',
+  'invalid-pin': 'Invalid Manager/Admin Override PIN.',
+  'reason-required': 'A reason is required for the audit log.',
+  'void-approval-required': 'Cashiers must use the Request Void button to cancel an order.',
   save: 'Could not save. Please check your inputs and try again.',
 }
 
 type TableRow = { id: string; name: string }
-type OpenOrder = { id: string; table_id: string }
-type QuickOrder = {
+type OpenOrder = { id: string; table_id: string | null }
+type UnifiedQuickOrder = {
+  id: string
+  order_type: string
+  order_number: string
+  customer_name: string
+  phone: string
+  address: string
+  discount_type: string
+  discount_value: number | string
+  payment_mode: string | null
+  status: string
+  fulfillment_status: string | null
+}
+type UnifiedOrderItem = {
+  order_id: string
+  menu_item_id: string | null
+  item_name: string
+  unit_price: number | string
+  quantity: number
+  sent_quantity: number
+}
+type UnifiedBillRef = { id: string; order_id: string; bill_number: string; total: number | string }
+type LegacyQuickOrder = {
   id: string
   order_number: string
   order_type: string
   customer_name: string
-  phone: string
-  address: string
   items_summary: string
-  subtotal?: number
-  discount_amount?: number
-  gst_amount?: number
   total_amount: number
   payment_mode: string
   status: string
-}
-type QuickOrderItemRow = {
-  quick_order_id: string
-  item_name: string
-  quantity: number
-  sent_quantity: number
-  station: string
 }
 type QuickBillRef = { id: string; quick_order_id: string; bill_number: string }
 type QrReq = {
@@ -128,9 +144,11 @@ export default async function OperationsPage({
   const [
     tablesRes,
     openOrdersRes,
-    quickRes,
-    quickItemsRes,
-    quickBillsRes,
+    unifiedQuickRes,
+    unifiedItemsRes,
+    unifiedBillsRes,
+    legacyQuickRes,
+    legacyBillsRes,
     qrRes,
     tasksRes,
     menuItemsRes,
@@ -139,29 +157,48 @@ export default async function OperationsPage({
     variantsRes,
     gstStationRes,
     settingsRes,
+    hasPinRes,
   ] = await Promise.all([
     supabase.from('tables').select('id, name').order('name'),
-    supabase.from('orders').select('id, table_id').eq('status', 'open'),
-    supabase.from('quick_orders').select('*').order('created_at', { ascending: false }).limit(30),
-    supabase.from('quick_order_items').select('quick_order_id, item_name, quantity, sent_quantity, station'),
+    supabase.from('orders').select('id, table_id').eq('status', 'open').eq('order_type', 'dine_in'),
+    supabase
+      .from('orders')
+      .select('id, order_type, order_number, customer_name, phone, address, discount_type, discount_value, payment_mode, status, fulfillment_status')
+      .in('order_type', ['takeaway', 'delivery'])
+      .order('created_at', { ascending: false })
+      .limit(30),
+    supabase
+      .from('order_items')
+      .select('order_id, menu_item_id, item_name, unit_price, quantity, sent_quantity'),
+    supabase.from('bills').select('id, order_id, bill_number, total'),
+    supabase.from('quick_orders').select('id, order_number, order_type, customer_name, items_summary, total_amount, payment_mode, status').order('created_at', { ascending: false }).limit(20),
     supabase.from('quick_bills').select('id, quick_order_id, bill_number'),
     supabase.from('qr_order_requests').select('*').order('created_at', { ascending: false }).limit(20),
     supabase.from('daily_tasks').select('*').order('created_at', { ascending: false }),
     supabase.from('menu_items').select('id, name, price, category_id').eq('available', true).order('name'),
     supabase.from('menu_categories').select('id, name'),
     supabase.from('menu_item_meta').select('menu_item_id, dietary_type'),
-    supabase.from('menu_variants').select('menu_item_id, name, price').order('price'),
+    supabase.from('menu_variants').select('id, menu_item_id, name, price').order('price'),
     supabase.from('menu_item_gst_stations').select('menu_item_id, gst_rate, station'),
-    supabase.from('settings').select('gst_rate').eq('id', 1).maybeSingle(),
+    supabase.from('settings').select('gst_rate, cashier_max_discount_pct').eq('id', 1).maybeSingle(),
+    supabase.rpc('has_manager_pin'),
   ])
 
-  const missingSchema =
-    isMissingSchemaError(quickRes.error) ||
-    isMissingSchemaError(qrRes.error) ||
-    isMissingSchemaError(tasksRes.error)
-  const missingQuickMigration = isMissingSchemaError(quickItemsRes.error)
+  let settingsRow = settingsRes.data as { gst_rate: number | string; cashier_max_discount_pct?: number | string } | null
+  if (settingsRes.error?.code === '42703') {
+    const fb = await supabase.from('settings').select('gst_rate').eq('id', 1).maybeSingle()
+    settingsRow = fb.data as typeof settingsRow
+  }
+  const cashierMaxDiscountPct = Number(settingsRow?.cashier_max_discount_pct ?? 0)
+  const hasManagerPin = Boolean(!hasPinRes.error && hasPinRes.data)
+  const isPriv = isAdminOrManagerRole(session.profile.role)
 
-  const defaultGstRate = Number((settingsRes.data as { gst_rate: number | string } | null)?.gst_rate ?? 5)
+  const missingSchema =
+    isMissingSchemaError(qrRes.error) || isMissingSchemaError(tasksRes.error)
+  const missingUnifyMigration =
+    Boolean(unifiedQuickRes.error && (unifiedQuickRes.error.code === '42703' || isMissingSchemaError(unifiedQuickRes.error)))
+
+  const defaultGstRate = Number(settingsRow?.gst_rate ?? 5)
   const categoryMap = new Map(
     ((categoriesRes.data ?? []) as { id: string; name: string }[]).map((c) => [c.id, c.name]),
   )
@@ -176,10 +213,10 @@ export default async function OperationsPage({
       (x) => [x.menu_item_id, x],
     ),
   )
-  const variantMap = new Map<string, { name: string; price: number }[]>()
-  for (const v of (variantsRes.data ?? []) as { menu_item_id: string; name: string; price: number }[]) {
+  const variantMap = new Map<string, { id: string; name: string; price: number }[]>()
+  for (const v of (variantsRes.data ?? []) as { id: string; menu_item_id: string; name: string; price: number }[]) {
     const arr = variantMap.get(v.menu_item_id) ?? []
-    arr.push({ name: v.name, price: Number(v.price) })
+    arr.push({ id: v.id, name: v.name, price: Number(v.price) })
     variantMap.set(v.menu_item_id, arr)
   }
 
@@ -199,25 +236,33 @@ export default async function OperationsPage({
     }
   })
 
-  const itemsByQuickOrder = new Map<string, QuickOrderItemRow[]>()
-  for (const row of (quickItemsRes.data ?? []) as QuickOrderItemRow[]) {
-    const list = itemsByQuickOrder.get(row.quick_order_id) ?? []
+  const itemsByOrder = new Map<string, UnifiedOrderItem[]>()
+  for (const row of (unifiedItemsRes.data ?? []) as UnifiedOrderItem[]) {
+    const list = itemsByOrder.get(row.order_id) ?? []
     list.push(row)
-    itemsByQuickOrder.set(row.quick_order_id, list)
+    itemsByOrder.set(row.order_id, list)
   }
 
-  const billByQuickOrder = new Map<string, QuickBillRef>()
-  for (const b of (quickBillsRes.data ?? []) as QuickBillRef[]) {
-    billByQuickOrder.set(b.quick_order_id, b)
+  const billByOrder = new Map<string, UnifiedBillRef>()
+  for (const b of (unifiedBillsRes.data ?? []) as UnifiedBillRef[]) {
+    billByOrder.set(b.order_id, b)
+  }
+
+  const legacyBillByQuickOrder = new Map<string, QuickBillRef>()
+  for (const b of (legacyBillsRes.data ?? []) as QuickBillRef[]) {
+    legacyBillByQuickOrder.set(b.quick_order_id, b)
   }
 
   const tables = (tablesRes.data ?? []) as TableRow[]
   const openOrders = (openOrdersRes.data ?? []) as OpenOrder[]
-  const openTableIds = new Set(openOrders.map((o) => o.table_id))
+  const openTableIds = new Set(openOrders.map((o) => o.table_id).filter(Boolean) as string[])
   const occupiedTables = tables.filter((t) => openTableIds.has(t.id))
   const freeTables = tables.filter((t) => !openTableIds.has(t.id))
 
-  const quickOrders = (quickRes.data ?? []) as QuickOrder[]
+  const quickOrders = missingUnifyMigration ? [] : ((unifiedQuickRes.data ?? []) as UnifiedQuickOrder[])
+  const legacyQuickOrders = isMissingSchemaError(legacyQuickRes.error)
+    ? []
+    : ((legacyQuickRes.data ?? []) as LegacyQuickOrder[])
   const qrRequests = (qrRes.data ?? []) as QrReq[]
   const tasks = (tasksRes.data ?? []) as TaskRow[]
 
@@ -235,13 +280,13 @@ export default async function OperationsPage({
       </header>
 
       {missingSchema && <SetupNotice moduleName="Operations Desk" />}
-      {!missingSchema && missingQuickMigration && (
+      {!missingSchema && missingUnifyMigration && (
         <div className="mb-6 rounded-2xl border border-ember/30 bg-amber-50 px-5 py-4 text-sm text-amber-950">
-          <p className="font-bold">Migration required for structured Takeaway / Delivery orders</p>
+          <p className="font-bold">Migration required for unified Takeaway / Delivery orders</p>
           <p className="mt-1">
             Run{' '}
             <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs">
-              supabase/migrations/20261229050000_quick_orders_structured.sql
+              supabase/migrations/20261231000000_unify_orders.sql
             </code>{' '}
             in Supabase Dashboard → SQL Editor, then refresh this page.
           </p>
@@ -340,30 +385,57 @@ export default async function OperationsPage({
         <QuickOrderForm
           menuItems={quickMenuItems}
           defaultGstRate={defaultGstRate}
-          disabled={missingSchema || missingQuickMigration}
+          isPriv={isPriv}
+          cashierMaxDiscountPct={cashierMaxDiscountPct}
+          hasManagerPin={hasManagerPin}
+          disabled={missingSchema || missingUnifyMigration}
         />
 
         <div className="mt-8 border-t border-ink/10 pt-5">
           <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-ink/55">
-            Recent Orders ({quickOrders.length})
+            Recent Unified Orders ({quickOrders.length})
           </h3>
           <div className="divide-y divide-ink/10">
             {quickOrders.length === 0 ? (
               <p className="text-sm text-ink/55">No takeaway or delivery orders yet.</p>
             ) : (
               quickOrders.map((order) => {
-                const lines = itemsByQuickOrder.get(order.id) ?? []
+                const lines = itemsByOrder.get(order.id) ?? []
                 const unsentQty = lines.reduce(
                   (sum, l) => sum + Math.max(0, l.quantity - (l.sent_quantity ?? 0)),
                   0,
                 )
-                const billRef = billByQuickOrder.get(order.id)
+                const billRef = billByOrder.get(order.id)
+                const subtotal = lines.reduce(
+                  (sum, l) => sum + Number(l.unit_price) * l.quantity,
+                  0,
+                )
+                const discountType = order.discount_type === 'percent' ? 'percent' : 'amount'
+                const discountValue = Number(order.discount_value ?? 0)
+                const discountAmount =
+                  discountType === 'percent'
+                    ? Math.round(subtotal * discountValue) / 100
+                    : Math.min(subtotal, discountValue)
+                const taxable = Math.max(0, subtotal - discountAmount)
+                const ratio = subtotal > 0 ? taxable / subtotal : 0
+                let estGst = 0
+                for (const l of lines) {
+                  const gs = l.menu_item_id ? gstStationMap.get(l.menu_item_id) : undefined
+                  const rate =
+                    gs?.gst_rate !== null && gs?.gst_rate !== undefined
+                      ? Number(gs.gst_rate)
+                      : defaultGstRate
+                  estGst += Math.round(Number(l.unit_price) * l.quantity * ratio * rate) / 100
+                }
+                const displayTotal = billRef ? Number(billRef.total) : taxable + estGst
+                const paymentMode = order.payment_mode ?? 'cash'
+                const fulfillment = order.fulfillment_status ?? (order.status === 'paid' ? 'completed' : 'preparing')
 
                 return (
                   <div key={order.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-ink">
-                        {order.order_number} · {order.customer_name}{' '}
+                        {order.order_number || order.order_type.toUpperCase()} · {order.customer_name || 'Guest'}{' '}
                         <span className="ml-1 rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold uppercase text-ember">
                           {order.order_type}
                         </span>
@@ -373,76 +445,105 @@ export default async function OperationsPage({
                           </span>
                         )}
                       </p>
-                      {lines.length > 0 ? (
+                      {lines.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1.5">
-                          {lines.map((l, idx) => (
-                            <span
-                              key={`${l.item_name}-${idx}`}
-                              className="rounded-lg bg-cream/60 px-2 py-0.5 text-[11px] font-medium text-ink/80"
-                            >
-                              {l.quantity}× {l.item_name}
-                              {l.station !== 'kitchen' ? ` (${l.station})` : ''}
-                            </span>
-                          ))}
+                          {lines.map((l, idx) => {
+                            const station = l.menu_item_id
+                              ? gstStationMap.get(l.menu_item_id)?.station ?? 'kitchen'
+                              : 'kitchen'
+                            return (
+                              <span
+                                key={`${l.item_name}-${idx}`}
+                                className="rounded-lg bg-cream/60 px-2 py-0.5 text-[11px] font-medium text-ink/80"
+                              >
+                                {l.quantity}× {l.item_name}
+                                {station !== 'kitchen' ? ` (${station})` : ''}
+                              </span>
+                            )
+                          })}
                         </div>
-                      ) : (
-                        <p className="mt-0.5 text-xs text-ink/65">{order.items_summary}</p>
                       )}
                       <p className="mt-1 text-[11px] text-ink/55">
-                        Total {money.format(Number(order.total_amount))}
-                        {Number(order.gst_amount ?? 0) > 0
-                          ? ` (incl. GST ${money.format(Number(order.gst_amount))})`
-                          : ''}
-                        {Number(order.discount_amount ?? 0) > 0
-                          ? ` · Disc −${money.format(Number(order.discount_amount))}`
-                          : ''}
+                        {billRef ? 'Billed' : 'Est.'} {money.format(displayTotal)}
+                        {discountAmount > 0 ? ` · Disc −${money.format(discountAmount)}` : ''}
                         {' · '}
-                        {order.payment_mode.toUpperCase()}
+                        {paymentMode.toUpperCase()}
                         {order.phone ? ` · ${order.phone}` : ''}
                         {order.address ? ` · ${order.address}` : ''}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <form action={updateQuickOrderStatus} className="flex items-center gap-1.5">
-                        <input type="hidden" name="id" value={order.id} />
-                        <select
-                          name="status"
-                          defaultValue={order.status}
-                          className="rounded-xl border border-ink/15 bg-cream/40 px-2.5 py-1.5 text-xs font-semibold"
-                        >
-                          <option value="preparing">Preparing</option>
-                          <option value="ready">Ready</option>
-                          <option value="completed">Completed</option>
-                          <option value="cancelled">Cancelled</option>
-                        </select>
-                        <button type="submit" className={ghostButtonClass}>Update</button>
-                      </form>
-
-                      {unsentQty > 0 && order.status !== 'cancelled' && (
-                        <form action={sendQuickKot}>
-                          <input type="hidden" name="quick_order_id" value={order.id} />
-                          <button
-                            type="submit"
-                            className="rounded-xl bg-moss px-3 py-2 text-xs font-bold text-cream transition hover:bg-ink"
-                          >
-                            Send KOT ({unsentQty})
-                          </button>
-                        </form>
-                      )}
-
-                      {billRef ? (
-                        <Link href={`/quick-bills/${billRef.id}`} className={primaryButtonClass}>
-                          View GST Bill
-                        </Link>
+                      {order.status === 'voided' ? (
+                        <span className="rounded-full bg-red-100 px-3 py-1 text-[11px] font-bold uppercase text-red-700">
+                          Voided
+                        </span>
                       ) : (
-                        <form action={generateQuickBill}>
-                          <input type="hidden" name="quick_order_id" value={order.id} />
-                          <input type="hidden" name="payment_mode" value={order.payment_mode} />
-                          <button type="submit" disabled={missingQuickMigration} className={`${primaryButtonClass} disabled:opacity-50`}>
-                            GST Bill
-                          </button>
-                        </form>
+                        <>
+                          {order.status === 'open' && (
+                            <form action={updateQuickOrderStatus} className="flex items-center gap-1.5">
+                              <input type="hidden" name="id" value={order.id} />
+                              <select
+                                name="status"
+                                defaultValue={fulfillment}
+                                className="rounded-xl border border-ink/15 bg-cream/40 px-2.5 py-1.5 text-xs font-semibold"
+                              >
+                                <option value="preparing">Preparing</option>
+                                <option value="ready">Ready</option>
+                                <option value="completed">Completed</option>
+                                {isPriv && <option value="cancelled">Cancelled</option>}
+                              </select>
+                              <button type="submit" className={ghostButtonClass}>Update</button>
+                            </form>
+                          )}
+
+                          {unsentQty > 0 && fulfillment !== 'cancelled' && order.status === 'open' && (
+                            <form action={sendQuickKot}>
+                              <input type="hidden" name="order_id" value={order.id} />
+                              <button
+                                type="submit"
+                                className="rounded-xl bg-moss px-3 py-2 text-xs font-bold text-cream transition hover:bg-ink"
+                              >
+                                Send KOT ({unsentQty})
+                              </button>
+                            </form>
+                          )}
+
+                          {billRef ? (
+                            <Link href={`/bills/${billRef.id}`} className={primaryButtonClass}>
+                              View GST Bill
+                            </Link>
+                          ) : order.status === 'open' || order.status === 'void_requested' ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {order.status === 'open' && (
+                                <>
+                                  <Link href={`/billing/${order.id}`} className={ghostButtonClass}>
+                                    Adjust Bill
+                                  </Link>
+                                  <form action={generateQuickBill}>
+                                    <input type="hidden" name="order_id" value={order.id} />
+                                    <input type="hidden" name="discount_type" value={discountType} />
+                                    <input type="hidden" name="discount_value" value={String(discountValue)} />
+                                    <input type="hidden" name="payment_mode" value={paymentMode} />
+                                    <button type="submit" disabled={missingUnifyMigration} className={`${primaryButtonClass} disabled:opacity-50`}>
+                                      GST Bill
+                                    </button>
+                                  </form>
+                                </>
+                              )}
+                              <VoidControls
+                                entityType="order"
+                                entityId={order.id}
+                                status={order.status}
+                                isPriv={isPriv}
+                                returnTo="/operations"
+                                voidAction={voidOrderAction}
+                                rejectAction={rejectVoidRequestAction}
+                                compact
+                              />
+                            </div>
+                          ) : null}
+                        </>
                       )}
                     </div>
                   </div>
@@ -451,6 +552,39 @@ export default async function OperationsPage({
             )}
           </div>
         </div>
+
+        {legacyQuickOrders.length > 0 && (
+          <div className="mt-8 border-t border-dashed border-ink/15 pt-5">
+            <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-ink/50">
+              Legacy Quick Orders ({legacyQuickOrders.length})
+            </h3>
+            <div className="divide-y divide-ink/10">
+              {legacyQuickOrders.map((order) => {
+                const legacyBill = legacyBillByQuickOrder.get(order.id)
+                return (
+                  <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs">
+                    <div>
+                      <p className="font-semibold text-ink/80">
+                        {order.order_number} · {order.customer_name} ({order.order_type})
+                      </p>
+                      <p className="text-ink/55">{order.items_summary}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-semibold text-ink/75">
+                        {money.format(Number(order.total_amount))}
+                      </span>
+                      {legacyBill && (
+                        <Link href={`/quick-bills/${legacyBill.id}`} className={ghostButtonClass}>
+                          {legacyBill.bill_number}
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">

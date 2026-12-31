@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
+import { ManagerOverrideModal } from '@/components/manager-override-modal'
 import { createBill } from './actions'
 import { cardClass, inputClass, labelClass } from '@/app/menu/styles'
 
@@ -18,6 +19,9 @@ type BillFormProps = {
   tableName: string
   items: BillItem[]
   gstRate: number
+  isPriv: boolean
+  cashierMaxDiscountPct: number
+  hasManagerPin: boolean
   notice: string | null
   error: string | null
 }
@@ -61,10 +65,24 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
   )
 }
 
-export function BillForm({ orderId, tableName, items, gstRate, notice, error }: BillFormProps) {
+export function BillForm({
+  orderId,
+  tableName,
+  items,
+  gstRate,
+  isPriv,
+  cashierMaxDiscountPct,
+  hasManagerPin,
+  notice,
+  error,
+}: BillFormProps) {
+  const formRef = useRef<HTMLFormElement>(null)
   const [discountType, setDiscountType] = useState<'amount' | 'percent'>('amount')
   const [discountValue, setDiscountValue] = useState('0')
   const [paymentMode, setPaymentMode] = useState<'cash' | 'upi' | 'card'>('cash')
+  const [overridePin, setOverridePin] = useState('')
+  const [discountReason, setDiscountReason] = useState('')
+  const [overrideOpen, setOverrideOpen] = useState(false)
 
   const subtotal = round2(
     items.reduce((sum, item) => sum + round2(Number(item.unit_price) * item.quantity), 0),
@@ -83,6 +101,8 @@ export function BillForm({ orderId, tableName, items, gstRate, notice, error }: 
       ? round2((subtotal * numericDiscount) / 100)
       : round2(numericDiscount)
     : 0
+  const effectiveDiscountPct = subtotal > 0 ? round2((discountAmount * 100) / subtotal) : 0
+  const needsOverride = !isPriv && discountAmount > 0 && effectiveDiscountPct > cashierMaxDiscountPct
   const taxable = round2(subtotal - discountAmount)
   const ratio = subtotal > 0 ? taxable / subtotal : 0
   let cgst = 0
@@ -144,8 +164,20 @@ export function BillForm({ orderId, tableName, items, gstRate, notice, error }: 
         <section className={`${cardClass} lg:sticky lg:top-6`}>
           <h2 className="font-serif text-2xl font-semibold">Bill details</h2>
 
-          <form action={createBill} className="mt-5 space-y-4">
+          <form
+            ref={formRef}
+            action={createBill}
+            onSubmit={(event) => {
+              if (needsOverride && (!overridePin || !discountReason)) {
+                event.preventDefault()
+                setOverrideOpen(true)
+              }
+            }}
+            className="mt-5 space-y-4"
+          >
             <input type="hidden" name="order_id" value={orderId} />
+            <input type="hidden" name="override_pin" value={overridePin} />
+            <input type="hidden" name="discount_reason" value={discountReason} />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-2">
@@ -224,6 +256,26 @@ export function BillForm({ orderId, tableName, items, gstRate, notice, error }: 
               </div>
             </div>
 
+            {!isPriv && discountAmount > 0 && needsOverride && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+                Cashier discount limit is {formatPercent(cashierMaxDiscountPct)}%. Applying{' '}
+                {formatPercent(effectiveDiscountPct)}% will ask for Manager/Admin Override PIN.
+              </p>
+            )}
+            {isPriv && discountAmount > 0 && (
+              <label className="block space-y-2">
+                <span className={labelClass}>Discount reason (optional audit note)</span>
+                <input
+                  type="text"
+                  maxLength={240}
+                  value={discountReason}
+                  onChange={(e) => setDiscountReason(e.target.value)}
+                  placeholder="e.g. Regular guest discount"
+                  className={inputClass}
+                />
+              </label>
+            )}
+
             <SubmitButton disabled={!discountValid} />
             <p className="text-center text-[11px] leading-relaxed text-ink/55">
               Saving marks the order as paid and frees the table.
@@ -231,6 +283,21 @@ export function BillForm({ orderId, tableName, items, gstRate, notice, error }: 
           </form>
         </section>
       </div>
+
+      <ManagerOverrideModal
+        open={overrideOpen}
+        title="Discount Override"
+        description={`Cashier limit is ${formatPercent(cashierMaxDiscountPct)}%. Enter Manager/Admin PIN and reason to approve ${formatPrice(discountAmount)} (${formatPercent(effectiveDiscountPct)}%) off ${formatPrice(subtotal)}.`}
+        hasManagerPin={hasManagerPin}
+        confirmLabel="Approve Discount & Save Bill"
+        onCancel={() => setOverrideOpen(false)}
+        onConfirm={(pin, reason) => {
+          setOverridePin(pin)
+          setDiscountReason(reason)
+          setOverrideOpen(false)
+          window.requestAnimationFrame(() => formRef.current?.requestSubmit())
+        }}
+      />
     </>
   )
 }

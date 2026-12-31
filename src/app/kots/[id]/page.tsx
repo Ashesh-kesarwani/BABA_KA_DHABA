@@ -12,8 +12,15 @@ type Kot = {
   id: string
   kot_number: string
   table_name: string
+  order_type?: string | null
   status: string
   created_at: string
+}
+
+const ORDER_TYPE_LABELS: Record<string, string> = {
+  dine_in: 'Dine-In',
+  takeaway: 'Takeaway',
+  delivery: 'Delivery',
 }
 
 type KotItem = {
@@ -35,14 +42,31 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
   if (!session) redirect('/login')
 
   const { supabase } = session
-  const { data: kotData, error: kotError } = await supabase
+  let { data: kotData, error: kotError } = await supabase
     .from('kots')
-    .select('id, kot_number, table_name, status, created_at')
+    .select('id, kot_number, table_name, order_type, status, created_at')
     .eq('id', id)
     .maybeSingle()
+  if (kotError?.code === '42703') {
+    const fallback = await supabase
+      .from('kots')
+      .select('id, kot_number, table_name, status, created_at')
+      .eq('id', id)
+      .maybeSingle()
+    kotData = fallback.data as typeof kotData
+    kotError = fallback.error
+  }
   if (kotError || !kotData) notFound()
 
   const kot = kotData as Kot
+  const resolvedOrderType =
+    kot.order_type === 'takeaway' || kot.order_type === 'delivery' || kot.order_type === 'dine_in'
+      ? kot.order_type
+      : kot.table_name.toLowerCase().startsWith('takeaway')
+        ? 'takeaway'
+        : kot.table_name.toLowerCase().startsWith('delivery')
+          ? 'delivery'
+          : 'dine_in'
   const { data: itemsData } = await supabase
     .from('kot_items')
     .select('item_name, quantity')
@@ -80,14 +104,20 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
 
           <section className="grid gap-2 py-5 text-sm sm:grid-cols-2">
             <p>
-              <span className="text-ink/60">Table: </span>
-              <span className="font-semibold">{kot.table_name}</span>
+              <span className="text-ink/60">Order type: </span>
+              <span className="font-bold uppercase tracking-wider">{ORDER_TYPE_LABELS[resolvedOrderType] ?? 'Dine-In'}</span>
             </p>
             <p className="sm:text-right">
               <span className="text-ink/60">Status: </span>
-              <span className="font-semibold">{kot.status === 'ready' ? 'Ready' : 'Pending'}</span>
+              <span className="font-semibold">
+                {kot.status === 'voided' ? 'Voided' : kot.status === 'ready' ? 'Ready' : 'Pending'}
+              </span>
             </p>
-            <p className="sm:col-span-2">
+            <p>
+              <span className="text-ink/60">Table / Ref: </span>
+              <span className="font-semibold">{kot.table_name}</span>
+            </p>
+            <p className="sm:text-right">
               <span className="text-ink/60">Time: </span>
               <span className="font-semibold">
                 {dateFormatter.format(new Date(kot.created_at))}

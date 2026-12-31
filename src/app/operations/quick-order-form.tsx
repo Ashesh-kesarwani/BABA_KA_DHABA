@@ -1,7 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
+import { ManagerOverrideModal } from '@/components/manager-override-modal'
 import { inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
 import { createQuickOrder } from './actions'
 
@@ -13,12 +14,13 @@ export type QuickMenuItem = {
   gstRate: number
   station: string
   dietaryType: string
-  variants: { name: string; price: number }[]
+  variants: { id: string; name: string; price: number }[]
 }
 
 type CartLine = {
   key: string
   menuItemId: string
+  variantId: string
   variantName: string
   label: string
   unitPrice: number
@@ -54,12 +56,19 @@ function SubmitBtn({ disabled }: { disabled: boolean }) {
 export function QuickOrderForm({
   menuItems,
   defaultGstRate,
+  isPriv,
+  cashierMaxDiscountPct,
+  hasManagerPin,
   disabled,
 }: {
   menuItems: QuickMenuItem[]
   defaultGstRate: number
+  isPriv: boolean
+  cashierMaxDiscountPct: number
+  hasManagerPin: boolean
   disabled?: boolean
 }) {
+  const formRef = useRef<HTMLFormElement>(null)
   const [orderType, setOrderType] = useState<'takeaway' | 'delivery'>('takeaway')
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState<CartLine[]>([])
@@ -67,8 +76,12 @@ export function QuickOrderForm({
   const [discountValue, setDiscountValue] = useState('0')
   const [paymentMode, setPaymentMode] = useState<'cash' | 'upi' | 'card'>('cash')
   const [sendKot, setSendKot] = useState(true)
+  const [overridePin, setOverridePin] = useState('')
+  const [discountReason, setDiscountReason] = useState('')
+  const [overrideOpen, setOverrideOpen] = useState(false)
 
-  function addLine(item: QuickMenuItem, variant?: { name: string; price: number }) {
+  function addLine(item: QuickMenuItem, variant?: { id: string; name: string; price: number }) {
+    const variantId = variant?.id ?? ''
     const variantName = variant?.name ?? ''
     const key = `${item.id}::${variantName.toLowerCase()}`
     const label = variantName ? `${item.name} (${variantName})` : item.name
@@ -86,6 +99,7 @@ export function QuickOrderForm({
         {
           key,
           menuItemId: item.id,
+          variantId,
           variantName,
           label,
           unitPrice,
@@ -139,6 +153,8 @@ export function QuickOrderForm({
       ? round2((subtotal * numDisc) / 100)
       : round2(numDisc)
     : 0
+  const effectiveDiscountPct = subtotal > 0 ? round2((discountAmount * 100) / subtotal) : 0
+  const needsOverride = !isPriv && discountAmount > 0 && effectiveDiscountPct > cashierMaxDiscountPct
   const taxable = round2(subtotal - discountAmount)
   const ratio = subtotal > 0 ? taxable / subtotal : 0
 
@@ -155,15 +171,33 @@ export function QuickOrderForm({
 
   const itemsJson = JSON.stringify(
     cart.map((line) =>
-      line.variantName
-        ? { menu_item_id: line.menuItemId, variant_name: line.variantName, quantity: line.quantity }
+      line.variantId
+        ? {
+            menu_item_id: line.menuItemId,
+            variant_id: line.variantId,
+            variant_name: line.variantName,
+            quantity: line.quantity,
+          }
         : { menu_item_id: line.menuItemId, quantity: line.quantity },
     ),
   )
 
   return (
-    <form action={createQuickOrder} className="mt-5 grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start">
+    <>
+    <form
+      ref={formRef}
+      action={createQuickOrder}
+      onSubmit={(e) => {
+        if (needsOverride && (!overridePin || !discountReason)) {
+          e.preventDefault()
+          setOverrideOpen(true)
+        }
+      }}
+      className="mt-5 grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start"
+    >
       <input type="hidden" name="items_json" value={itemsJson} />
+      <input type="hidden" name="override_pin" value={overridePin} />
+      <input type="hidden" name="discount_reason" value={discountReason} />
 
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -433,8 +467,30 @@ export function QuickOrderForm({
           Send KOT to kitchen immediately
         </label>
 
+        {needsOverride && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+            Cashier discount limit is {cashierMaxDiscountPct}%. Creating this order will ask for Manager/Admin Override PIN.
+          </p>
+        )}
+
         <SubmitBtn disabled={Boolean(disabled) || cart.length === 0 || !discountValid} />
       </div>
     </form>
+
+    <ManagerOverrideModal
+      open={overrideOpen}
+      title="Discount Override"
+      description={`Cashier limit is ${cashierMaxDiscountPct}%. Enter Manager/Admin PIN and reason to approve ${money.format(discountAmount)} (${effectiveDiscountPct}%) off ${money.format(subtotal)}.`}
+      hasManagerPin={hasManagerPin}
+      confirmLabel="Approve & Create Order"
+      onCancel={() => setOverrideOpen(false)}
+      onConfirm={(pin, reason) => {
+        setOverridePin(pin)
+        setDiscountReason(reason)
+        setOverrideOpen(false)
+        window.requestAnimationFrame(() => formRef.current?.requestSubmit())
+      }}
+    />
+    </>
   )
 }

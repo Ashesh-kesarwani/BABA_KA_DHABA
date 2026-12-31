@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { getSessionProfile } from '@/lib/auth'
+import { getSessionProfile, isAdminOrManagerRole } from '@/lib/auth'
+import { VoidControls } from '@/components/void-controls'
+import { voidKotAction } from '@/app/billing/actions'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { markKotReady } from './actions'
@@ -11,11 +13,15 @@ export const metadata: Metadata = { title: 'Kitchen' }
 
 const notices: Record<string, string> = {
   ready: 'KOT marked as ready.',
+  kot_voided: 'KOT soft-voided and logged in audit trail.',
 }
 
 const errors: Record<string, string> = {
   kot_missing: 'KOT not found. Please refresh the page.',
   forbidden: 'Please sign in again.',
+  pin: 'Invalid Manager/Admin Override PIN.',
+  pin_required: 'Manager/Admin Override PIN is required to void a KOT.',
+  reason: 'A reason is required to void a KOT.',
   failed: 'Could not update KOT. Please try again.',
 }
 
@@ -29,7 +35,8 @@ type KotRow = {
   id: string
   kot_number: string
   table_name: string
-  status: 'pending' | 'ready'
+  order_type?: string | null
+  status: 'pending' | 'ready' | 'voided'
   created_at: string
 }
 
@@ -41,7 +48,24 @@ type KotItemRow = {
 }
 
 type KotWithItems = KotRow & {
+  orderType: 'dine_in' | 'takeaway' | 'delivery'
   items: { item_name: string; quantity: number }[]
+}
+
+const ORDER_TYPE_META: Record<string, { label: string; className: string }> = {
+  dine_in: { label: 'Dine-In', className: 'bg-cream text-ink/75 border border-ink/10' },
+  takeaway: { label: 'Takeaway', className: 'bg-ember/15 text-ember border border-ember/25' },
+  delivery: { label: 'Delivery', className: 'bg-moss/15 text-moss border border-moss/25' },
+}
+
+function resolveOrderType(kot: KotRow): 'dine_in' | 'takeaway' | 'delivery' {
+  if (kot.order_type === 'takeaway' || kot.order_type === 'delivery' || kot.order_type === 'dine_in') {
+    return kot.order_type
+  }
+  const lower = kot.table_name.toLowerCase()
+  if (lower.startsWith('takeaway')) return 'takeaway'
+  if (lower.startsWith('delivery')) return 'delivery'
+  return 'dine_in'
 }
 
 const successClass =
@@ -49,26 +73,35 @@ const successClass =
 const errorClass =
   'mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
 
-function KotCard({ kot }: { kot: KotWithItems }) {
+function KotCard({ kot, isPriv }: { kot: KotWithItems; isPriv: boolean }) {
   const isPending = kot.status === 'pending'
+  const isVoided = kot.status === 'voided'
+  const typeMeta = ORDER_TYPE_META[kot.orderType] ?? ORDER_TYPE_META.dine_in
   return (
-    <article className="rounded-[1.75rem] border border-ink/10 bg-white p-5 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.38)]">
+    <article className={`rounded-[1.75rem] border bg-white p-5 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.38)] ${isVoided ? 'border-red-200 opacity-75' : 'border-ink/10'}`}>
       <header className="flex items-start justify-between gap-3 border-b border-dashed border-ink/10 pb-3">
         <div>
-          <p className="font-mono text-xs font-bold text-ink/60">{kot.kot_number}</p>
-          <h3 className="mt-1 font-serif text-2xl font-semibold text-ink">{kot.table_name}</h3>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className={`font-mono text-xs font-bold ${isVoided ? 'line-through text-ink/45' : 'text-ink/60'}`}>{kot.kot_number}</p>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeMeta.className}`}>
+              {typeMeta.label}
+            </span>
+          </div>
+          <h3 className="mt-1.5 font-serif text-2xl font-semibold text-ink">{kot.table_name}</h3>
           <p className="mt-1 text-xs text-ink/60">
             {dateFormatter.format(new Date(kot.created_at))}
           </p>
         </div>
         <span
           className={
-            isPending
-              ? 'rounded-full bg-ember/15 px-3 py-1 text-[11px] font-bold text-ember'
-              : 'rounded-full bg-moss/12 px-3 py-1 text-[11px] font-bold text-moss'
+            isVoided
+              ? 'rounded-full bg-red-100 px-3 py-1 text-[11px] font-bold text-red-700'
+              : isPending
+                ? 'rounded-full bg-ember/15 px-3 py-1 text-[11px] font-bold text-ember'
+                : 'rounded-full bg-moss/12 px-3 py-1 text-[11px] font-bold text-moss'
           }
         >
-          {isPending ? 'Pending' : 'Ready'}
+          {isVoided ? 'Voided' : isPending ? 'Pending' : 'Ready'}
         </span>
       </header>
 
@@ -104,6 +137,17 @@ function KotCard({ kot }: { kot: KotWithItems }) {
         >
           Print view
         </Link>
+        {!isVoided && (
+          <VoidControls
+            entityType="kot"
+            entityId={kot.id}
+            status={kot.status}
+            isPriv={isPriv}
+            returnTo="/kitchen"
+            voidAction={voidKotAction}
+            compact
+          />
+        )}
       </div>
     </article>
   )
@@ -112,17 +156,18 @@ function KotCard({ kot }: { kot: KotWithItems }) {
 export default async function KitchenPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string; station?: string }>
+  searchParams: Promise<{ notice?: string; error?: string; void_notice?: string; void_error?: string; station?: string; order_type?: string }>
 }) {
   const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   const m = MESSAGES[lang]
 
   const { supabase, profile } = session
+  const isPriv = isAdminOrManagerRole(profile.role)
   const [kotsResult, itemsWithStationResult, menuItemsRes, stationsRes] = await Promise.all([
     supabase
       .from('kots')
-      .select('id, kot_number, table_name, status, created_at')
+      .select('id, kot_number, table_name, order_type, status, created_at')
       .order('created_at', { ascending: false }),
     supabase
       .from('kot_items')
@@ -131,6 +176,17 @@ export default async function KitchenPage({
     supabase.from('menu_items').select('id, name'),
     supabase.from('menu_item_gst_stations').select('menu_item_id, station'),
   ])
+
+  let kotRowsData = (kotsResult.data ?? []) as KotRow[]
+  let kotRowsError = kotsResult.error
+  if (kotsResult.error?.code === '42703') {
+    const fallbackKots = await supabase
+      .from('kots')
+      .select('id, kot_number, table_name, status, created_at')
+      .order('created_at', { ascending: false })
+    kotRowsData = (fallbackKots.data ?? []) as KotRow[]
+    kotRowsError = fallbackKots.error
+  }
 
   let itemsResultData = (itemsWithStationResult.data ?? []) as KotItemRow[]
   let itemsResultError = itemsWithStationResult.error
@@ -148,11 +204,17 @@ export default async function KitchenPage({
     typeof query.station === 'string' && ['kitchen', 'bar', 'dessert', 'bakery'].includes(query.station)
       ? query.station
       : 'all'
-  const notice = query.notice ? notices[query.notice] ?? null : null
-  const error = query.error
-    ? errors[query.error] ?? 'Something went wrong. Please try again.'
+  const typeFilter =
+    typeof query.order_type === 'string' && ['dine_in', 'takeaway', 'delivery'].includes(query.order_type)
+      ? query.order_type
+      : 'all'
+  const noticeKey = query.void_notice ?? query.notice
+  const errorKey = query.void_error ?? query.error
+  const notice = noticeKey ? notices[noticeKey] ?? null : null
+  const error = errorKey
+    ? errors[errorKey] ?? 'Something went wrong. Please try again.'
     : null
-  const loadError = Boolean(kotsResult.error || itemsResultError)
+  const loadError = Boolean(kotRowsError || itemsResultError)
 
   const itemIdByName = new Map(
     ((menuItemsRes.data ?? []) as { id: string; name: string }[]).map((mi) => [mi.name.toLowerCase(), mi.id]),
@@ -174,14 +236,24 @@ export default async function KitchenPage({
     itemsByKot.set(item.kot_id, list)
   }
 
-  const kots: KotWithItems[] = ((kotsResult.data ?? []) as KotRow[])
+  const kots: KotWithItems[] = kotRowsData
     .map((kot) => ({
       ...kot,
+      orderType: resolveOrderType(kot),
       items: itemsByKot.get(kot.id) ?? [],
     }))
-    .filter((kot) => stationFilter === 'all' || kot.items.length > 0)
+    .filter((kot) => (stationFilter === 'all' || kot.items.length > 0) && (typeFilter === 'all' || kot.orderType === typeFilter))
   const pendingKots = kots.filter((kot) => kot.status === 'pending')
   const readyKots = kots.filter((kot) => kot.status === 'ready')
+  const voidedKots = kots.filter((kot) => kot.status === 'voided')
+
+  function buildKitchenHref(nextStation: string, nextType: string) {
+    const params = new URLSearchParams()
+    if (nextStation !== 'all') params.set('station', nextStation)
+    if (nextType !== 'all') params.set('order_type', nextType)
+    const qs = params.toString()
+    return qs ? `/kitchen?${qs}` : '/kitchen'
+  }
 
   return (
     <>
@@ -203,26 +275,49 @@ export default async function KitchenPage({
         </div>
       </header>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {[
-          { key: 'all', label: 'All Stations' },
-          { key: 'kitchen', label: 'Kitchen' },
-          { key: 'bar', label: 'Bar' },
-          { key: 'dessert', label: 'Dessert' },
-          { key: 'bakery', label: 'Bakery' },
-        ].map((st) => (
-          <Link
-            key={st.key}
-            href={st.key === 'all' ? '/kitchen' : `/kitchen?station=${st.key}`}
-            className={
-              stationFilter === st.key
-                ? 'rounded-full bg-ember px-4 py-1.5 text-xs font-bold text-cream'
-                : 'rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-bold text-ink/70 hover:border-ember hover:text-ember'
-            }
-          >
-            {st.label}
-          </Link>
-        ))}
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { key: 'all', label: 'All Stations' },
+            { key: 'kitchen', label: 'Kitchen' },
+            { key: 'bar', label: 'Bar' },
+            { key: 'dessert', label: 'Dessert' },
+            { key: 'bakery', label: 'Bakery' },
+          ].map((st) => (
+            <Link
+              key={st.key}
+              href={buildKitchenHref(st.key, typeFilter)}
+              className={
+                stationFilter === st.key
+                  ? 'rounded-full bg-ember px-4 py-1.5 text-xs font-bold text-cream'
+                  : 'rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-bold text-ink/70 hover:border-ember hover:text-ember'
+              }
+            >
+              {st.label}
+            </Link>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {[
+            { key: 'all', label: 'All Types' },
+            { key: 'dine_in', label: 'Dine-In' },
+            { key: 'takeaway', label: 'Takeaway' },
+            { key: 'delivery', label: 'Delivery' },
+          ].map((ot) => (
+            <Link
+              key={ot.key}
+              href={buildKitchenHref(stationFilter, ot.key)}
+              className={
+                typeFilter === ot.key
+                  ? 'rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-cream'
+                  : 'rounded-full border border-ink/15 bg-white px-3.5 py-1.5 text-xs font-bold text-ink/70 hover:border-ember hover:text-ember'
+              }
+            >
+              {ot.label}
+            </Link>
+          ))}
+        </div>
       </div>
 
       {loadError && (
@@ -258,7 +353,7 @@ export default async function KitchenPage({
             ) : (
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {pendingKots.map((kot) => (
-                  <KotCard key={kot.id} kot={kot} />
+                  <KotCard key={kot.id} kot={kot} isPriv={isPriv} />
                 ))}
               </div>
             )}
@@ -278,11 +373,27 @@ export default async function KitchenPage({
             ) : (
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {readyKots.map((kot) => (
-                  <KotCard key={kot.id} kot={kot} />
+                  <KotCard key={kot.id} kot={kot} isPriv={isPriv} />
                 ))}
               </div>
             )}
           </section>
+
+          {voidedKots.length > 0 && (
+            <section>
+              <div className="mb-4 flex items-center gap-2">
+                <h2 className="font-serif text-2xl font-semibold text-red-700">Voided</h2>
+                <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700">
+                  {voidedKots.length}
+                </span>
+              </div>
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {voidedKots.map((kot) => (
+                  <KotCard key={kot.id} kot={kot} isPriv={isPriv} />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </>

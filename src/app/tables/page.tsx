@@ -35,7 +35,7 @@ export default async function TablesPage({
   const isAdmin = profile.role === 'admin'
   const [tablesResult, ordersResult] = await Promise.all([
     supabase.from('tables').select('id, name').order('name'),
-    supabase.from('orders').select('id, table_id').eq('status', 'open'),
+    supabase.from('orders').select('id, table_id').eq('status', 'open').eq('order_type', 'dine_in'),
   ])
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null

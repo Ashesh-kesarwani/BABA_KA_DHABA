@@ -24,6 +24,7 @@ type NavLabels = {
 
 type PosNavbarProps = {
   isAdmin: boolean
+  isManagerOrAdmin: boolean
   activeOutletName: string | null
   labels: NavLabels
   logoutAction: () => Promise<void>
@@ -31,6 +32,7 @@ type PosNavbarProps = {
 
 export function PosNavbar({
   isAdmin,
+  isManagerOrAdmin,
   activeOutletName,
   labels,
   logoutAction,
@@ -54,11 +56,16 @@ export function PosNavbar({
     { href: '/hub', label: labels.posModules },
   ]
 
-  const adminLinks = isAdmin
+  const adminLinks = isManagerOrAdmin
     ? [
-        { href: '/inventory', label: labels.posInventory, desc: 'Stock, recipes & wastage' },
-        { href: '/reports', label: labels.posReports, desc: 'GST summary & daily sales' },
-        { href: '/staff', label: labels.posStaff, desc: 'Roles & cashier accounts' },
+        { href: '/audit', label: 'Audit Logs', desc: 'Overrides, voids & approvals' },
+        ...(isAdmin
+          ? [
+              { href: '/inventory', label: labels.posInventory, desc: 'Stock, recipes & wastage' },
+              { href: '/reports', label: labels.posReports, desc: 'GST summary & daily sales' },
+              { href: '/staff', label: labels.posStaff, desc: 'Roles, PIN & accounts' },
+            ]
+          : []),
       ]
     : []
 
@@ -112,7 +119,7 @@ export function PosNavbar({
                     : 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
                 }
               >
-                Admin
+                {isAdmin ? 'Admin' : 'Manage'}
                 <span aria-hidden="true" className="text-[10px]">▾</span>
               </button>
               <div className="pointer-events-none absolute right-0 top-full z-50 w-64 pt-2 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
