@@ -23,16 +23,26 @@ const ORDER_TYPES = [
   { key: 'delivery', label: 'Delivery' },
 ]
 
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Admin',
+  manager: 'Manager',
+  kitchen: 'Kitchen',
+  cashier: 'Cashier',
+}
+
 export async function Welcome({
   name,
   role,
+  outletName,
   summary,
 }: {
   name: string
   role: string
+  outletName?: string
   summary?: DashboardSalesSummary | null
 }) {
   const isAdmin = role === 'admin'
+  const roleLabel = ROLE_LABELS[role] ?? 'Cashier'
   const m = MESSAGES[await getServerLang()]
   const typeMap = new Map(
     (summary?.order_types ?? []).map((entry) => [entry.order_type, entry]),
@@ -45,18 +55,18 @@ export async function Welcome({
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-cream/10 blur-3xl" />
         <div className="relative">
           <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-cream/70">
-            {m.dashEyebrow}
+            {m.dashEyebrow}{outletName ? ` · ${outletName}` : ''}
           </p>
           <h1 className="mt-4 max-w-2xl font-serif text-4xl font-semibold leading-tight sm:text-5xl">
             {m.dashWelcome}, {name}.
           </h1>
           <p className="mt-4 max-w-lg text-sm leading-relaxed text-cream/75">
-            {m.dashRolePrefix} {isAdmin ? 'Admin' : 'Cashier'} {m.dashRoleSuffix}
+            {m.dashRolePrefix} {roleLabel} {m.dashRoleSuffix}
           </p>
           <div className="mt-8 inline-flex items-center gap-3 rounded-full border border-cream/15 bg-cream/10 px-4 py-2 backdrop-blur-sm">
             <span className="text-xs font-medium text-cream/80">{m.dashYourRole}</span>
             <span className="rounded-full bg-ember px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white">
-              {isAdmin ? 'Admin' : 'Cashier'}
+              {roleLabel}
             </span>
           </div>
         </div>
@@ -67,7 +77,7 @@ export async function Welcome({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-ember">
-                Today&apos;s Sales (IST)
+                Today&apos;s Sales (IST){outletName ? ` · ${outletName}` : ''}
               </p>
               <p className="mt-1 font-serif text-3xl font-semibold text-ink">
                 {money.format(Number(summary.total_sales))}

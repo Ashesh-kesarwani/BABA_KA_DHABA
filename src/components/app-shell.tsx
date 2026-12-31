@@ -1,37 +1,32 @@
-import { cookies } from 'next/headers'
 import type { ReactNode } from 'react'
 import { logout } from '@/app/dashboard/actions'
 import { getSessionProfile, isAdminOrManagerRole } from '@/lib/auth'
-import { MESSAGES, OUTLET_COOKIE } from '@/lib/i18n'
+import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
+import { resolveActiveOutlet } from '@/lib/outlet'
 import { PosNavbar } from '@/components/pos-navbar'
 
 export async function AppShell({ children }: { children: ReactNode }) {
-  const [session, lang, cookieStore] = await Promise.all([
+  const [session, lang] = await Promise.all([
     getSessionProfile(),
     getServerLang(),
-    cookies(),
   ])
   const isAdmin = session?.profile.role === 'admin'
   const isManagerOrAdmin = isAdminOrManagerRole(session?.profile.role)
   const m = MESSAGES[lang]
-  const activeOutletId = cookieStore.get(OUTLET_COOKIE)?.value ?? ''
-  let activeOutletName: string | null = null
-  if (session && activeOutletId) {
-    const { data } = await session.supabase
-      .from('outlets')
-      .select('name')
-      .eq('id', activeOutletId)
-      .maybeSingle()
-    if (data?.name) activeOutletName = String(data.name)
-  }
+  const outletCtx = session
+    ? await resolveActiveOutlet(session)
+    : { outlets: [], activeOutletId: null, activeOutletName: '', canSwitch: false, missingOutletSchema: false }
 
   return (
     <div className="min-h-screen bg-cream text-ink">
       <PosNavbar
         isAdmin={isAdmin}
         isManagerOrAdmin={isManagerOrAdmin}
-        activeOutletName={activeOutletName}
+        outlets={outletCtx.outlets}
+        activeOutletId={outletCtx.activeOutletId}
+        activeOutletName={outletCtx.activeOutletName}
+        canSwitchOutlet={outletCtx.canSwitch}
         labels={{
           posDashboard: m.posDashboard,
           posMenu: m.posMenu,

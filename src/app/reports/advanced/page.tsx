@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { SetupNotice } from '@/components/setup-notice'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
 import { cardClass, ghostButtonClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
 
@@ -67,15 +68,24 @@ export default async function AdvancedReportsPage({
   if (!session) redirect('/login')
   if (session.profile.role !== 'admin') redirect('/dashboard')
 
+  const outletCtx = await resolveActiveOutlet(session)
   const query = await searchParams
   const today = indiaToday()
   const from = typeof query.from === 'string' && isDate(query.from) ? query.from : shiftDate(today, -6)
   const to = typeof query.to === 'string' && isDate(query.to) ? query.to : today
 
-  const { data, error } =
+  let reportRes =
     from <= to
-      ? await session.supabase.rpc('get_advanced_reports', { p_from: from, p_to: to })
+      ? await session.supabase.rpc('get_advanced_reports', {
+          p_from: from,
+          p_to: to,
+          p_outlet_id: outletCtx.activeOutletId,
+        })
       : { data: null, error: null }
+  if (from <= to && reportRes.error?.code === 'PGRST202') {
+    reportRes = await session.supabase.rpc('get_advanced_reports', { p_from: from, p_to: to })
+  }
+  const { data, error } = reportRes
 
   const missingSchema = isMissingSchemaError(error)
   const report = (data ?? null) as AdvancedReport | null
@@ -88,7 +98,9 @@ export default async function AdvancedReportsPage({
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Analytics</p>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+            Analytics · {outletCtx.activeOutletName}
+          </p>
           <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
             GST &amp; advanced reports
           </h1>

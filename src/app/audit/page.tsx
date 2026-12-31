@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile, isAdminOrManagerRole } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
 import { VoidControls } from '@/components/void-controls'
 import {
@@ -79,6 +80,7 @@ export default async function AuditLogsPage({
   if (!isAdminOrManagerRole(session.profile.role)) redirect('/dashboard')
 
   const { supabase } = session
+  const outletCtx = await resolveActiveOutlet(session)
   const query = await searchParams
   const actionFilter = typeof query.action === 'string' && query.action ? query.action : 'all'
 
@@ -92,18 +94,27 @@ export default async function AuditLogsPage({
     logsQuery = logsQuery.eq('action', actionFilter)
   }
 
+  let pendingBillsQuery = supabase
+    .from('bills')
+    .select('id, bill_number, table_name, total, void_reason, void_requested_at')
+    .eq('status', 'void_requested')
+    .order('void_requested_at', { ascending: false })
+  let pendingOrdersQuery = supabase
+    .from('orders')
+    .select('id, order_type, order_number, customer_name, void_reason, void_requested_at')
+    .eq('status', 'void_requested')
+    .order('void_requested_at', { ascending: false })
+
+  if (outletCtx.activeOutletId) {
+    logsQuery = logsQuery.eq('outlet_id', outletCtx.activeOutletId)
+    pendingBillsQuery = pendingBillsQuery.eq('outlet_id', outletCtx.activeOutletId)
+    pendingOrdersQuery = pendingOrdersQuery.eq('outlet_id', outletCtx.activeOutletId)
+  }
+
   const [logsRes, pendingBillsRes, pendingOrdersRes, profilesRes] = await Promise.all([
     logsQuery,
-    supabase
-      .from('bills')
-      .select('id, bill_number, table_name, total, void_reason, void_requested_at')
-      .eq('status', 'void_requested')
-      .order('void_requested_at', { ascending: false }),
-    supabase
-      .from('orders')
-      .select('id, order_type, order_number, customer_name, void_reason, void_requested_at')
-      .eq('status', 'void_requested')
-      .order('void_requested_at', { ascending: false }),
+    pendingBillsQuery,
+    pendingOrdersQuery,
     supabase.from('profiles').select('id, full_name, role'),
   ])
 
@@ -122,7 +133,9 @@ export default async function AuditLogsPage({
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Security &amp; RBAC</p>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+            Security &amp; RBAC · {outletCtx.activeOutletName}
+          </p>
           <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
             Audit logs &amp; approvals
           </h1>

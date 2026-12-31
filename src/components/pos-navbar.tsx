@@ -5,9 +5,11 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { Brand } from '@/components/brand'
 import { LanguageToggle } from '@/components/language-toggle'
+import { OutletSwitcher } from '@/components/outlet-switcher'
 import { useTheme } from '@/components/theme-provider'
 import { LiquidMenuBackdrop } from '@/components/ui/liquid-menu-backdrop'
 import { CloseIcon, MenuIcon } from '@/components/website/icons'
+import type { OutletOption } from '@/lib/outlet'
 
 type NavLabels = {
   posDashboard: string
@@ -25,7 +27,10 @@ type NavLabels = {
 type PosNavbarProps = {
   isAdmin: boolean
   isManagerOrAdmin: boolean
-  activeOutletName: string | null
+  outlets: OutletOption[]
+  activeOutletId: string | null
+  activeOutletName: string
+  canSwitchOutlet: boolean
   labels: NavLabels
   logoutAction: () => Promise<void>
 }
@@ -33,7 +38,10 @@ type PosNavbarProps = {
 export function PosNavbar({
   isAdmin,
   isManagerOrAdmin,
+  outlets,
+  activeOutletId,
   activeOutletName,
+  canSwitchOutlet,
   labels,
   logoutAction,
 }: PosNavbarProps) {
@@ -77,14 +85,14 @@ export function PosNavbar({
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-8 sm:py-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Brand />
-          {activeOutletName && (
-            <Link
-              href="/hub"
-              className="hidden truncate rounded-full bg-moss/10 px-3 py-1 text-[11px] font-bold text-moss sm:inline-block"
-            >
-              {activeOutletName}
-            </Link>
-          )}
+          <div className="hidden sm:block">
+            <OutletSwitcher
+              outlets={outlets}
+              activeOutletId={activeOutletId}
+              activeOutletName={activeOutletName}
+              canSwitch={canSwitchOutlet}
+            />
+          </div>
         </div>
 
         <nav
@@ -217,6 +225,17 @@ export function PosNavbar({
         >
           <LiquidMenuBackdrop variant="drawer" />
           <div className="relative z-10">
+            {(activeOutletId || outlets.length > 0) && (
+              <div className="mb-3">
+                <OutletSwitcher
+                  outlets={outlets}
+                  activeOutletId={activeOutletId}
+                  activeOutletName={activeOutletName}
+                  canSwitch={canSwitchOutlet}
+                  compact
+                />
+              </div>
+            )}
             <nav aria-label="Mobile POS" className="grid grid-cols-2 gap-2">
               {allMobileLinks.map((link) => {
                 const active = isActive(link.href)

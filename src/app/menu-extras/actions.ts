@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { isValidKitchenStation } from '@/lib/kitchen-stations'
 
 async function requireAdmin() {
   const session = await getSessionProfile()
@@ -43,17 +44,55 @@ export async function addVariant(formData: FormData) {
   const menuItemId = String(formData.get('menu_item_id') ?? '').trim()
   const name = String(formData.get('name') ?? '').trim().slice(0, 40)
   const price = Math.max(0, Number(formData.get('price') ?? 0))
+  const stationRaw = String(formData.get('kitchen_station') ?? '').trim()
+  const kitchenStation = stationRaw && isValidKitchenStation(stationRaw) ? stationRaw : null
+
   if (!menuItemId || !name || !Number.isFinite(price)) redirect('/menu-extras?error=save')
 
-  const { error } = await supabase.from('menu_variants').insert({
+  let { error } = await supabase.from('menu_variants').insert({
     menu_item_id: menuItemId,
     name,
     price,
+    kitchen_station: kitchenStation,
   })
+
+  if (error?.code === '42703') {
+    const fallback = await supabase.from('menu_variants').insert({
+      menu_item_id: menuItemId,
+      name,
+      price,
+    })
+    error = fallback.error
+  }
+
   if (error) redirect('/menu-extras?error=save')
 
   revalidatePath('/menu-extras')
+  revalidatePath('/tables')
+  revalidatePath('/operations')
   redirect('/menu-extras?notice=variant')
+}
+
+export async function updateVariantStation(formData: FormData) {
+  const { supabase } = await requireAdmin()
+  const id = String(formData.get('id') ?? '').trim()
+  const stationRaw = String(formData.get('kitchen_station') ?? '').trim()
+  const kitchenStation = stationRaw && isValidKitchenStation(stationRaw) ? stationRaw : null
+
+  if (!id) redirect('/menu-extras?error=save')
+  if (stationRaw && !kitchenStation) redirect('/menu-extras?error=save')
+
+  const { error } = await supabase
+    .from('menu_variants')
+    .update({ kitchen_station: kitchenStation })
+    .eq('id', id)
+  if (error) redirect('/menu-extras?error=save')
+
+  revalidatePath('/menu-extras')
+  revalidatePath('/tables')
+  revalidatePath('/operations')
+  revalidatePath('/kitchen')
+  redirect('/menu-extras?notice=variant-station')
 }
 
 export async function deleteVariant(formData: FormData) {
@@ -71,7 +110,7 @@ export async function saveItemGstStation(formData: FormData) {
   const gstRaw = String(formData.get('gst_rate') ?? '').trim()
   const gstRate = gstRaw === '' ? null : Math.min(100, Math.max(0, Number(gstRaw)))
 
-  if (!menuItemId || !['kitchen', 'bar', 'dessert', 'bakery'].includes(station)) {
+  if (!menuItemId || !isValidKitchenStation(station)) {
     redirect('/menu-extras?error=save')
   }
 
@@ -86,5 +125,6 @@ export async function saveItemGstStation(formData: FormData) {
   revalidatePath('/menu-extras')
   revalidatePath('/kitchen')
   revalidatePath('/tables')
+  revalidatePath('/operations')
   redirect('/menu-extras?notice=meta')
 }

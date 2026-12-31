@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
-import { MESSAGES, OUTLET_COOKIE } from '@/lib/i18n'
+import { resolveActiveOutlet } from '@/lib/outlet'
+import { MESSAGES } from '@/lib/i18n'
+import { redirect } from 'next/navigation'
 import { getServerLang } from '@/lib/i18n-server'
 import { cardClass, ghostButtonClass, inputClass } from '@/app/menu/styles'
 import { switchOutlet } from './actions'
@@ -84,22 +84,16 @@ const PUBLIC_GUEST_LINKS = [
 ]
 
 export default async function HubPage() {
-  const [session, lang, cookieStore] = await Promise.all([
+  const [session, lang] = await Promise.all([
     getSessionProfile(),
     getServerLang(),
-    cookies(),
   ])
   if (!session) redirect('/login')
   const isAdmin = session.profile.role === 'admin'
   const m = MESSAGES[lang]
-  const activeOutletId = cookieStore.get(OUTLET_COOKIE)?.value ?? ''
-
-  const { data: outletsData } = await session.supabase
-    .from('outlets')
-    .select('id, name, city')
-    .eq('active', true)
-    .order('name')
-  const outlets = (outletsData ?? []) as { id: string; name: string; city: string }[]
+  const outletCtx = await resolveActiveOutlet(session)
+  const outlets = outletCtx.outlets
+  const activeOutletId = outletCtx.activeOutletId ?? ''
 
   const visibleCore = CORE_MODULES.filter((mod) => !mod.adminOnly || isAdmin)
   const visibleExpansion = EXPANSION_MODULES.filter((mod) => !mod.adminOnly || isAdmin)
@@ -115,13 +109,13 @@ export default async function HubPage() {
           <p className="mt-2 max-w-2xl text-sm text-ink/65">{m.hubSubtitle}</p>
         </div>
 
-        {outlets.length > 0 && (
+        {outletCtx.canSwitch && outlets.length > 0 && (
           <form action={switchOutlet} className="flex items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3 py-2">
+            <input type="hidden" name="return_to" value="/hub" />
             <label htmlFor="outlet_id" className="text-xs font-bold text-ink/60">
               {m.activeOutletLabel}:
             </label>
             <select id="outlet_id" name="outlet_id" defaultValue={activeOutletId} className={`${inputClass} py-1.5 text-xs`}>
-              <option value="">Main Outlet</option>
               {outlets.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}{o.city ? ` (${o.city})` : ''}

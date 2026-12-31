@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { cardClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
@@ -104,6 +105,7 @@ export default async function ReportsPage({
   const m = MESSAGES[lang]
 
   const { supabase } = session
+  const outletCtx = await resolveActiveOutlet(session)
   const query = await searchParams
   const today = getIndiaToday()
   const defaultFrom = shiftDate(today, -6)
@@ -120,9 +122,17 @@ export default async function ReportsPage({
     to = toInput || today
   }
 
-  const { data, error } = rangeError
+  let reportRes = rangeError
     ? { data: null, error: null }
-    : await supabase.rpc('get_sales_report', { p_from: from, p_to: to })
+    : await supabase.rpc('get_sales_report', {
+        p_from: from,
+        p_to: to,
+        p_outlet_id: outletCtx.activeOutletId,
+      })
+  if (!rangeError && reportRes.error?.code === 'PGRST202') {
+    reportRes = await supabase.rpc('get_sales_report', { p_from: from, p_to: to })
+  }
+  const { data, error } = reportRes
 
   const loadError = Boolean(error)
   const report = (data ?? null) as SalesReport | null
@@ -137,7 +147,9 @@ export default async function ReportsPage({
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Reports</p>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+            Reports · {outletCtx.activeOutletName}
+          </p>
           <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
             {m.reportsTitle}
           </h1>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { getOutletMenuAvailabilityMap, resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { MenuScreen } from './menu-screen'
@@ -41,10 +42,16 @@ export default async function MenuPage({
 
   const { supabase, profile } = session
   const isAdmin = profile.role === 'admin'
-  const [categoriesResult, itemsResult] = await Promise.all([
+  const outletCtx = await resolveActiveOutlet(session)
+  const [categoriesResult, itemsResult, availMap] = await Promise.all([
     supabase.from('menu_categories').select('id, name').order('name'),
     supabase.from('menu_items').select('id, category_id, name, price, available').order('name'),
+    getOutletMenuAvailabilityMap(supabase, outletCtx.activeOutletId),
   ])
+  const items = ((itemsResult.data ?? []) as MenuItem[]).map((item) => ({
+    ...item,
+    outletAvailable: availMap.has(item.id) ? availMap.get(item.id)! : item.available,
+  }))
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null
   const error = query.error
@@ -54,8 +61,10 @@ export default async function MenuPage({
   return (
     <MenuScreen
       categories={(categoriesResult.data ?? []) as Category[]}
-      items={(itemsResult.data ?? []) as MenuItem[]}
+      items={items}
       isAdmin={isAdmin}
+      activeOutletName={outletCtx.activeOutletName}
+      hasOutlet={Boolean(outletCtx.activeOutletId)}
       notice={notice}
       error={error}
       title={MESSAGES[lang].menuTitle}

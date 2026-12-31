@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { SetupNotice } from '@/components/setup-notice'
 import { getSessionProfile, isAdminOrManagerRole } from '@/lib/auth'
+import { resolveItemStation } from '@/lib/kitchen-stations'
+import { getOutletMenuAvailabilityMap, resolveActiveOutlet } from '@/lib/outlet'
 import { VoidControls } from '@/components/void-controls'
 import { rejectVoidRequestAction, voidOrderAction } from '@/app/billing/actions'
 import { MESSAGES } from '@/lib/i18n'
@@ -134,12 +136,43 @@ export default async function OperationsPage({
   const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   const { supabase } = session
+  const outletCtx = await resolveActiveOutlet(session)
+  const oid = outletCtx.activeOutletId
   const m = MESSAGES[lang]
 
   const query = await searchParams
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const errorMsg = typeof query.error === 'string' ? ERRORS[query.error] ?? ERRORS.save : undefined
   const errorDetail = typeof query.detail === 'string' ? query.detail : undefined
+
+  let tablesQ = supabase.from('tables').select('id, name').order('name')
+  let openOrdersQ = supabase.from('orders').select('id, table_id').eq('status', 'open').eq('order_type', 'dine_in')
+  let unifiedQuickQ = supabase
+    .from('orders')
+    .select('id, order_type, order_number, customer_name, phone, address, discount_type, discount_value, payment_mode, status, fulfillment_status')
+    .in('order_type', ['takeaway', 'delivery'])
+    .order('created_at', { ascending: false })
+    .limit(30)
+  let unifiedBillsQ = supabase.from('bills').select('id, order_id, bill_number, total')
+  let legacyQuickQ = supabase
+    .from('quick_orders')
+    .select('id, order_number, order_type, customer_name, items_summary, total_amount, payment_mode, status')
+    .order('created_at', { ascending: false })
+    .limit(20)
+  let legacyBillsQ = supabase.from('quick_bills').select('id, quick_order_id, bill_number')
+  let qrQ = supabase.from('qr_order_requests').select('*').order('created_at', { ascending: false }).limit(20)
+  let tasksQ = supabase.from('daily_tasks').select('*').order('created_at', { ascending: false })
+
+  if (oid) {
+    tablesQ = tablesQ.eq('outlet_id', oid)
+    openOrdersQ = openOrdersQ.eq('outlet_id', oid)
+    unifiedQuickQ = unifiedQuickQ.eq('outlet_id', oid)
+    unifiedBillsQ = unifiedBillsQ.eq('outlet_id', oid)
+    legacyQuickQ = legacyQuickQ.eq('outlet_id', oid)
+    legacyBillsQ = legacyBillsQ.eq('outlet_id', oid)
+    qrQ = qrQ.eq('outlet_id', oid)
+    tasksQ = tasksQ.eq('outlet_id', oid)
+  }
 
   const [
     tablesRes,
@@ -158,31 +191,40 @@ export default async function OperationsPage({
     gstStationRes,
     settingsRes,
     hasPinRes,
+    availMap,
   ] = await Promise.all([
-    supabase.from('tables').select('id, name').order('name'),
-    supabase.from('orders').select('id, table_id').eq('status', 'open').eq('order_type', 'dine_in'),
-    supabase
-      .from('orders')
-      .select('id, order_type, order_number, customer_name, phone, address, discount_type, discount_value, payment_mode, status, fulfillment_status')
-      .in('order_type', ['takeaway', 'delivery'])
-      .order('created_at', { ascending: false })
-      .limit(30),
+    tablesQ,
+    openOrdersQ,
+    unifiedQuickQ,
     supabase
       .from('order_items')
       .select('order_id, menu_item_id, item_name, unit_price, quantity, sent_quantity'),
-    supabase.from('bills').select('id, order_id, bill_number, total'),
-    supabase.from('quick_orders').select('id, order_number, order_type, customer_name, items_summary, total_amount, payment_mode, status').order('created_at', { ascending: false }).limit(20),
-    supabase.from('quick_bills').select('id, quick_order_id, bill_number'),
-    supabase.from('qr_order_requests').select('*').order('created_at', { ascending: false }).limit(20),
-    supabase.from('daily_tasks').select('*').order('created_at', { ascending: false }),
-    supabase.from('menu_items').select('id, name, price, category_id').eq('available', true).order('name'),
+    unifiedBillsQ,
+    legacyQuickQ,
+    legacyBillsQ,
+    qrQ,
+    tasksQ,
+    supabase.from('menu_items').select('id, name, price, category_id, available').order('name'),
     supabase.from('menu_categories').select('id, name'),
     supabase.from('menu_item_meta').select('menu_item_id, dietary_type'),
-    supabase.from('menu_variants').select('id, menu_item_id, name, price').order('price'),
+    supabase.from('menu_variants').select('id, menu_item_id, name, price, kitchen_station').order('price'),
     supabase.from('menu_item_gst_stations').select('menu_item_id, gst_rate, station'),
     supabase.from('settings').select('gst_rate, cashier_max_discount_pct').eq('id', 1).maybeSingle(),
     supabase.rpc('has_manager_pin'),
+    getOutletMenuAvailabilityMap(supabase, oid),
   ])
+
+  let variantData = (variantsRes.data ?? []) as {
+    id: string
+    menu_item_id: string
+    name: string
+    price: number
+    kitchen_station?: string | null
+  }[]
+  if (variantsRes.error?.code === '42703') {
+    const fb = await supabase.from('menu_variants').select('id, menu_item_id, name, price').order('price')
+    variantData = (fb.data ?? []) as typeof variantData
+  }
 
   let settingsRow = settingsRes.data as { gst_rate: number | string; cashier_max_discount_pct?: number | string } | null
   if (settingsRes.error?.code === '42703') {
@@ -213,28 +255,36 @@ export default async function OperationsPage({
       (x) => [x.menu_item_id, x],
     ),
   )
-  const variantMap = new Map<string, { id: string; name: string; price: number }[]>()
-  for (const v of (variantsRes.data ?? []) as { id: string; menu_item_id: string; name: string; price: number }[]) {
+  const variantMap = new Map<string, { id: string; name: string; price: number; kitchenStation: string }[]>()
+  for (const v of variantData) {
+    const parentStation = gstStationMap.get(v.menu_item_id)?.station
     const arr = variantMap.get(v.menu_item_id) ?? []
-    arr.push({ id: v.id, name: v.name, price: Number(v.price) })
+    arr.push({
+      id: v.id,
+      name: v.name,
+      price: Number(v.price),
+      kitchenStation: resolveItemStation(v.kitchen_station, parentStation),
+    })
     variantMap.set(v.menu_item_id, arr)
   }
 
   const quickMenuItems: QuickMenuItem[] = (
-    (menuItemsRes.data ?? []) as { id: string; name: string; price: number | string; category_id: string }[]
-  ).map((item) => {
-    const gs = gstStationMap.get(item.id)
-    return {
-      id: item.id,
-      name: item.name,
-      category: categoryMap.get(item.category_id) ?? 'Other',
-      price: Number(item.price),
-      gstRate: gs?.gst_rate !== null && gs?.gst_rate !== undefined ? Number(gs.gst_rate) : defaultGstRate,
-      station: gs?.station ?? 'kitchen',
-      dietaryType: dietMap.get(item.id) ?? 'veg',
-      variants: variantMap.get(item.id) ?? [],
-    }
-  })
+    (menuItemsRes.data ?? []) as { id: string; name: string; price: number | string; category_id: string; available: boolean }[]
+  )
+    .filter((item) => (availMap.has(item.id) ? availMap.get(item.id)! : item.available))
+    .map((item) => {
+      const gs = gstStationMap.get(item.id)
+      return {
+        id: item.id,
+        name: item.name,
+        category: categoryMap.get(item.category_id) ?? 'Other',
+        price: Number(item.price),
+        gstRate: gs?.gst_rate !== null && gs?.gst_rate !== undefined ? Number(gs.gst_rate) : defaultGstRate,
+        station: gs?.station ?? 'kitchen',
+        dietaryType: dietMap.get(item.id) ?? 'veg',
+        variants: variantMap.get(item.id) ?? [],
+      }
+    })
 
   const itemsByOrder = new Map<string, UnifiedOrderItem[]>()
   for (const row of (unifiedItemsRes.data ?? []) as UnifiedOrderItem[]) {
@@ -269,7 +319,9 @@ export default async function OperationsPage({
   return (
     <>
       <header className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Operations</p>
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+          Operations · {outletCtx.activeOutletName}
+        </p>
         <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
           {m.operationsTitle}
         </h1>

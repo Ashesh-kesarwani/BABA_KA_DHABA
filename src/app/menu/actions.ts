@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 
 const MENU_PATH = '/menu'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -151,4 +152,32 @@ export async function deleteItem(formData: FormData) {
   if (error) fail(writeError(error.code))
   if (!data?.length) fail('item_missing')
   done('item_deleted')
+}
+
+export async function toggleOutletMenuAvailability(formData: FormData) {
+  const session = await getSessionProfile()
+  if (!session) redirect('/login')
+  if (session.profile.role !== 'admin') fail('forbidden')
+
+  const menuItemId = readText(formData.get('menu_item_id'))
+  const nextAvailable = formData.get('available') === 'true'
+  if (!UUID_RE.test(menuItemId)) fail('item_missing')
+
+  const outletCtx = await resolveActiveOutlet(session)
+  if (!outletCtx.activeOutletId) fail('failed')
+
+  const { error } = await session.supabase
+    .from('outlet_menu_items')
+    .upsert({
+      outlet_id: outletCtx.activeOutletId,
+      menu_item_id: menuItemId,
+      available: nextAvailable,
+      updated_at: new Date().toISOString(),
+    })
+
+  if (error) fail(writeError(error.code))
+  revalidatePath(MENU_PATH)
+  revalidatePath('/tables')
+  revalidatePath('/operations')
+  redirect(`${MENU_PATH}?notice=item_updated`)
 }

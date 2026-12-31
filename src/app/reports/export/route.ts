@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 
 function csvCell(value: unknown) {
   const str = String(value ?? '')
@@ -26,10 +27,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid date range' }, { status: 400 })
   }
 
-  const { data, error } = await session.supabase.rpc('get_advanced_reports', {
+  const outletCtx = await resolveActiveOutlet(session)
+  let reportRes = await session.supabase.rpc('get_advanced_reports', {
     p_from: from,
     p_to: to,
+    p_outlet_id: outletCtx.activeOutletId,
   })
+  if (reportRes.error?.code === 'PGRST202') {
+    reportRes = await session.supabase.rpc('get_advanced_reports', {
+      p_from: from,
+      p_to: to,
+    })
+  }
+  const { data, error } = reportRes
   if (error || !data) {
     return NextResponse.json(
       { error: error?.message ?? 'Report unavailable' },

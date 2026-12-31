@@ -2,6 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile, isAdminOrManagerRole } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
+import {
+  KITCHEN_STATIONS,
+  STATION_META,
+  getStationBadgeClass,
+  getStationLabel,
+  isValidKitchenStation,
+} from '@/lib/kitchen-stations'
 import { VoidControls } from '@/components/void-controls'
 import { voidKotAction } from '@/app/billing/actions'
 import { MESSAGES } from '@/lib/i18n'
@@ -36,6 +44,8 @@ type KotRow = {
   kot_number: string
   table_name: string
   order_type?: string | null
+  station?: string | null
+  outlet_id?: string | null
   status: 'pending' | 'ready' | 'voided'
   created_at: string
 }
@@ -43,13 +53,16 @@ type KotRow = {
 type KotItemRow = {
   kot_id: string
   item_name: string
+  variant_name?: string | null
+  notes?: string | null
   quantity: number
   station?: string | null
 }
 
 type KotWithItems = KotRow & {
   orderType: 'dine_in' | 'takeaway' | 'delivery'
-  items: { item_name: string; quantity: number }[]
+  resolvedStation: string
+  items: { item_name: string; variant_name: string; notes: string; quantity: number; station: string }[]
 }
 
 const ORDER_TYPE_META: Record<string, { label: string; className: string }> = {
@@ -86,6 +99,9 @@ function KotCard({ kot, isPriv }: { kot: KotWithItems; isPriv: boolean }) {
             <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeMeta.className}`}>
               {typeMeta.label}
             </span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${getStationBadgeClass(kot.resolvedStation)}`}>
+              {getStationLabel(kot.resolvedStation)}
+            </span>
           </div>
           <h3 className="mt-1.5 font-serif text-2xl font-semibold text-ink">{kot.table_name}</h3>
           <p className="mt-1 text-xs text-ink/60">
@@ -105,14 +121,28 @@ function KotCard({ kot, isPriv }: { kot: KotWithItems; isPriv: boolean }) {
         </span>
       </header>
 
-      <ul className="mt-4 space-y-2">
+      <ul className="mt-4 space-y-2.5">
         {kot.items.map((item, index) => (
           <li
-            key={`${item.item_name}-${index}`}
-            className="flex items-center justify-between gap-3 text-sm"
+            key={`${item.item_name}-${item.variant_name}-${index}`}
+            className="flex items-start justify-between gap-3 text-sm"
           >
-            <span className="font-medium text-ink">{item.item_name}</span>
-            <span className="rounded-lg bg-cream px-2.5 py-1 text-xs font-bold text-ink">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-medium text-ink">{item.item_name}</span>
+                {item.variant_name && !item.item_name.includes(`(${item.variant_name})`) && (
+                  <span className="rounded-md bg-moss/10 px-1.5 py-0.5 text-[10px] font-bold text-moss">
+                    {item.variant_name}
+                  </span>
+                )}
+              </div>
+              {item.notes && (
+                <p className="mt-0.5 rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-900">
+                  Note: {item.notes}
+                </p>
+              )}
+            </div>
+            <span className="shrink-0 rounded-lg bg-cream px-2.5 py-1 text-xs font-bold text-ink">
               × {item.quantity}
             </span>
           </li>
@@ -161,20 +191,24 @@ export default async function KitchenPage({
   const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   const m = MESSAGES[lang]
-
   const { supabase, profile } = session
+  const outletCtx = await resolveActiveOutlet(session)
   const isPriv = isAdminOrManagerRole(profile.role)
-  const [kotsResult, itemsWithStationResult, menuItemsRes, stationsRes] = await Promise.all([
-    supabase
-      .from('kots')
-      .select('id, kot_number, table_name, order_type, status, created_at')
-      .order('created_at', { ascending: false }),
+
+  let kotQuery = supabase
+    .from('kots')
+    .select('id, kot_number, table_name, order_type, station, outlet_id, status, created_at')
+    .order('created_at', { ascending: false })
+  if (outletCtx.activeOutletId) {
+    kotQuery = kotQuery.eq('outlet_id', outletCtx.activeOutletId)
+  }
+
+  let [kotsResult, itemsResult] = await Promise.all([
+    kotQuery,
     supabase
       .from('kot_items')
-      .select('kot_id, item_name, quantity, station')
+      .select('kot_id, item_name, variant_name, notes, quantity, station')
       .order('created_at'),
-    supabase.from('menu_items').select('id, name'),
-    supabase.from('menu_item_gst_stations').select('menu_item_id, station'),
   ])
 
   let kotRowsData = (kotsResult.data ?? []) as KotRow[]
@@ -182,18 +216,18 @@ export default async function KitchenPage({
   if (kotsResult.error?.code === '42703') {
     const fallbackKots = await supabase
       .from('kots')
-      .select('id, kot_number, table_name, status, created_at')
+      .select('id, kot_number, table_name, order_type, status, created_at')
       .order('created_at', { ascending: false })
     kotRowsData = (fallbackKots.data ?? []) as KotRow[]
     kotRowsError = fallbackKots.error
   }
 
-  let itemsResultData = (itemsWithStationResult.data ?? []) as KotItemRow[]
-  let itemsResultError = itemsWithStationResult.error
-  if (itemsWithStationResult.error?.code === '42703') {
+  let itemsResultData = (itemsResult.data ?? []) as KotItemRow[]
+  let itemsResultError = itemsResult.error
+  if (itemsResult.error?.code === '42703') {
     const fallback = await supabase
       .from('kot_items')
-      .select('kot_id, item_name, quantity')
+      .select('kot_id, item_name, quantity, station')
       .order('created_at')
     itemsResultData = (fallback.data ?? []) as KotItemRow[]
     itemsResultError = fallback.error
@@ -201,7 +235,7 @@ export default async function KitchenPage({
 
   const query = await searchParams
   const stationFilter =
-    typeof query.station === 'string' && ['kitchen', 'bar', 'dessert', 'bakery'].includes(query.station)
+    typeof query.station === 'string' && isValidKitchenStation(query.station)
       ? query.station
       : 'all'
   const typeFilter =
@@ -216,33 +250,46 @@ export default async function KitchenPage({
     : null
   const loadError = Boolean(kotRowsError || itemsResultError)
 
-  const itemIdByName = new Map(
-    ((menuItemsRes.data ?? []) as { id: string; name: string }[]).map((mi) => [mi.name.toLowerCase(), mi.id]),
-  )
-  const stationByItemId = new Map(
-    ((stationsRes.data ?? []) as { menu_item_id: string; station: string }[]).map((s) => [s.menu_item_id, s.station]),
-  )
-
-  const itemsByKot = new Map<string, { item_name: string; quantity: number }[]>()
+  const itemsByKot = new Map<string, KotWithItems['items']>()
   for (const item of itemsResultData) {
-    if (stationFilter !== 'all') {
-      const storedStation = item.station
-      const fallbackId = itemIdByName.get(item.item_name.toLowerCase())
-      const st = storedStation ?? (fallbackId ? stationByItemId.get(fallbackId) ?? 'kitchen' : 'kitchen')
-      if (st !== stationFilter) continue
-    }
+    const st = item.station && isValidKitchenStation(item.station) ? item.station : 'kitchen'
     const list = itemsByKot.get(item.kot_id) ?? []
-    list.push({ item_name: item.item_name, quantity: item.quantity })
+    list.push({
+      item_name: item.item_name,
+      variant_name: item.variant_name ?? '',
+      notes: item.notes ?? '',
+      quantity: item.quantity,
+      station: st,
+    })
     itemsByKot.set(item.kot_id, list)
   }
 
   const kots: KotWithItems[] = kotRowsData
-    .map((kot) => ({
-      ...kot,
-      orderType: resolveOrderType(kot),
-      items: itemsByKot.get(kot.id) ?? [],
-    }))
-    .filter((kot) => (stationFilter === 'all' || kot.items.length > 0) && (typeFilter === 'all' || kot.orderType === typeFilter))
+    .map((kot) => {
+      const kotItems = itemsByKot.get(kot.id) ?? []
+      const resolvedStation =
+        kot.station && isValidKitchenStation(kot.station)
+          ? kot.station
+          : kotItems[0]?.station ?? 'kitchen'
+      const filteredItems =
+        stationFilter === 'all'
+          ? kotItems
+          : resolvedStation === stationFilter
+            ? kotItems
+            : kotItems.filter((i) => i.station === stationFilter)
+      return {
+        ...kot,
+        orderType: resolveOrderType(kot),
+        resolvedStation,
+        items: filteredItems,
+      }
+    })
+    .filter(
+      (kot) =>
+        (stationFilter === 'all' || kot.resolvedStation === stationFilter || kot.items.length > 0) &&
+        (typeFilter === 'all' || kot.orderType === typeFilter),
+    )
+
   const pendingKots = kots.filter((kot) => kot.status === 'pending')
   const readyKots = kots.filter((kot) => kot.status === 'ready')
   const voidedKots = kots.filter((kot) => kot.status === 'voided')
@@ -259,41 +306,47 @@ export default async function KitchenPage({
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Kitchen</p>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+            Kitchen · {outletCtx.activeOutletName}
+          </p>
           <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
             {m.kitchenTitle}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-            New KOTs appear here automatically. Mark pending KOTs as ready.
+            Station-routed KOTs appear live for this outlet. Variants and add-on notes are shown on every ticket.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <KitchenRealtime />
+          <KitchenRealtime outletId={outletCtx.activeOutletId} />
           <span className="rounded-full border border-ink/15 bg-white/70 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ink/65">
-            {profile.role === 'admin' ? 'Admin access' : 'Kitchen access'}
+            {profile.role === 'admin' ? 'Admin access' : profile.role === 'kitchen' ? 'Kitchen staff' : 'Kitchen access'}
           </span>
         </div>
       </header>
 
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
-          {[
-            { key: 'all', label: 'All Stations' },
-            { key: 'kitchen', label: 'Kitchen' },
-            { key: 'bar', label: 'Bar' },
-            { key: 'dessert', label: 'Dessert' },
-            { key: 'bakery', label: 'Bakery' },
-          ].map((st) => (
+          <Link
+            href={buildKitchenHref('all', typeFilter)}
+            className={
+              stationFilter === 'all'
+                ? 'rounded-full bg-ember px-4 py-1.5 text-xs font-bold text-cream'
+                : 'rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-bold text-ink/70 hover:border-ember hover:text-ember'
+            }
+          >
+            All Stations
+          </Link>
+          {KITCHEN_STATIONS.map((st) => (
             <Link
-              key={st.key}
-              href={buildKitchenHref(st.key, typeFilter)}
+              key={st}
+              href={buildKitchenHref(st, typeFilter)}
               className={
-                stationFilter === st.key
+                stationFilter === st
                   ? 'rounded-full bg-ember px-4 py-1.5 text-xs font-bold text-cream'
                   : 'rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-bold text-ink/70 hover:border-ember hover:text-ember'
               }
             >
-              {st.label}
+              {STATION_META[st].label}
             </Link>
           ))}
         </div>
@@ -322,7 +375,7 @@ export default async function KitchenPage({
 
       {loadError && (
         <p role="alert" className={errorClass}>
-          Could not load KOT data. Run the KOT SQL migration in Supabase and refresh the page.
+          Could not load KOT data. Run the Step 3 SQL migration in Supabase and refresh the page.
         </p>
       )}
       {notice && <p role="status" className={successClass}>{notice}</p>}
@@ -330,9 +383,9 @@ export default async function KitchenPage({
 
       {!loadError && kots.length === 0 && (
         <div className="rounded-[1.75rem] border border-dashed border-ink/15 bg-white/60 px-6 py-12 text-center">
-          <p className="font-serif text-2xl font-semibold">No KOTs yet.</p>
+          <p className="font-serif text-2xl font-semibold">No KOTs yet for this outlet/filter.</p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
-            Open a table, save an order, then click Send to Kitchen.
+            Open a table or create a takeaway/delivery order, then send items to the kitchen.
           </p>
         </div>
       )}

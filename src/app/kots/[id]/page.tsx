@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { getStationLabel } from '@/lib/kitchen-stations'
 import { PrintButton } from '@/app/bills/[id]/print-button'
 
 export const metadata: Metadata = { title: 'KOT' }
@@ -13,6 +14,7 @@ type Kot = {
   kot_number: string
   table_name: string
   order_type?: string | null
+  station?: string | null
   status: string
   created_at: string
 }
@@ -25,6 +27,8 @@ const ORDER_TYPE_LABELS: Record<string, string> = {
 
 type KotItem = {
   item_name: string
+  variant_name?: string | null
+  notes?: string | null
   quantity: number
 }
 
@@ -44,13 +48,13 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
   const { supabase } = session
   let { data: kotData, error: kotError } = await supabase
     .from('kots')
-    .select('id, kot_number, table_name, order_type, status, created_at')
+    .select('id, kot_number, table_name, order_type, station, status, created_at')
     .eq('id', id)
     .maybeSingle()
   if (kotError?.code === '42703') {
     const fallback = await supabase
       .from('kots')
-      .select('id, kot_number, table_name, status, created_at')
+      .select('id, kot_number, table_name, order_type, status, created_at')
       .eq('id', id)
       .maybeSingle()
     kotData = fallback.data as typeof kotData
@@ -67,11 +71,19 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
         : kot.table_name.toLowerCase().startsWith('delivery')
           ? 'delivery'
           : 'dine_in'
-  const { data: itemsData } = await supabase
+  let { data: itemsData, error: itemsError } = await supabase
     .from('kot_items')
-    .select('item_name, quantity')
+    .select('item_name, variant_name, notes, quantity')
     .eq('kot_id', id)
     .order('created_at')
+  if (itemsError?.code === '42703') {
+    const fb = await supabase
+      .from('kot_items')
+      .select('item_name, quantity')
+      .eq('kot_id', id)
+      .order('created_at')
+    itemsData = fb.data as typeof itemsData
+  }
   const items = (itemsData ?? []) as KotItem[]
   const totalQty = items.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -108,16 +120,20 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
               <span className="font-bold uppercase tracking-wider">{ORDER_TYPE_LABELS[resolvedOrderType] ?? 'Dine-In'}</span>
             </p>
             <p className="sm:text-right">
+              <span className="text-ink/60">Station: </span>
+              <span className="font-bold uppercase tracking-wider">{getStationLabel(kot.station)}</span>
+            </p>
+            <p>
               <span className="text-ink/60">Status: </span>
               <span className="font-semibold">
                 {kot.status === 'voided' ? 'Voided' : kot.status === 'ready' ? 'Ready' : 'Pending'}
               </span>
             </p>
-            <p>
+            <p className="sm:text-right">
               <span className="text-ink/60">Table / Ref: </span>
               <span className="font-semibold">{kot.table_name}</span>
             </p>
-            <p className="sm:text-right">
+            <p className="sm:col-span-2">
               <span className="text-ink/60">Time: </span>
               <span className="font-semibold">
                 {dateFormatter.format(new Date(kot.created_at))}
@@ -135,9 +151,17 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
               </thead>
               <tbody>
                 {items.map((item, index) => (
-                  <tr key={`${item.item_name}-${index}`} className="border-b border-dashed border-ink/10">
-                    <td className="py-3 pr-3 font-medium">{item.item_name}</td>
-                    <td className="py-3 text-right font-bold">{item.quantity}</td>
+                  <tr key={`${item.item_name}-${item.variant_name ?? ''}-${index}`} className="border-b border-dashed border-ink/10">
+                    <td className="py-3 pr-3 font-medium">
+                      <div>{item.item_name}</div>
+                      {item.variant_name && !item.item_name.includes(`(${item.variant_name})`) && (
+                        <div className="text-xs font-semibold text-moss">Variant: {item.variant_name}</div>
+                      )}
+                      {item.notes && (
+                        <div className="mt-0.5 text-xs font-semibold text-amber-800">Note: {item.notes}</div>
+                      )}
+                    </td>
+                    <td className="py-3 text-right align-top font-bold">{item.quantity}</td>
                   </tr>
                 ))}
               </tbody>

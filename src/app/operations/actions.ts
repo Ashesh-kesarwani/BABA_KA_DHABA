@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -41,7 +42,7 @@ export async function shiftTable(formData: FormData) {
 }
 
 export async function createQuickOrder(formData: FormData) {
-  const { supabase } = await requireStaff()
+  const session = await requireStaff()
   const orderType = String(formData.get('order_type') ?? 'takeaway')
   const customerName = String(formData.get('customer_name') ?? '').trim().slice(0, 80)
   const phone = String(formData.get('phone') ?? '').trim().slice(0, 20)
@@ -61,7 +62,7 @@ export async function createQuickOrder(formData: FormData) {
   if (!Number.isFinite(discountValue) || discountValue < 0) redirectError('quick-discount')
   if (!['cash', 'upi', 'card'].includes(paymentMode)) redirectError('quick-invalid')
 
-  let items: { menu_item_id: string; variant_id?: string; variant_name?: string; quantity: number }[] = []
+  let items: { menu_item_id: string; variant_id?: string; variant_name?: string; notes?: string; quantity: number }[] = []
   try {
     const parsed = JSON.parse(itemsRaw)
     if (Array.isArray(parsed)) items = parsed
@@ -71,7 +72,9 @@ export async function createQuickOrder(formData: FormData) {
 
   if (items.length === 0) redirectError('quick-empty')
 
-  const { error } = await supabase.rpc('create_quick_order_unified', {
+  const outletCtx = await resolveActiveOutlet(session)
+
+  const { error } = await session.supabase.rpc('create_quick_order_unified', {
     p_order_type: orderType,
     p_customer_name: customerName,
     p_phone: phone,
@@ -83,6 +86,7 @@ export async function createQuickOrder(formData: FormData) {
     p_send_kot: sendKot,
     p_override_pin: overridePin,
     p_discount_reason: discountReason,
+    p_outlet_id: outletCtx.activeOutletId,
   })
 
   if (error) {
@@ -234,14 +238,19 @@ export async function generateQuickBill(formData: FormData) {
 }
 
 export async function addTask(formData: FormData) {
-  const { supabase } = await requireStaff()
+  const session = await requireStaff()
+  const outletCtx = await resolveActiveOutlet(session)
   const title = String(formData.get('title') ?? '').trim().slice(0, 120)
   const shift = String(formData.get('shift') ?? 'opening')
   const assignedTo = String(formData.get('assigned_to') ?? '').trim().slice(0, 60)
   if (!title || !['opening', 'service', 'closing'].includes(shift)) {
     redirectError('save', 'Task title and shift are required.')
   }
-  const { error } = await supabase.from('daily_tasks').insert({ title, shift, assigned_to: assignedTo })
+  const { error } = await session.supabase.from('daily_tasks').insert(
+    outletCtx.activeOutletId
+      ? { title, shift, assigned_to: assignedTo, outlet_id: outletCtx.activeOutletId }
+      : { title, shift, assigned_to: assignedTo },
+  )
   if (error) redirectError('save', error.message)
   revalidatePath('/operations')
   redirect('/operations?notice=task-added')

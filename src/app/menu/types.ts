@@ -9,4 +9,5 @@ export type MenuItem = {
   name: string
   price: number | string
   available: boolean
+  outletAvailable?: boolean
 }

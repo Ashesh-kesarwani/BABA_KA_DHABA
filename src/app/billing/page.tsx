@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { updateGstRate } from './actions'
@@ -68,13 +69,19 @@ export default async function BillingPage({
 
   const { supabase, profile } = session
   const isAdmin = profile.role === 'admin'
+  const outletCtx = await resolveActiveOutlet(session)
+
+  let billsQuery = supabase
+    .from('bills')
+    .select('id, bill_number, table_name, order_type, status, total, payment_mode, created_at')
+    .order('created_at', { ascending: false })
+  if (outletCtx.activeOutletId) {
+    billsQuery = billsQuery.eq('outlet_id', outletCtx.activeOutletId)
+  }
 
   const [settingsResult, billsWithTypeResult] = await Promise.all([
     supabase.from('settings').select('gst_rate').eq('id', 1).maybeSingle(),
-    supabase
-      .from('bills')
-      .select('id, bill_number, table_name, order_type, status, total, payment_mode, created_at')
-      .order('created_at', { ascending: false }),
+    billsQuery,
   ])
 
   let billsResult = billsWithTypeResult

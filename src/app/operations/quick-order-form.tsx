@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { ManagerOverrideModal } from '@/components/manager-override-modal'
+import { getStationLabel } from '@/lib/kitchen-stations'
 import { inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
 import { createQuickOrder } from './actions'
 
@@ -14,7 +15,7 @@ export type QuickMenuItem = {
   gstRate: number
   station: string
   dietaryType: string
-  variants: { id: string; name: string; price: number }[]
+  variants: { id: string; name: string; price: number; kitchenStation?: string }[]
 }
 
 type CartLine = {
@@ -23,6 +24,7 @@ type CartLine = {
   variantId: string
   variantName: string
   label: string
+  notes: string
   unitPrice: number
   gstRate: number
   station: string
@@ -80,12 +82,16 @@ export function QuickOrderForm({
   const [discountReason, setDiscountReason] = useState('')
   const [overrideOpen, setOverrideOpen] = useState(false)
 
-  function addLine(item: QuickMenuItem, variant?: { id: string; name: string; price: number }) {
+  function addLine(
+    item: QuickMenuItem,
+    variant?: { id: string; name: string; price: number; kitchenStation?: string },
+  ) {
     const variantId = variant?.id ?? ''
     const variantName = variant?.name ?? ''
     const key = `${item.id}::${variantName.toLowerCase()}`
     const label = variantName ? `${item.name} (${variantName})` : item.name
     const unitPrice = variant ? Number(variant.price) : Number(item.price)
+    const station = variant?.kitchenStation ?? item.station
 
     setCart((prev) => {
       const existing = prev.find((line) => line.key === key)
@@ -102,13 +108,20 @@ export function QuickOrderForm({
           variantId,
           variantName,
           label,
+          notes: '',
           unitPrice,
           gstRate: item.gstRate,
-          station: item.station,
+          station,
           quantity: 1,
         },
       ]
     })
+  }
+
+  function updateNotes(key: string, notes: string) {
+    setCart((prev) =>
+      prev.map((line) => (line.key === key ? { ...line, notes: notes.slice(0, 200) } : line)),
+    )
   }
 
   function changeQty(key: string, delta: number) {
@@ -170,16 +183,12 @@ export function QuickOrderForm({
   const grandTotal = round2(taxable + cgst + sgst)
 
   const itemsJson = JSON.stringify(
-    cart.map((line) =>
-      line.variantId
-        ? {
-            menu_item_id: line.menuItemId,
-            variant_id: line.variantId,
-            variant_name: line.variantName,
-            quantity: line.quantity,
-          }
-        : { menu_item_id: line.menuItemId, quantity: line.quantity },
-    ),
+    cart.map((line) => ({
+      menu_item_id: line.menuItemId,
+      ...(line.variantId ? { variant_id: line.variantId, variant_name: line.variantName } : {}),
+      ...(line.notes.trim() ? { notes: line.notes.trim() } : {}),
+      quantity: line.quantity,
+    })),
   )
 
   return (
@@ -362,32 +371,42 @@ export function QuickOrderForm({
           ) : (
             <ul className="divide-y divide-dashed divide-ink/10">
               {cart.map((line) => (
-                <li key={line.key} className="flex items-center justify-between gap-2 py-2 text-xs">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-ink">{line.label}</p>
-                    <p className="text-[11px] text-ink/55">
-                      {money.format(line.unitPrice)} · GST {line.gstRate}% · {line.station}
-                    </p>
+                <li key={line.key} className="space-y-1.5 py-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-ink">{line.label}</p>
+                      <p className="text-[11px] text-ink/55">
+                        {money.format(line.unitPrice)} · GST {line.gstRate}% · {getStationLabel(line.station)}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => changeQty(line.key, -1)}
+                        aria-label={`Decrease ${line.label} quantity`}
+                        className="h-6 w-6 rounded-full border border-ink/15 bg-cream font-bold text-ink"
+                      >
+                        −
+                      </button>
+                      <span className="w-5 text-center font-mono font-bold">{line.quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => changeQty(line.key, 1)}
+                        aria-label={`Increase ${line.label} quantity`}
+                        className="h-6 w-6 rounded-full bg-ember font-bold text-white"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => changeQty(line.key, -1)}
-                      aria-label={`Decrease ${line.label} quantity`}
-                      className="h-6 w-6 rounded-full border border-ink/15 bg-cream font-bold text-ink"
-                    >
-                      −
-                    </button>
-                    <span className="w-5 text-center font-mono font-bold">{line.quantity}</span>
-                    <button
-                      type="button"
-                      onClick={() => changeQty(line.key, 1)}
-                      aria-label={`Increase ${line.label} quantity`}
-                      className="h-6 w-6 rounded-full bg-ember font-bold text-white"
-                    >
-                      +
-                    </button>
-                  </div>
+                  <input
+                    type="text"
+                    maxLength={200}
+                    value={line.notes}
+                    onChange={(e) => updateNotes(line.key, e.target.value)}
+                    placeholder="Add-ons / KOT note..."
+                    className="w-full rounded-lg border border-ink/12 bg-cream/30 px-2.5 py-1 text-[11px] text-ink placeholder:text-ink/40 focus:border-ember focus:outline-none"
+                  />
                 </li>
               ))}
             </ul>

@@ -4,15 +4,23 @@ import { SetupNotice } from '@/components/setup-notice'
 import { getSessionProfile } from '@/lib/auth'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
 import { cardClass, dangerButtonClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
-import { addVariant, deleteVariant, saveItemGstStation, saveItemMeta } from './actions'
+import {
+  addVariant,
+  deleteVariant,
+  saveItemGstStation,
+  saveItemMeta,
+  updateVariantStation,
+} from './actions'
+import { KITCHEN_STATIONS, STATION_META } from '@/lib/kitchen-stations'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 
 export const metadata: Metadata = { title: 'Menu Tags & Variants' }
 
 const NOTICES: Record<string, string> = {
-  meta: 'Item tag, description, and HSN saved.',
+  meta: 'Item tag, station, description, and HSN saved.',
   variant: 'Variant added.',
+  'variant-station': 'Variant kitchen station updated.',
   deleted: 'Variant deleted.',
 }
 
@@ -24,7 +32,13 @@ type MetaRow = {
   hsn_code: string
   prep_minutes: number | null
 }
-type VariantRow = { id: string; menu_item_id: string; name: string; price: number }
+type VariantRow = {
+  id: string
+  menu_item_id: string
+  name: string
+  price: number
+  kitchen_station?: string | null
+}
 type GstStationRow = { menu_item_id: string; gst_rate: number | null; station: string }
 
 export default async function MenuExtrasPage({
@@ -137,21 +151,59 @@ export default async function MenuExtrasPage({
                 </form>
 
                 <div className="mt-5 border-t border-ink/10 pt-4">
-                  <p className={labelClass}>Variants (Half / Full / Large)</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <p className={labelClass}>Variants (Half / Full / Large) &amp; Station Overrides</p>
+                  <p className="mt-1 text-[11px] text-ink/55">
+                    Leave station on &ldquo;Inherit parent&rdquo; to use the item&apos;s station, or pick a specific station to route this variant separately.
+                  </p>
+                  <div className="mt-2.5 space-y-2">
                     {variants.map((v) => (
-                      <form key={v.id} action={deleteVariant} className="inline-flex items-center gap-2 rounded-full border border-ink/12 bg-cream/60 px-3 py-1 text-xs">
-                        <input type="hidden" name="id" value={v.id} />
-                        <span className="font-semibold">{v.name}</span>
-                        <span className="font-mono text-moss">₹{Number(v.price).toFixed(2)}</span>
-                        <button type="submit" className={dangerButtonClass}>×</button>
-                      </form>
+                      <div
+                        key={v.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ink/12 bg-cream/60 px-3 py-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-ink">{v.name}</span>
+                          <span className="font-mono text-moss">₹{Number(v.price).toFixed(2)}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <form action={updateVariantStation} className="inline-flex items-center gap-1.5">
+                            <input type="hidden" name="id" value={v.id} />
+                            <select
+                              name="kitchen_station"
+                              defaultValue={v.kitchen_station ?? ''}
+                              className="rounded-lg border border-ink/15 bg-white px-2 py-1 text-[11px] font-semibold"
+                            >
+                              <option value="">Inherit ({STATION_META[(gstStation?.station as keyof typeof STATION_META) ?? 'kitchen']?.label ?? 'Main Kitchen'})</option>
+                              {KITCHEN_STATIONS.map((st) => (
+                                <option key={st} value={st}>
+                                  {STATION_META[st].label}
+                                </option>
+                              ))}
+                            </select>
+                            <button type="submit" className="rounded-lg border border-ink/15 bg-white px-2 py-1 text-[11px] font-bold hover:border-ember hover:text-ember">
+                              Save
+                            </button>
+                          </form>
+                          <form action={deleteVariant} className="inline-flex">
+                            <input type="hidden" name="id" value={v.id} />
+                            <button type="submit" className={dangerButtonClass}>×</button>
+                          </form>
+                        </div>
+                      </div>
                     ))}
                   </div>
                   <form action={addVariant} className="mt-3 flex flex-wrap items-center gap-2">
                     <input type="hidden" name="menu_item_id" value={item.id} />
                     <input name="name" required placeholder="Half / Full" className="w-36 rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-xs" />
                     <input name="price" type="number" step="0.01" min="0" required placeholder="Price ₹" className="w-28 rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-xs" />
+                    <select name="kitchen_station" defaultValue="" className="rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-xs font-semibold">
+                      <option value="">Inherit parent station</option>
+                      {KITCHEN_STATIONS.map((st) => (
+                        <option key={st} value={st}>
+                          {STATION_META[st].label}
+                        </option>
+                      ))}
+                    </select>
                     <button type="submit" disabled={missingSchema} className={`${primaryButtonClass} px-3 py-2 text-xs disabled:opacity-50`}>
                       Add Variant
                     </button>
@@ -161,12 +213,13 @@ export default async function MenuExtrasPage({
                 <form action={saveItemGstStation} className="mt-4 flex flex-wrap items-end gap-3 border-t border-ink/10 pt-4">
                   <input type="hidden" name="menu_item_id" value={item.id} />
                   <div>
-                    <label className={labelClass}>Kitchen Station</label>
+                    <label className={labelClass}>Default Kitchen Station</label>
                     <select name="station" defaultValue={gstStation?.station ?? 'kitchen'} className={`mt-1.5 ${inputClass} py-2 text-xs`}>
-                      <option value="kitchen">Main Kitchen</option>
-                      <option value="bar">Bar</option>
-                      <option value="dessert">Dessert</option>
-                      <option value="bakery">Bakery</option>
+                      {KITCHEN_STATIONS.map((st) => (
+                        <option key={st} value={st}>
+                          {STATION_META[st].label}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>

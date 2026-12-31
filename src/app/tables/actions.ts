@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 
 const TABLES_PATH = '/tables'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -16,11 +17,11 @@ function done(notice: string): never {
   redirect(`${TABLES_PATH}?notice=${notice}`)
 }
 
-async function requireAdmin() {
+async function requireAdminSession() {
   const session = await getSessionProfile()
   if (!session) redirect('/login')
   if (session.profile.role !== 'admin') fail('forbidden')
-  return session.supabase
+  return session
 }
 
 function readText(value: FormDataEntryValue | null) {
@@ -40,17 +41,20 @@ function tableError(code?: string) {
 }
 
 export async function createTable(formData: FormData) {
-  const supabase = await requireAdmin()
+  const session = await requireAdminSession()
   const name = readTableName(formData.get('name'))
   if (!name) fail('table_name')
 
-  const { error } = await supabase.from('tables').insert({ name })
+  const outletCtx = await resolveActiveOutlet(session)
+  const { error } = await session.supabase.from('tables').insert(
+    outletCtx.activeOutletId ? { name, outlet_id: outletCtx.activeOutletId } : { name },
+  )
   if (error) fail(tableError(error.code))
   done('table_added')
 }
 
 export async function updateTable(formData: FormData) {
-  const supabase = await requireAdmin()
+  const { supabase } = await requireAdminSession()
   const id = readText(formData.get('id'))
   const name = readTableName(formData.get('name'))
   if (!UUID_RE.test(id)) fail('table_missing')
@@ -67,7 +71,7 @@ export async function updateTable(formData: FormData) {
 }
 
 export async function deleteTable(formData: FormData) {
-  const supabase = await requireAdmin()
+  const { supabase } = await requireAdminSession()
   const id = readText(formData.get('id'))
   if (!UUID_RE.test(id)) fail('table_missing')
 
@@ -81,7 +85,13 @@ export async function deleteTable(formData: FormData) {
   done('table_deleted')
 }
 
-type CartLine = { menu_item_id: string; quantity: number; variant_name?: string }
+type CartLine = {
+  menu_item_id: string
+  quantity: number
+  variant_id?: string
+  variant_name?: string
+  notes?: string
+}
 
 function parseCart(raw: FormDataEntryValue | null): CartLine[] | null {
   let parsed: unknown
@@ -96,20 +106,29 @@ function parseCart(raw: FormDataEntryValue | null): CartLine[] | null {
   const lines: CartLine[] = []
   for (const entry of parsed) {
     if (!entry || typeof entry !== 'object') return null
-    const item = entry as { menu_item_id?: unknown; quantity?: unknown; variant_name?: unknown }
+    const item = entry as {
+      menu_item_id?: unknown
+      quantity?: unknown
+      variant_id?: unknown
+      variant_name?: unknown
+      notes?: unknown
+    }
     const id = typeof item.menu_item_id === 'string' ? item.menu_item_id : ''
+    const variantId =
+      typeof item.variant_id === 'string' && UUID_RE.test(item.variant_id) ? item.variant_id : ''
     const variantName =
       typeof item.variant_name === 'string' ? item.variant_name.trim().slice(0, 40) : ''
+    const notes = typeof item.notes === 'string' ? item.notes.trim().slice(0, 200) : ''
     const quantity = typeof item.quantity === 'number' ? item.quantity : NaN
     if (!UUID_RE.test(id) || !Number.isInteger(quantity) || quantity < 1 || quantity > 999) return null
     const key = `${id}::${variantName}`
     if (seen.has(key)) return null
     seen.add(key)
-    lines.push(
-      variantName
-        ? { menu_item_id: id, quantity, variant_name: variantName }
-        : { menu_item_id: id, quantity },
-    )
+    const line: CartLine = { menu_item_id: id, quantity }
+    if (variantId) line.variant_id = variantId
+    if (variantName) line.variant_name = variantName
+    if (notes) line.notes = notes
+    lines.push(line)
   }
   return lines
 }

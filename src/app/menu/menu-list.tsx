@@ -1,4 +1,4 @@
-import { deleteCategory, deleteItem } from './actions'
+import { deleteCategory, deleteItem, toggleOutletMenuAvailability } from './actions'
 import { CategoryEditForm, EditItemForm } from './menu-forms'
 import { cardClass, dangerButtonClass, detailsSummaryClass } from './styles'
 import type { Category, MenuItem } from './types'
@@ -32,11 +32,16 @@ function ItemCard({
   item,
   categories,
   isAdmin,
+  hasOutlet,
+  activeOutletName,
 }: {
   item: MenuItem
   categories: Category[]
   isAdmin: boolean
+  hasOutlet?: boolean
+  activeOutletName?: string
 }) {
+  const outletAvailable = item.outletAvailable ?? item.available
   return (
     <li className="rounded-2xl border border-ink/10 bg-cream/35 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -47,13 +52,29 @@ function ItemCard({
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={
-              item.available
+              outletAvailable
                 ? 'rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 ring-1 ring-inset ring-amber-600/25'
                 : 'rounded-full bg-ink/5 px-2.5 py-1 text-[11px] font-bold text-ink/65 ring-1 ring-inset ring-ink/10'
             }
           >
-            {item.available ? 'Available: Yes' : 'Available: No'}
+            {hasOutlet && activeOutletName
+              ? `${activeOutletName}: ${outletAvailable ? 'In Stock' : 'Out'}`
+              : outletAvailable
+                ? 'Available: Yes'
+                : 'Available: No'}
           </span>
+          {isAdmin && hasOutlet && (
+            <form action={toggleOutletMenuAvailability}>
+              <input type="hidden" name="menu_item_id" value={item.id} />
+              <input type="hidden" name="available" value={String(!outletAvailable)} />
+              <button
+                type="submit"
+                className="rounded-xl border border-ink/15 bg-white px-2.5 py-1 text-[11px] font-bold text-ink transition hover:border-ember hover:text-ember"
+              >
+                {outletAvailable ? 'Pause Here' : 'Enable Here'}
+              </button>
+            </form>
+          )}
           {isAdmin && (
             <form action={deleteItem}>
               <input type="hidden" name="id" value={item.id} />
@@ -81,11 +102,15 @@ function CategoryCard({
   categories,
   items,
   isAdmin,
+  hasOutlet,
+  activeOutletName,
 }: {
   category: Category
   categories: Category[]
   items: MenuItem[]
   isAdmin: boolean
+  hasOutlet?: boolean
+  activeOutletName?: string
 }) {
   return (
     <section className={cardClass}>
@@ -127,7 +152,14 @@ function CategoryCard({
       ) : (
         <ul className="mt-5 space-y-3">
           {items.map((item) => (
-            <ItemCard key={item.id} item={item} categories={categories} isAdmin={isAdmin} />
+            <ItemCard
+              key={item.id}
+              item={item}
+              categories={categories}
+              isAdmin={isAdmin}
+              hasOutlet={hasOutlet}
+              activeOutletName={activeOutletName}
+            />
           ))}
         </ul>
       )}
@@ -139,10 +171,14 @@ export function MenuList({
   categories,
   items,
   isAdmin,
+  hasOutlet,
+  activeOutletName,
 }: {
   categories: Category[]
   items: MenuItem[]
   isAdmin: boolean
+  hasOutlet?: boolean
+  activeOutletName?: string
 }) {
   if (categories.length === 0) return <EmptyMenu isAdmin={isAdmin} />
 
@@ -155,6 +191,8 @@ export function MenuList({
           categories={categories}
           items={items.filter((item) => item.category_id === category.id)}
           isAdmin={isAdmin}
+          hasOutlet={hasOutlet}
+          activeOutletName={activeOutletName}
         />
       ))}
     </div>

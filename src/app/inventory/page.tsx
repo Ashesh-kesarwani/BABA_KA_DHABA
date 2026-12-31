@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { saveStock } from './actions'
@@ -23,12 +24,20 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const m = MESSAGES[lang]
 
   const { supabase } = session
-  const { data: stocks } = await supabase.from('stock_items').select('*').order('name')
+  const outletCtx = await resolveActiveOutlet(session)
+  let stocksQuery = supabase.from('stock_items').select('*').order('name')
+  if (outletCtx.activeOutletId) {
+    stocksQuery = stocksQuery.eq('outlet_id', outletCtx.activeOutletId)
+  }
+  const { data: stocks } = await stocksQuery
   const { data: menuItems } = await supabase.from('menu_items').select('id, name')
 
   return (
     <>
       <header className="mb-8">
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+          {outletCtx.activeOutletName}
+        </p>
         <h1 className="font-serif text-4xl font-semibold">{m.inventoryTitle}</h1>
         <p className="mt-2 text-ink/65">Manage stock levels and monitor low-stock alerts.</p>
       </header>

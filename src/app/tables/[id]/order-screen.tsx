@@ -3,15 +3,19 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { useFormStatus } from 'react-dom'
+import { getStationLabel } from '@/lib/kitchen-stations'
 import { saveOrder, sendToKitchen } from '../actions'
 import { cardClass } from '@/app/menu/styles'
-import type { AvailableMenuItem, OrderItem } from '../types'
+import type { AvailableMenuItem, AvailableMenuVariant, OrderItem } from '../types'
 
 type CartLine = {
   key: string
   menuItemId: string
+  variantId: string
   variantName: string
   name: string
+  notes: string
+  station?: string
   price: number
   quantity: number
 }
@@ -93,8 +97,10 @@ export function OrderScreen({
             {
               key: `${item.menu_item_id}::${item.variant_name ?? ''}`,
               menuItemId: item.menu_item_id,
+              variantId: item.variant_id ?? '',
               variantName: item.variant_name ?? '',
               name: item.item_name,
+              notes: item.notes ?? '',
               price: Number(item.unit_price),
               quantity: item.quantity,
             },
@@ -103,11 +109,13 @@ export function OrderScreen({
     ),
   )
 
-  function addItem(item: AvailableMenuItem, variant?: { name: string; price: number }) {
+  function addItem(item: AvailableMenuItem, variant?: AvailableMenuVariant) {
+    const variantId = variant?.id ?? ''
     const variantName = variant?.name ?? ''
     const key = `${item.id}::${variantName}`
     const label = variantName ? `${item.name} (${variantName})` : item.name
     const price = variant ? Number(variant.price) : Number(item.price)
+    const station = variant?.kitchen_station ?? item.station ?? 'kitchen'
 
     setCart((prev) => {
       const existing = prev.find((line) => line.key === key)
@@ -116,8 +124,14 @@ export function OrderScreen({
           line.key === key ? { ...line, quantity: Math.min(999, line.quantity + 1) } : line,
         )
       }
-      return [...prev, { key, menuItemId: item.id, variantName, name: label, price, quantity: 1 }]
+      return [...prev, { key, menuItemId: item.id, variantId, variantName, name: label, notes: '', station, price, quantity: 1 }]
     })
+  }
+
+  function updateNotes(key: string, notes: string) {
+    setCart((prev) =>
+      prev.map((line) => (line.key === key ? { ...line, notes: notes.slice(0, 200) } : line)),
+    )
   }
 
   function changeQty(key: string, delta: number) {
@@ -139,11 +153,13 @@ export function OrderScreen({
   }
 
   const payload = JSON.stringify(
-    cart.map((line) =>
-      line.variantName
-        ? { menu_item_id: line.menuItemId, variant_name: line.variantName, quantity: line.quantity }
-        : { menu_item_id: line.menuItemId, quantity: line.quantity },
-    ),
+    cart.map((line) => ({
+      menu_item_id: line.menuItemId,
+      ...(line.variantId ? { variant_id: line.variantId } : {}),
+      ...(line.variantName ? { variant_name: line.variantName } : {}),
+      ...(line.notes.trim() ? { notes: line.notes.trim() } : {}),
+      quantity: line.quantity,
+    })),
   )
   const emptyNewOrder = cart.length === 0 && !hasSavedOrder
 
@@ -233,12 +249,15 @@ export function OrderScreen({
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {item.variants.map((v) => (
                                 <button
-                                  key={v.name}
+                                  key={v.id}
                                   type="button"
                                   onClick={() => addItem(item, v)}
                                   className="rounded-lg border border-moss/25 bg-moss/5 px-2.5 py-1 text-[11px] font-bold text-moss transition hover:bg-moss hover:text-white"
                                 >
                                   + {v.name} {formatPrice(v.price)}
+                                  {v.kitchen_station && v.kitchen_station !== (item.station ?? 'kitchen')
+                                    ? ` · ${getStationLabel(v.kitchen_station)}`
+                                    : ''}
                                 </button>
                               ))}
                             </div>
@@ -295,6 +314,7 @@ export function OrderScreen({
                       <p className="text-sm font-semibold text-ink">{line.name}</p>
                       <p className="mt-0.5 text-xs font-bold text-moss">
                         {formatPrice(line.price)} each
+                        {line.station ? ` · ${getStationLabel(line.station)}` : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -319,6 +339,14 @@ export function OrderScreen({
                       </button>
                     </div>
                   </div>
+                  <input
+                    type="text"
+                    maxLength={200}
+                    value={line.notes}
+                    onChange={(e) => updateNotes(line.key, e.target.value)}
+                    placeholder="Add-ons / KOT note (e.g. Less spicy, extra butter)"
+                    className="mt-2.5 w-full rounded-xl border border-ink/12 bg-white px-3 py-1.5 text-xs text-ink placeholder:text-ink/40 focus:border-ember focus:outline-none"
+                  />
                   <p className="mt-2 text-right text-xs font-bold text-ink/60">
                     {formatPrice(line.price * line.quantity)}
                   </p>

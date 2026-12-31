@@ -12,7 +12,13 @@ import {
   labelClass,
   primaryButtonClass,
 } from '@/app/menu/styles'
-import { createCashier, deleteCashier, updateRbacSettings, updateStaffRole } from './actions'
+import {
+  assignStaffOutlet,
+  createCashier,
+  deleteCashier,
+  updateRbacSettings,
+  updateStaffRole,
+} from './actions'
 
 export const metadata: Metadata = { title: 'Staff' }
 
@@ -26,6 +32,7 @@ const NOTICES: Record<string, string> = {
   deleted: 'Cashier account deleted.',
   'rbac-updated': 'RBAC discount threshold and override PIN settings updated.',
   'role-updated': 'Staff role updated and recorded in audit logs.',
+  'outlet-updated': 'Staff assigned outlet updated and logged.',
 }
 
 const ERRORS: Record<string, string> = {
@@ -38,7 +45,8 @@ const ERRORS: Record<string, string> = {
   threshold: 'Cashier max discount must be between 0 and 100%.',
   'pin-format': 'Manager Override PIN must be 4–8 digits.',
   'rbac-save': 'Could not update RBAC settings. Make sure the Step 2 SQL migration is run.',
-  'role-update': 'Could not update staff role. Make sure the Step 2 SQL migration is run.',
+  'role-update': 'Could not update staff role. Make sure the Step 2/3 SQL migrations are run.',
+  'outlet-update': 'Could not update staff outlet. Make sure the Step 3 SQL migration is run.',
   'has-records': 'This Cashier cannot be deleted because they have existing orders, KOTs, or bills.',
   create: 'Could not create Cashier account. Please try again.',
 }
@@ -47,6 +55,7 @@ type StaffProfile = {
   id: string
   full_name: string | null
   role: string
+  outlet_id?: string | null
   created_at: string
 }
 
@@ -64,10 +73,10 @@ export default async function StaffPage({
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const error = typeof query.error === 'string' ? ERRORS[query.error] : undefined
 
-  const [{ data: profiles, error: loadError }, settingsRes, hasPinRes] = await Promise.all([
+  const [profilesRes, settingsRes, hasPinRes, outletsRes] = await Promise.all([
     session.supabase
       .from('profiles')
-      .select('id, full_name, role, created_at')
+      .select('id, full_name, role, outlet_id, created_at')
       .order('created_at', { ascending: true }),
     session.supabase
       .from('settings')
@@ -75,7 +84,20 @@ export default async function StaffPage({
       .eq('id', 1)
       .maybeSingle(),
     session.supabase.rpc('has_manager_pin'),
+    session.supabase.from('outlets').select('id, name, city').eq('active', true).order('created_at'),
   ])
+  let profiles = profilesRes.data as StaffProfile[] | null
+  let loadError = profilesRes.error
+  if (profilesRes.error?.code === '42703') {
+    const fb = await session.supabase
+      .from('profiles')
+      .select('id, full_name, role, created_at')
+      .order('created_at', { ascending: true })
+    profiles = fb.data as StaffProfile[] | null
+    loadError = fb.error
+  }
+  const outlets = (outletsRes.data ?? []) as { id: string; name: string; city: string }[]
+  const missingOutletCol = Boolean(profilesRes.error?.code === '42703')
   const cashierMaxDiscountPct = Number(
     (settingsRes.data as { cashier_max_discount_pct?: number | string } | null)?.cashier_max_discount_pct ?? 0,
   )
@@ -289,6 +311,7 @@ export default async function StaffPage({
               {staff.map((member) => {
                 const isAdminMember = member.role === 'admin'
                 const isManagerMember = member.role === 'manager'
+                const isKitchenMember = member.role === 'kitchen'
                 const email = emailById.get(member.id)
                 const joined = dateFormatter.format(new Date(member.created_at))
 
@@ -306,10 +329,18 @@ export default async function StaffPage({
                               ? 'bg-ember/15 text-ember'
                               : isManagerMember
                                 ? 'bg-amber-100 text-amber-800'
-                                : 'bg-moss/10 text-moss'
+                                : isKitchenMember
+                                  ? 'bg-orange-100 text-orange-800'
+                                  : 'bg-moss/10 text-moss'
                           }`}
                         >
-                          {isAdminMember ? 'Admin' : isManagerMember ? 'Manager' : 'Cashier'}
+                          {isAdminMember
+                            ? 'Admin'
+                            : isManagerMember
+                              ? 'Manager'
+                              : isKitchenMember
+                                ? 'Kitchen'
+                                : 'Cashier'}
                         </span>
                       </div>
                       {email && <p className="mt-0.5 truncate text-xs text-ink/65">{email}</p>}
@@ -317,26 +348,52 @@ export default async function StaffPage({
                     </div>
 
                     {isAdminMember ? (
-                      <span className="text-xs font-medium text-ink/40">Protected</span>
+                      <span className="text-xs font-medium text-ink/40">All outlets</span>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
-                        {!missingRbacMigration && (
-                          <form action={updateStaffRole} className="flex items-center gap-1.5">
+                        {!missingOutletCol && outlets.length > 0 && (
+                          <form action={assignStaffOutlet} className="flex items-center gap-1.5">
                             <input type="hidden" name="id" value={member.id} />
-                            <input
-                              type="hidden"
-                              name="role"
-                              value={isManagerMember ? 'cashier' : 'manager'}
-                            />
+                            <select
+                              name="outlet_id"
+                              defaultValue={member.outlet_id ?? outlets[0]?.id ?? ''}
+                              className="rounded-xl border border-ink/15 bg-cream/40 px-2.5 py-1.5 text-[11px] font-semibold"
+                            >
+                              {outlets.map((o) => (
+                                <option key={o.id} value={o.id}>
+                                  {o.name}
+                                </option>
+                              ))}
+                            </select>
                             <button
                               type="submit"
                               className="rounded-xl border border-ink/15 bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink transition hover:border-ember hover:text-ember"
                             >
-                              {isManagerMember ? 'Make Cashier' : 'Make Manager'}
+                              Assign
                             </button>
                           </form>
                         )}
-                        {hasAdminKey && !isManagerMember && (
+                        {!missingRbacMigration && (
+                          <form action={updateStaffRole} className="flex items-center gap-1.5">
+                            <input type="hidden" name="id" value={member.id} />
+                            <select
+                              name="role"
+                              defaultValue={member.role}
+                              className="rounded-xl border border-ink/15 bg-cream/40 px-2.5 py-1.5 text-[11px] font-semibold"
+                            >
+                              <option value="cashier">Cashier</option>
+                              <option value="kitchen">Kitchen</option>
+                              <option value="manager">Manager</option>
+                            </select>
+                            <button
+                              type="submit"
+                              className="rounded-xl border border-ink/15 bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink transition hover:border-ember hover:text-ember"
+                            >
+                              Set Role
+                            </button>
+                          </form>
+                        )}
+                        {hasAdminKey && member.role === 'cashier' && (
                           <details className="text-right">
                             <summary className={detailsSummaryClass}>Delete</summary>
                             <form action={deleteCashier} className="mt-2 flex items-center gap-2">

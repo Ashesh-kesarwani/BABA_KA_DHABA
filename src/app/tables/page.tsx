@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { TablesScreen } from './tables-screen'
@@ -33,10 +34,22 @@ export default async function TablesPage({
 
   const { supabase, profile } = session
   const isAdmin = profile.role === 'admin'
-  const [tablesResult, ordersResult] = await Promise.all([
-    supabase.from('tables').select('id, name').order('name'),
-    supabase.from('orders').select('id, table_id').eq('status', 'open').eq('order_type', 'dine_in'),
-  ])
+  const outletCtx = await resolveActiveOutlet(session)
+
+  let tablesQuery = supabase.from('tables').select('id, name').order('name')
+  let ordersQuery = supabase.from('orders').select('id, table_id').eq('status', 'open').eq('order_type', 'dine_in')
+  if (outletCtx.activeOutletId) {
+    tablesQuery = tablesQuery.eq('outlet_id', outletCtx.activeOutletId)
+    ordersQuery = ordersQuery.eq('outlet_id', outletCtx.activeOutletId)
+  }
+
+  let [tablesResult, ordersResult] = await Promise.all([tablesQuery, ordersQuery])
+  if (tablesResult.error?.code === '42703') {
+    ;[tablesResult, ordersResult] = await Promise.all([
+      supabase.from('tables').select('id, name').order('name'),
+      supabase.from('orders').select('id, table_id').eq('status', 'open').eq('order_type', 'dine_in'),
+    ])
+  }
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null
   const error = query.error

@@ -104,7 +104,7 @@ export async function updateStaffRole(formData: FormData) {
   const session = await requireAdmin()
   const id = String(formData.get('id') ?? '').trim()
   const role = String(formData.get('role') ?? '').trim()
-  if (!UUID_PATTERN.test(id) || (role !== 'manager' && role !== 'cashier')) {
+  if (!UUID_PATTERN.test(id) || (role !== 'manager' && role !== 'cashier' && role !== 'kitchen')) {
     redirect('/staff?error=invalid')
   }
 
@@ -117,4 +117,23 @@ export async function updateStaffRole(formData: FormData) {
   revalidatePath('/staff')
   revalidatePath('/audit')
   redirect('/staff?notice=role-updated')
+}
+
+export async function assignStaffOutlet(formData: FormData) {
+  const session = await requireAdmin()
+  const id = String(formData.get('id') ?? '').trim()
+  const outletId = String(formData.get('outlet_id') ?? '').trim()
+  if (!UUID_PATTERN.test(id) || !UUID_PATTERN.test(outletId)) {
+    redirect('/staff?error=invalid')
+  }
+
+  const { error } = await session.supabase.rpc('assign_staff_outlet', {
+    p_profile_id: id,
+    p_outlet_id: outletId,
+  })
+  if (error) redirect('/staff?error=outlet-update')
+
+  revalidatePath('/staff')
+  revalidatePath('/audit')
+  redirect('/staff?notice=outlet-updated')
 }
