@@ -70,6 +70,19 @@ const EXPANSION_MODULES: ModuleCard[] = [
     managerOrAdmin: true,
   },
   {
+    href: '/staff-ops',
+    title: 'Attendance & Payroll',
+    desc: 'Daily staff attendance, shifts, auto-payroll & salary expense sync',
+    tag: 'HR',
+    managerOrAdmin: true,
+  },
+  {
+    href: '/tasks',
+    title: 'Daily Tasks Board',
+    desc: 'Opening, kitchen, cleaning, closing checklists & completion progress',
+    tag: 'Shift',
+  },
+  {
     href: '/reports/advanced',
     title: 'GST & CSV Reports',
     desc: 'Tax summary, hourly IST sales, staff sales & CSV export',

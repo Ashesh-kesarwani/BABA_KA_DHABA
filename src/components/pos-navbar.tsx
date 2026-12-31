@@ -61,12 +61,14 @@ export function PosNavbar({
     { href: '/tables', label: labels.posTables },
     { href: '/kitchen', label: labels.posKitchen },
     { href: '/billing', label: labels.posBilling },
+    { href: '/tasks', label: 'Tasks' },
     { href: '/hub', label: labels.posModules },
   ]
 
   const adminLinks = isManagerOrAdmin
     ? [
         { href: '/accounting', label: 'Accounting & GST', desc: 'Expenses, daybook & GSTR-1' },
+        { href: '/staff-ops', label: 'Attendance & Payroll', desc: 'Shifts, salaries & expense sync' },
         { href: '/audit', label: 'Audit Logs', desc: 'Overrides, voids & alerts' },
         { href: '/inventory', label: labels.posInventory, desc: 'Stock, recipes & alerts' },
         ...(isAdmin
