@@ -7,6 +7,7 @@ type MenuScreenProps = {
   categories: Category[]
   items: MenuItem[]
   isAdmin: boolean
+  canManageRecipes?: boolean
   activeOutletName?: string
   hasOutlet?: boolean
   notice: string | null
@@ -24,6 +25,7 @@ export function MenuScreen({
   categories,
   items,
   isAdmin,
+  canManageRecipes,
   activeOutletName,
   hasOutlet,
   notice,
@@ -111,7 +113,14 @@ export function MenuScreen({
             </div>
           )}
 
-          <MenuList categories={categories} items={items} isAdmin={isAdmin} hasOutlet={hasOutlet} activeOutletName={activeOutletName} />
+          <MenuList
+            categories={categories}
+            items={items}
+            isAdmin={isAdmin}
+            canManageRecipes={canManageRecipes ?? isAdmin}
+            hasOutlet={hasOutlet}
+            activeOutletName={activeOutletName}
+          />
         </>
       )}
     </>

@@ -66,10 +66,10 @@ export function PosNavbar({
 
   const adminLinks = isManagerOrAdmin
     ? [
-        { href: '/audit', label: 'Audit Logs', desc: 'Overrides, voids & approvals' },
+        { href: '/audit', label: 'Audit Logs', desc: 'Overrides, voids & alerts' },
+        { href: '/inventory', label: labels.posInventory, desc: 'Stock, recipes & alerts' },
         ...(isAdmin
           ? [
-              { href: '/inventory', label: labels.posInventory, desc: 'Stock, recipes & wastage' },
               { href: '/reports', label: labels.posReports, desc: 'GST summary & daily sales' },
               { href: '/staff', label: labels.posStaff, desc: 'Roles, PIN & accounts' },
             ]

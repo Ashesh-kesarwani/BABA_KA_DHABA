@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { getSessionProfile } from '@/lib/auth'
+import { getSessionProfile, isAdminOrManagerRole } from '@/lib/auth'
 import { getOutletMenuAvailabilityMap, resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
@@ -42,6 +42,7 @@ export default async function MenuPage({
 
   const { supabase, profile } = session
   const isAdmin = profile.role === 'admin'
+  const canManageRecipes = isAdminOrManagerRole(profile.role)
   const outletCtx = await resolveActiveOutlet(session)
   const [categoriesResult, itemsResult, availMap] = await Promise.all([
     supabase.from('menu_categories').select('id, name').order('name'),
@@ -63,6 +64,7 @@ export default async function MenuPage({
       categories={(categoriesResult.data ?? []) as Category[]}
       items={items}
       isAdmin={isAdmin}
+      canManageRecipes={canManageRecipes}
       activeOutletName={outletCtx.activeOutletName}
       hasOutlet={Boolean(outletCtx.activeOutletId)}
       notice={notice}

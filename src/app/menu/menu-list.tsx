@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { deleteCategory, deleteItem, toggleOutletMenuAvailability } from './actions'
 import { CategoryEditForm, EditItemForm } from './menu-forms'
 import { cardClass, dangerButtonClass, detailsSummaryClass } from './styles'
@@ -32,12 +33,14 @@ function ItemCard({
   item,
   categories,
   isAdmin,
+  canManageRecipes,
   hasOutlet,
   activeOutletName,
 }: {
   item: MenuItem
   categories: Category[]
   isAdmin: boolean
+  canManageRecipes?: boolean
   hasOutlet?: boolean
   activeOutletName?: string
 }) {
@@ -75,6 +78,14 @@ function ItemCard({
               </button>
             </form>
           )}
+          {canManageRecipes && (
+            <Link
+              href={`/menu/${item.id}/recipe`}
+              className="rounded-xl border border-moss/25 bg-moss/10 px-2.5 py-1 text-[11px] font-bold text-moss transition hover:bg-moss hover:text-cream"
+            >
+              Manage Recipe
+            </Link>
+          )}
           {isAdmin && (
             <form action={deleteItem}>
               <input type="hidden" name="id" value={item.id} />
@@ -102,6 +113,7 @@ function CategoryCard({
   categories,
   items,
   isAdmin,
+  canManageRecipes,
   hasOutlet,
   activeOutletName,
 }: {
@@ -109,6 +121,7 @@ function CategoryCard({
   categories: Category[]
   items: MenuItem[]
   isAdmin: boolean
+  canManageRecipes?: boolean
   hasOutlet?: boolean
   activeOutletName?: string
 }) {
@@ -157,6 +170,7 @@ function CategoryCard({
               item={item}
               categories={categories}
               isAdmin={isAdmin}
+              canManageRecipes={canManageRecipes}
               hasOutlet={hasOutlet}
               activeOutletName={activeOutletName}
             />
@@ -171,12 +185,14 @@ export function MenuList({
   categories,
   items,
   isAdmin,
+  canManageRecipes,
   hasOutlet,
   activeOutletName,
 }: {
   categories: Category[]
   items: MenuItem[]
   isAdmin: boolean
+  canManageRecipes?: boolean
   hasOutlet?: boolean
   activeOutletName?: string
 }) {
@@ -191,6 +207,7 @@ export function MenuList({
           categories={categories}
           items={items.filter((item) => item.category_id === category.id)}
           isAdmin={isAdmin}
+          canManageRecipes={canManageRecipes}
           hasOutlet={hasOutlet}
           activeOutletName={activeOutletName}
         />

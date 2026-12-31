@@ -68,6 +68,9 @@ const ACTION_BADGES: Record<string, string> = {
   kot_voided: 'bg-red-100 text-red-700',
   bill_void_requested: 'bg-ember/15 text-ember',
   order_void_requested: 'bg-ember/15 text-ember',
+  stock_adjusted: 'bg-sky-100 text-sky-800',
+  low_stock_alert: 'bg-red-100 text-red-700',
+  recipe_updated: 'bg-moss/12 text-moss',
 }
 
 export default async function AuditLogsPage({
@@ -227,6 +230,9 @@ export default async function AuditLogsPage({
           { key: 'bill_voided', label: 'Voided Bills' },
           { key: 'order_voided', label: 'Voided Orders' },
           { key: 'kot_voided', label: 'Voided KOTs' },
+          { key: 'stock_adjusted', label: 'Stock Adjustments' },
+          { key: 'low_stock_alert', label: 'Low Stock Alerts' },
+          { key: 'recipe_updated', label: 'Recipe Updates' },
         ].map((f) => (
           <Link
             key={f.key}
