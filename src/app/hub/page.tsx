@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { getSessionProfile } from '@/lib/auth'
+import { getSessionProfile, isAdminOrManagerRole } from '@/lib/auth'
 import { resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { redirect } from 'next/navigation'
@@ -16,6 +16,7 @@ type ModuleCard = {
   desc: string
   tag: string
   adminOnly?: boolean
+  managerOrAdmin?: boolean
 }
 
 const CORE_MODULES: ModuleCard[] = [
@@ -62,6 +63,13 @@ const EXPANSION_MODULES: ModuleCard[] = [
     adminOnly: true,
   },
   {
+    href: '/accounting',
+    title: 'Accounting, Expenses & GST',
+    desc: 'Daily daybook, expense log, Output vs Input GST & GSTR-1 CSV export',
+    tag: 'Finance',
+    managerOrAdmin: true,
+  },
+  {
     href: '/reports/advanced',
     title: 'GST & CSV Reports',
     desc: 'Tax summary, hourly IST sales, staff sales & CSV export',
@@ -90,13 +98,14 @@ export default async function HubPage() {
   ])
   if (!session) redirect('/login')
   const isAdmin = session.profile.role === 'admin'
+  const isManagerOrAdmin = isAdminOrManagerRole(session.profile.role)
   const m = MESSAGES[lang]
   const outletCtx = await resolveActiveOutlet(session)
   const outlets = outletCtx.outlets
   const activeOutletId = outletCtx.activeOutletId ?? ''
 
-  const visibleCore = CORE_MODULES.filter((mod) => !mod.adminOnly || isAdmin)
-  const visibleExpansion = EXPANSION_MODULES.filter((mod) => !mod.adminOnly || isAdmin)
+  const visibleCore = CORE_MODULES.filter((mod) => (!mod.adminOnly || isAdmin) && (!mod.managerOrAdmin || isManagerOrAdmin))
+  const visibleExpansion = EXPANSION_MODULES.filter((mod) => (!mod.adminOnly || isAdmin) && (!mod.managerOrAdmin || isManagerOrAdmin))
 
   return (
     <>

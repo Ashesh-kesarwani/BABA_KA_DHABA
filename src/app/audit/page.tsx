@@ -71,6 +71,9 @@ const ACTION_BADGES: Record<string, string> = {
   stock_adjusted: 'bg-sky-100 text-sky-800',
   low_stock_alert: 'bg-red-100 text-red-700',
   recipe_updated: 'bg-moss/12 text-moss',
+  expense_recorded: 'bg-amber-100 text-amber-800',
+  expense_updated: 'bg-amber-100 text-amber-800',
+  expense_archived: 'bg-red-100 text-red-700',
 }
 
 export default async function AuditLogsPage({
@@ -233,6 +236,7 @@ export default async function AuditLogsPage({
           { key: 'stock_adjusted', label: 'Stock Adjustments' },
           { key: 'low_stock_alert', label: 'Low Stock Alerts' },
           { key: 'recipe_updated', label: 'Recipe Updates' },
+          { key: 'expense_recorded', label: 'Expenses' },
         ].map((f) => (
           <Link
             key={f.key}

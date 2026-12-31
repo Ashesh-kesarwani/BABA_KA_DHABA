@@ -66,6 +66,7 @@ export function PosNavbar({
 
   const adminLinks = isManagerOrAdmin
     ? [
+        { href: '/accounting', label: 'Accounting & GST', desc: 'Expenses, daybook & GSTR-1' },
         { href: '/audit', label: 'Audit Logs', desc: 'Overrides, voids & alerts' },
         { href: '/inventory', label: labels.posInventory, desc: 'Stock, recipes & alerts' },
         ...(isAdmin
