@@ -1,9 +1,10 @@
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import type { Profile } from '@/lib/auth'
 import { isAdminRole } from '@/lib/auth'
 import { OUTLET_COOKIE } from '@/lib/i18n'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
-import type { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 export type OutletOption = {
   id: string
@@ -27,16 +28,20 @@ type SessionLike = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export async function resolveActiveOutlet(session: SessionLike): Promise<ActiveOutletContext> {
-  const { supabase, profile } = session
-  const cookieStore = await cookies()
-  const requestedOutlet = cookieStore.get(OUTLET_COOKIE)?.value?.trim() ?? ''
-
-  const { data, error } = await supabase
+// Per-request dedupe: AppShell and page.tsx share a single outlets query.
+const loadActiveOutlets = cache(async () => {
+  const supabase = await createClient()
+  return supabase
     .from('outlets')
     .select('id, name, city, active')
     .eq('active', true)
     .order('created_at', { ascending: true })
+})
+
+export async function resolveActiveOutlet(session: SessionLike): Promise<ActiveOutletContext> {
+  const { profile } = session
+  const [cookieStore, { data, error }] = await Promise.all([cookies(), loadActiveOutlets()])
+  const requestedOutlet = cookieStore.get(OUTLET_COOKIE)?.value?.trim() ?? ''
 
   if (isMissingSchemaError(error)) {
     return {

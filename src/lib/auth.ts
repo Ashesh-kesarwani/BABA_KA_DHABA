@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 
 export type UserRole = 'admin' | 'manager' | 'cashier' | 'kitchen'
@@ -21,7 +22,7 @@ export function isKitchenRole(role?: string | null) {
   return role === 'kitchen'
 }
 
-export async function getSessionProfile() {
+export const getSessionProfile = cache(async () => {
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
   const userId = data?.claims?.sub
@@ -46,4 +47,4 @@ export async function getSessionProfile() {
   if (error || !profile) return null
 
   return { supabase, profile: profile as Profile }
-}
+})
