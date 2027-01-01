@@ -177,6 +177,11 @@ export default async function AccountingPage({
           {errorMsg}
         </p>
       )}
+      {reconRes.error && !missingMigration && (
+        <p role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          Could not load Daybook summary: {reconRes.error.message}. Run the latest QA fix SQL migration.
+        </p>
+      )}
 
       {/* Filter bar */}
       <form method="get" className={`${cardClass} mb-6 flex flex-wrap items-end gap-3`}>

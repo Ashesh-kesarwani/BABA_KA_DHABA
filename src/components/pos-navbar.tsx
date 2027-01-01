@@ -85,10 +85,10 @@ export function PosNavbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-ink/8 bg-cream/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-8 sm:py-3.5">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3.5">
+        <div className="flex min-w-0 shrink items-center gap-2 sm:gap-2.5">
           <Brand />
-          <div className="hidden sm:block">
+          <div className="hidden shrink-0 sm:block">
             <OutletSwitcher
               outlets={outlets}
               activeOutletId={activeOutletId}
@@ -100,7 +100,7 @@ export function PosNavbar({
 
         <nav
           aria-label="Main"
-          className="hidden items-center gap-1 rounded-full border border-ink/10 bg-white/75 p-1 lg:flex"
+          className="hidden shrink-0 items-center gap-0.5 rounded-full border border-ink/10 bg-white/75 p-1 xl:flex"
         >
           {coreLinks.map((link) => {
             const active = isActive(link.href)
@@ -111,8 +111,8 @@ export function PosNavbar({
                 aria-current={active ? 'page' : undefined}
                 className={
                   active
-                    ? 'whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-cream transition'
-                    : 'draw-underline whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
+                    ? 'whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-[13px] font-semibold text-cream transition'
+                    : 'draw-underline whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
                 }
               >
                 {link.label}
@@ -126,8 +126,8 @@ export function PosNavbar({
                 type="button"
                 className={
                   adminActive
-                    ? 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-cream transition'
-                    : 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
+                    ? 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-[13px] font-semibold text-cream transition'
+                    : 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
                 }
               >
                 {isAdmin ? 'Admin' : 'Manage'}
@@ -154,7 +154,7 @@ export function PosNavbar({
           )}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+        <div className="hidden shrink-0 items-center gap-2 xl:flex">
           <button
             type="button"
             onClick={toggleTheme}
@@ -188,7 +188,7 @@ export function PosNavbar({
           </form>
         </div>
 
-        <div className="flex items-center gap-1.5 lg:hidden">
+        <div className="flex shrink-0 items-center gap-1.5 xl:hidden">
           <button
             type="button"
             onClick={toggleTheme}
@@ -224,7 +224,7 @@ export function PosNavbar({
       {open && (
         <div
           id="mobile-pos-menu"
-          className="menu-drawer-drop relative isolate overflow-hidden border-t border-cream/20 bg-cream px-5 pb-6 pt-5 shadow-2xl shadow-black/25 lg:hidden"
+          className="menu-drawer-drop relative isolate overflow-hidden border-t border-cream/20 bg-cream px-5 pb-6 pt-5 shadow-2xl shadow-black/25 xl:hidden"
         >
           <LiquidMenuBackdrop variant="drawer" />
           <div className="relative z-10">

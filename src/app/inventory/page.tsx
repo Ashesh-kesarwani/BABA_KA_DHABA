@@ -43,6 +43,7 @@ const LOG_BADGES: Record<string, string> = {
   purchase: 'bg-sky-100 text-sky-800',
   wastage: 'bg-red-100 text-red-700',
   low_stock_alert: 'bg-red-100 text-red-700',
+  void_restock: 'bg-emerald-100 text-emerald-800',
 }
 
 export default async function InventoryPage({
@@ -141,7 +142,15 @@ export default async function InventoryPage({
         </section>
       )}
 
-      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {stocks.length === 0 ? (
+        <section className={`${cardClass} text-center`}>
+          <p className="font-serif text-xl font-semibold text-ink">No raw materials yet</p>
+          <p className="mt-1 text-sm text-ink/60">
+            Add your first stock item above (e.g., Paneer, Milk, Flour) to enable recipe mapping and auto stock deduction.
+          </p>
+        </section>
+      ) : (
+        <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {stocks.map((s) => {
           const isLow = Number(s.quantity) <= Number(s.low_stock_limit)
           return (
@@ -202,7 +211,8 @@ export default async function InventoryPage({
             </article>
           )
         })}
-      </section>
+        </section>
+      )}
 
       {logs.length > 0 && (
         <section className={`${cardClass} mt-8`}>

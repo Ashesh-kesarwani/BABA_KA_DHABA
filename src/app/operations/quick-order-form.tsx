@@ -273,6 +273,9 @@ export function QuickOrderForm({
                                 className="rounded-lg border border-moss/25 bg-moss/5 px-2 py-0.5 text-[11px] font-bold text-moss transition hover:bg-moss hover:text-white disabled:opacity-50"
                               >
                                 + {variant.name} {money.format(variant.price)}
+                                {variant.kitchenStation !== item.station
+                                  ? ` · ${variant.kitchenStation}`
+                                  : ''}
                               </button>
                             ))}
                           </div>

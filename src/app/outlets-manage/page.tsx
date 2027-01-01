@@ -63,7 +63,11 @@ export default async function OutletsManagePage({
       )}
       {query.error && (
         <p className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          Could not save. Outlet name is required.
+          {query.error === 'in-use'
+            ? 'Cannot delete this outlet because it has linked tables, orders, bills, or staff. Pause it instead.'
+            : query.error === 'invalid'
+              ? 'Could not save. Outlet name is required.'
+              : 'Could not update outlet. Please try again.'}
         </p>
       )}
 

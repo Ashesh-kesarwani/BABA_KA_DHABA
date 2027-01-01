@@ -28,7 +28,7 @@ const dateFormatter = new Intl.DateTimeFormat('en-IN', {
 })
 
 const NOTICES: Record<string, string> = {
-  created: 'New Cashier account created. They can now sign in at /login.',
+  created: 'New staff account created with assigned role and outlet.',
   deleted: 'Cashier account deleted.',
   'rbac-updated': 'RBAC discount threshold and override PIN settings updated.',
   'role-updated': 'Staff role updated and recorded in audit logs.',
@@ -230,12 +230,48 @@ export default async function StaffPage({
 
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
         <section className={cardClass}>
-          <h2 className="font-serif text-2xl font-semibold text-ink">New Cashier</h2>
+          <h2 className="font-serif text-2xl font-semibold text-ink">New Staff Login</h2>
           <p className="mt-1 text-xs text-ink/60">
-            New accounts are automatically assigned the Cashier role.
+            Create a Manager, Cashier, or Kitchen POS account and assign their outlet.
           </p>
 
           <form action={createCashier} className="mt-5 space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="new_role" className={labelClass}>Role</label>
+                <select
+                  id="new_role"
+                  name="role"
+                  defaultValue="cashier"
+                  disabled={!hasAdminKey}
+                  className={`mt-1.5 ${inputClass} disabled:opacity-60`}
+                >
+                  <option value="cashier">Cashier</option>
+                  <option value="kitchen">Kitchen</option>
+                  <option value="manager">Manager</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="new_outlet" className={labelClass}>Outlet</label>
+                <select
+                  id="new_outlet"
+                  name="outlet_id"
+                  defaultValue={outlets[0]?.id ?? ''}
+                  disabled={!hasAdminKey || missingOutletCol || outlets.length === 0}
+                  className={`mt-1.5 ${inputClass} disabled:opacity-60`}
+                >
+                  {outlets.length === 0 ? (
+                    <option value="">Default Outlet</option>
+                  ) : (
+                    outlets.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}{o.city ? ` (${o.city})` : ''}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            </div>
             <div>
               <label htmlFor="full_name" className={labelClass}>
                 Full Name
@@ -287,7 +323,7 @@ export default async function StaffPage({
               disabled={!hasAdminKey}
               className={`w-full ${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-50`}
             >
-              Create Cashier Account
+              Create Staff Account
             </button>
           </form>
         </section>

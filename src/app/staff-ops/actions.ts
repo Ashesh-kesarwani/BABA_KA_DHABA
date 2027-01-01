@@ -133,9 +133,7 @@ export async function generatePayrollAction(formData: FormData) {
 }
 
 export async function adjustPayrollAction(formData: FormData) {
-  await requireManagerOrAdmin()
-  const session = await getSessionProfile()
-  if (!session) redirect('/login')
+  const session = await requireManagerOrAdmin()
 
   const payrollId = String(formData.get('payroll_id') ?? '').trim()
   const month = String(formData.get('month_year') ?? '').trim()
@@ -294,7 +292,8 @@ export async function deleteTaskTemplateAction(formData: FormData) {
   const id = String(formData.get('id') ?? '').trim()
   if (!UUID_RE.test(id)) redirect('/tasks?error=invalid')
 
-  await session.supabase.from('task_templates').delete().eq('id', id)
+  const { error } = await session.supabase.from('task_templates').delete().eq('id', id)
+  if (error) redirect('/tasks?error=save')
   revalidatePath('/tasks')
   redirect('/tasks?notice=template-deleted')
 }

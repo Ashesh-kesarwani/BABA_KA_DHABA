@@ -31,23 +31,41 @@ export async function createPurchaseOrder(formData: FormData) {
   const stockItemId = String(formData.get('stock_item_id') ?? '').trim()
   const quantity = Number(formData.get('quantity') ?? 0)
   const totalCost = Math.max(0, Number(formData.get('total_cost') ?? 0))
+  const gstAmountRaw = Math.max(0, Number(formData.get('gst_amount') ?? 0))
   const invoiceRef = String(formData.get('invoice_ref') ?? '').trim().slice(0, 60)
 
   if (!stockItemId || !Number.isFinite(quantity) || quantity <= 0) {
     redirect('/purchases?error=invalid')
   }
 
-  const { error } = await supabase.rpc('record_purchase_order', {
+  const safeCost = Number.isFinite(totalCost) ? Math.round(totalCost * 100) / 100 : 0
+  const safeGst = Number.isFinite(gstAmountRaw)
+    ? Math.min(safeCost, Math.round(gstAmountRaw * 100) / 100)
+    : 0
+
+  let { error } = await supabase.rpc('record_purchase_order', {
     p_vendor_id: vendorId,
     p_stock_item_id: stockItemId,
     p_quantity: quantity,
-    p_total_cost: Number.isFinite(totalCost) ? totalCost : 0,
+    p_total_cost: safeCost,
     p_invoice_ref: invoiceRef,
+    p_gst_amount: safeGst,
   })
+  if (error?.code === 'PGRST202') {
+    const fb = await supabase.rpc('record_purchase_order', {
+      p_vendor_id: vendorId,
+      p_stock_item_id: stockItemId,
+      p_quantity: quantity,
+      p_total_cost: safeCost,
+      p_invoice_ref: invoiceRef,
+    })
+    error = fb.error
+  }
   if (error) redirect('/purchases?error=save')
 
   revalidatePath('/purchases')
   revalidatePath('/inventory')
+  revalidatePath('/accounting/gst')
   redirect('/purchases?notice=po')
 }
 

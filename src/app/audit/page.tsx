@@ -78,6 +78,7 @@ const ACTION_BADGES: Record<string, string> = {
   payroll_saved: 'bg-amber-100 text-amber-800',
   payroll_paid: 'bg-moss/12 text-moss',
   task_completed: 'bg-moss/12 text-moss',
+  pin_failed: 'bg-red-100 text-red-700',
 }
 
 export default async function AuditLogsPage({

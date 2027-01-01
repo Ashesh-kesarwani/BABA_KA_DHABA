@@ -36,10 +36,23 @@ export async function submitSplitBill(formData: FormData) {
   })
 
   if (error || typeof billId !== 'string') {
+    const msg = error?.message ?? ''
+    if (msg.includes('insufficient_stock')) {
+      redirect(`/billing/${orderId}/split?error=insufficient_stock`)
+    }
+    if (error?.code === '42501' || msg.includes('forbidden')) {
+      redirect(`/billing/${orderId}/split?error=forbidden`)
+    }
     redirect(`/billing/${orderId}/split?error=failed`)
   }
 
   revalidatePath('/billing')
   revalidatePath('/tables')
+  revalidatePath('/operations')
+  revalidatePath('/kitchen')
+  revalidatePath('/inventory')
+  revalidatePath('/reports')
+  revalidatePath('/dashboard')
+  revalidatePath('/audit')
   redirect(`/bills/${billId}`)
 }

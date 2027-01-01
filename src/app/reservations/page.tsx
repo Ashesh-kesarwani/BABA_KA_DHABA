@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { SetupNotice } from '@/components/setup-notice'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
@@ -53,16 +54,21 @@ export default async function ReservationsPage({
   const [session, lang] = await Promise.all([getSessionProfile(), getServerLang()])
   if (!session) redirect('/login')
   const { supabase } = session
+  const outletCtx = await resolveActiveOutlet(session)
   const m = MESSAGES[lang]
 
   const query = await searchParams
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const errorMsg = typeof query.error === 'string' ? ERRORS[query.error] : undefined
 
-  const [resList, tablesRes] = await Promise.all([
-    supabase.from('reservations').select('*').order('reserved_at', { ascending: true }),
-    supabase.from('tables').select('id, name').order('name'),
-  ])
+  let resQ = supabase.from('reservations').select('*').order('reserved_at', { ascending: true })
+  let tablesQ = supabase.from('tables').select('id, name').order('name')
+  if (outletCtx.activeOutletId) {
+    resQ = resQ.eq('outlet_id', outletCtx.activeOutletId)
+    tablesQ = tablesQ.eq('outlet_id', outletCtx.activeOutletId)
+  }
+
+  const [resList, tablesRes] = await Promise.all([resQ, tablesQ])
 
   const missingSchema = isMissingSchemaError(resList.error)
   const reservations = (resList.data ?? []) as ReservationRow[]
@@ -72,7 +78,9 @@ export default async function ReservationsPage({
   return (
     <>
       <header className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Front Desk</p>
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+          Front Desk · {outletCtx.activeOutletName}
+        </p>
         <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
           {m.reservationsTitle}
         </h1>

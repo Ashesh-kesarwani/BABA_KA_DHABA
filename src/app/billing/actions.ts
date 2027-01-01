@@ -84,7 +84,11 @@ export async function createBill(formData: FormData) {
     if (message.includes('discount_override_required')) {
       redirect(`/billing/${orderId}?error=discount_override_required`)
     }
+    if (message.includes('pin_locked')) {
+      redirect(`/billing/${orderId}?error=pin_locked`)
+    }
     if (message.includes('invalid_manager_pin')) {
+      await session.supabase.rpc('record_failed_pin_attempt', { p_context: 'create_bill' })
       redirect(`/billing/${orderId}?error=invalid_manager_pin`)
     }
     if (message.includes('reason_required')) {
@@ -155,7 +159,11 @@ export async function voidBillAction(formData: FormData) {
   })
   if (error) {
     const msg = error.message ?? ''
-    if (msg.includes('invalid_manager_pin')) redirect(withQuery(returnTo, 'void_error', 'pin'))
+    if (msg.includes('pin_locked')) redirect(withQuery(returnTo, 'void_error', 'pin_locked'))
+    if (msg.includes('invalid_manager_pin')) {
+      await session.supabase.rpc('record_failed_pin_attempt', { p_context: 'void_bill' })
+      redirect(withQuery(returnTo, 'void_error', 'pin'))
+    }
     if (msg.includes('already_voided')) redirect(withQuery(returnTo, 'void_error', 'already'))
     redirect(withQuery(returnTo, 'void_error', 'failed'))
   }
@@ -164,6 +172,7 @@ export async function voidBillAction(formData: FormData) {
   revalidatePath(`/bills/${billId}`)
   revalidatePath('/operations')
   revalidatePath('/kitchen')
+  revalidatePath('/inventory')
   revalidatePath('/reports')
   revalidatePath('/dashboard')
   revalidatePath('/audit')
@@ -189,7 +198,11 @@ export async function voidOrderAction(formData: FormData) {
   })
   if (error) {
     const msg = error.message ?? ''
-    if (msg.includes('invalid_manager_pin')) redirect(withQuery(returnTo, 'void_error', 'pin'))
+    if (msg.includes('pin_locked')) redirect(withQuery(returnTo, 'void_error', 'pin_locked'))
+    if (msg.includes('invalid_manager_pin')) {
+      await session.supabase.rpc('record_failed_pin_attempt', { p_context: 'void_order' })
+      redirect(withQuery(returnTo, 'void_error', 'pin'))
+    }
     if (msg.includes('use_void_bill')) redirect(withQuery(returnTo, 'void_error', 'use_bill'))
     redirect(withQuery(returnTo, 'void_error', 'failed'))
   }
@@ -247,7 +260,11 @@ export async function voidKotAction(formData: FormData) {
   })
   if (error) {
     const msg = error.message ?? ''
-    if (msg.includes('invalid_manager_pin')) redirect(withQuery(returnTo, 'void_error', 'pin'))
+    if (msg.includes('pin_locked')) redirect(withQuery(returnTo, 'void_error', 'pin_locked'))
+    if (msg.includes('invalid_manager_pin')) {
+      await session.supabase.rpc('record_failed_pin_attempt', { p_context: 'void_kot' })
+      redirect(withQuery(returnTo, 'void_error', 'pin'))
+    }
     if (msg.includes('approval_required')) redirect(withQuery(returnTo, 'void_error', 'pin_required'))
     redirect(withQuery(returnTo, 'void_error', 'failed'))
   }

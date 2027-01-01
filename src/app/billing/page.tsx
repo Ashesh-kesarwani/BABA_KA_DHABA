@@ -75,6 +75,7 @@ export default async function BillingPage({
     .from('bills')
     .select('id, bill_number, table_name, order_type, status, total, payment_mode, created_at')
     .order('created_at', { ascending: false })
+    .limit(100)
   if (outletCtx.activeOutletId) {
     billsQuery = billsQuery.eq('outlet_id', outletCtx.activeOutletId)
   }
@@ -90,6 +91,7 @@ export default async function BillingPage({
       .from('bills')
       .select('id, bill_number, table_name, total, payment_mode, created_at')
       .order('created_at', { ascending: false })
+      .limit(100)
     billsResult = fallback as typeof billsWithTypeResult
   }
 

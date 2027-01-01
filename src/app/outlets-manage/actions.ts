@@ -28,17 +28,27 @@ export async function addOutlet(formData: FormData) {
 
 export async function toggleOutlet(formData: FormData) {
   const { supabase } = await requireAdmin()
-  const id = String(formData.get('id') ?? '')
+  const id = String(formData.get('id') ?? '').trim()
   const active = formData.get('active') === 'true'
-  await supabase.from('outlets').update({ active: !active }).eq('id', id)
+  if (!id) redirect('/outlets-manage?error=invalid')
+  const { error } = await supabase.from('outlets').update({ active: !active }).eq('id', id)
+  if (error) redirect('/outlets-manage?error=save')
   revalidatePath('/outlets-manage')
   redirect('/outlets-manage?notice=updated')
 }
 
 export async function deleteOutlet(formData: FormData) {
   const { supabase } = await requireAdmin()
-  const id = String(formData.get('id') ?? '')
-  await supabase.from('outlets').delete().eq('id', id)
+  const id = String(formData.get('id') ?? '').trim()
+  if (!id) redirect('/outlets-manage?error=invalid')
+  const { error } = await supabase.from('outlets').delete().eq('id', id)
+  if (error) {
+    redirect(
+      error.code === '23503'
+        ? '/outlets-manage?error=in-use'
+        : '/outlets-manage?error=save',
+    )
+  }
   revalidatePath('/outlets-manage')
   redirect('/outlets-manage?notice=deleted')
 }

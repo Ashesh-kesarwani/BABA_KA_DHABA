@@ -297,6 +297,88 @@ export default async function StaffOpsPage({
         )}
       </section>
 
+      {/* Staff Directory: edit / activate / deactivate existing staff profiles */}
+      {isPriv && !missingMigration && staff.length > 0 && (
+        <section className={`${cardClass} mb-8`}>
+          <h2 className="font-serif text-2xl font-semibold text-ink">
+            Manage Staff Profiles ({staff.length})
+          </h2>
+          <p className="mt-1 text-xs text-ink/60">
+            Edit salary, role, phone, or deactivate staff who have left.
+          </p>
+          <div className="mt-4 divide-y divide-ink/10">
+            {staff.map((member) => (
+              <details key={member.id} className="group py-3">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-sm">
+                  <div>
+                    <span className={`font-semibold ${member.is_active ? 'text-ink' : 'text-ink/45 line-through'}`}>
+                      {member.full_name}
+                    </span>
+                    <span className="ml-2 rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold uppercase text-ember">
+                      {STAFF_ROLE_LABELS[member.role] ?? member.role}
+                    </span>
+                    {!member.is_active && (
+                      <span className="ml-1.5 rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-bold uppercase text-ink/55">
+                        Inactive
+                      </span>
+                    )}
+                    {member.profile_id && (
+                      <span className="ml-1.5 rounded-full bg-moss/12 px-2 py-0.5 text-[10px] font-bold uppercase text-moss">
+                        POS Login
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xs font-bold text-ink/55 group-open:text-ember">
+                    {member.salary_type} · {money.format(Number(member.base_salary))} · Edit
+                  </span>
+                </summary>
+                <form action={saveStaffProfileAction} className="mt-3 grid gap-2.5 rounded-xl bg-cream/45 p-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <input type="hidden" name="id" value={member.id} />
+                  <div>
+                    <label className={labelClass}>Full Name</label>
+                    <input name="full_name" required maxLength={100} defaultValue={member.full_name} className={`mt-1 ${inputClass} py-1.5 text-xs`} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Role</label>
+                    <select name="role" defaultValue={member.role} className={`mt-1 ${inputClass} py-1.5 text-xs`}>
+                      {STAFF_ROLES.map((r) => (
+                        <option key={r} value={r}>{STAFF_ROLE_LABELS[r]}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Salary Type</label>
+                    <select name="salary_type" defaultValue={member.salary_type} className={`mt-1 ${inputClass} py-1.5 text-xs`}>
+                      {SALARY_TYPES.map((t) => (
+                        <option key={t} value={t}>{t.toUpperCase()}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Base Salary / Rate (₹)</label>
+                    <input name="base_salary" type="number" step="0.01" min="0" required defaultValue={Number(member.base_salary)} className={`mt-1 ${inputClass} py-1.5 text-xs`} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Phone</label>
+                    <input name="phone" maxLength={20} defaultValue={member.phone} className={`mt-1 ${inputClass} py-1.5 text-xs`} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Status</label>
+                    <select name="is_active" defaultValue={member.is_active ? 'true' : 'false'} className={`mt-1 ${inputClass} py-1.5 text-xs`}>
+                      <option value="true">Active</option>
+                      <option value="false">Inactive</option>
+                    </select>
+                  </div>
+                  <button type="submit" className={`sm:col-span-2 lg:col-span-3 ${primaryButtonClass} py-2 text-xs`}>
+                    Save Changes
+                  </button>
+                </form>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Add non-login / edit staff profile (Admin/Manager) */}
       {isPriv && !missingMigration && (
         <section className={cardClass}>

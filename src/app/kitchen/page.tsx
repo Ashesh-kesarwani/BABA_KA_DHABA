@@ -28,6 +28,7 @@ const errors: Record<string, string> = {
   kot_missing: 'KOT not found. Please refresh the page.',
   forbidden: 'Please sign in again.',
   pin: 'Invalid Manager/Admin Override PIN.',
+  pin_locked: 'Override PIN is temporarily locked for 5 minutes after 5 failed attempts.',
   pin_required: 'Manager/Admin Override PIN is required to void a KOT.',
   reason: 'A reason is required to void a KOT.',
   failed: 'Could not update KOT. Please try again.',
@@ -199,17 +200,12 @@ export default async function KitchenPage({
     .from('kots')
     .select('id, kot_number, table_name, order_type, station, outlet_id, status, created_at')
     .order('created_at', { ascending: false })
+    .limit(100)
   if (outletCtx.activeOutletId) {
     kotQuery = kotQuery.eq('outlet_id', outletCtx.activeOutletId)
   }
 
-  let [kotsResult, itemsResult] = await Promise.all([
-    kotQuery,
-    supabase
-      .from('kot_items')
-      .select('kot_id, item_name, variant_name, notes, quantity, station')
-      .order('created_at'),
-  ])
+  const kotsResult = await kotQuery
 
   let kotRowsData = (kotsResult.data ?? []) as KotRow[]
   let kotRowsError = kotsResult.error
@@ -218,19 +214,31 @@ export default async function KitchenPage({
       .from('kots')
       .select('id, kot_number, table_name, order_type, status, created_at')
       .order('created_at', { ascending: false })
+      .limit(100)
     kotRowsData = (fallbackKots.data ?? []) as KotRow[]
     kotRowsError = fallbackKots.error
   }
 
-  let itemsResultData = (itemsResult.data ?? []) as KotItemRow[]
-  let itemsResultError = itemsResult.error
-  if (itemsResult.error?.code === '42703') {
-    const fallback = await supabase
+  const kotIds = kotRowsData.map((k) => k.id)
+  let itemsResultData: KotItemRow[] = []
+  let itemsResultError: { code?: string; message?: string } | null = null
+  if (kotIds.length > 0) {
+    const itemsResult = await supabase
       .from('kot_items')
-      .select('kot_id, item_name, quantity, station')
+      .select('kot_id, item_name, variant_name, notes, quantity, station')
+      .in('kot_id', kotIds)
       .order('created_at')
-    itemsResultData = (fallback.data ?? []) as KotItemRow[]
-    itemsResultError = fallback.error
+    itemsResultData = (itemsResult.data ?? []) as KotItemRow[]
+    itemsResultError = itemsResult.error
+    if (itemsResult.error?.code === '42703') {
+      const fallback = await supabase
+        .from('kot_items')
+        .select('kot_id, item_name, quantity, station')
+        .in('kot_id', kotIds)
+        .order('created_at')
+      itemsResultData = (fallback.data ?? []) as KotItemRow[]
+      itemsResultError = fallback.error
+    }
   }
 
   const query = await searchParams

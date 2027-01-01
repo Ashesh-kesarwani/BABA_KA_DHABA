@@ -153,9 +153,11 @@ export default async function BillPage({
           <p role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 print:hidden">
             {query.void_error === 'pin'
               ? 'Invalid Manager/Admin Override PIN.'
-              : query.void_error === 'reason'
-                ? 'Reason is required to void a bill.'
-                : 'Could not update void status.'}
+              : query.void_error === 'pin_locked'
+                ? 'Override PIN is temporarily locked for 5 minutes after 5 failed attempts.'
+                : query.void_error === 'reason'
+                  ? 'Reason is required to void a bill.'
+                  : 'Could not update void status.'}
           </p>
         )}
 

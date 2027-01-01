@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { SetupNotice } from '@/components/setup-notice'
 import { getSessionProfile } from '@/lib/auth'
+import { resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
@@ -30,6 +31,7 @@ type PoRow = {
   stock_item_id: string
   quantity: number
   total_cost: number
+  gst_amount?: number
   invoice_ref: string
   created_at: string
 }
@@ -50,17 +52,27 @@ export default async function PurchasesPage({
   if (!session) redirect('/login')
   if (session.profile.role !== 'admin') redirect('/dashboard')
   const { supabase } = session
+  const outletCtx = await resolveActiveOutlet(session)
   const m = MESSAGES[lang]
 
   const query = await searchParams
   const notice = typeof query.notice === 'string' ? NOTICES[query.notice] : undefined
   const errorMsg = typeof query.error === 'string' ? ERRORS[query.error] : undefined
 
+  let stockQ = supabase.from('stock_items').select('id, name, unit, quantity').order('name')
+  let poQ = supabase.from('purchase_orders').select('*').order('created_at', { ascending: false }).limit(20)
+  let wastageQ = supabase.from('wastage_logs').select('*').order('created_at', { ascending: false }).limit(20)
+  if (outletCtx.activeOutletId) {
+    stockQ = stockQ.eq('outlet_id', outletCtx.activeOutletId)
+    poQ = poQ.eq('outlet_id', outletCtx.activeOutletId)
+    wastageQ = wastageQ.eq('outlet_id', outletCtx.activeOutletId)
+  }
+
   const [stockRes, vendorsRes, poRes, wastageRes] = await Promise.all([
-    supabase.from('stock_items').select('id, name, unit, quantity').order('name'),
+    stockQ,
     supabase.from('vendors').select('id, name, phone, gstin').order('name'),
-    supabase.from('purchase_orders').select('*').order('created_at', { ascending: false }).limit(20),
-    supabase.from('wastage_logs').select('*').order('created_at', { ascending: false }).limit(20),
+    poQ,
+    wastageQ,
   ])
 
   const missingSchema =
@@ -79,7 +91,9 @@ export default async function PurchasesPage({
   return (
     <>
       <header className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Supply Chain</p>
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+          Supply Chain · {outletCtx.activeOutletName}
+        </p>
         <h1 className="mt-2 font-serif text-4xl font-semibold text-ink sm:text-5xl">
           {m.purchasesTitle}
         </h1>
@@ -159,9 +173,15 @@ export default async function PurchasesPage({
                 <input id="po-cost" name="total_cost" type="number" step="0.01" min="0" defaultValue="0" className={`mt-1.5 ${inputClass}`} />
               </div>
             </div>
-            <div>
-              <label htmlFor="po-ref" className={labelClass}>Invoice Ref</label>
-              <input id="po-ref" name="invoice_ref" placeholder="INV-104" className={`mt-1.5 ${inputClass}`} />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="po-gst" className={labelClass}>GST Included (₹)</label>
+                <input id="po-gst" name="gst_amount" type="number" step="0.01" min="0" defaultValue="0" className={`mt-1.5 ${inputClass}`} />
+              </div>
+              <div>
+                <label htmlFor="po-ref" className={labelClass}>Invoice Ref</label>
+                <input id="po-ref" name="invoice_ref" placeholder="INV-104" className={`mt-1.5 ${inputClass}`} />
+              </div>
             </div>
             <button type="submit" disabled={missingSchema} className={`w-full ${primaryButtonClass} disabled:opacity-50`}>
               Record Stock-In
@@ -215,6 +235,7 @@ export default async function PurchasesPage({
                       </p>
                       <p className="text-xs text-ink/55">
                         {po.vendor_id ? vendorMap.get(po.vendor_id) ?? 'Vendor' : 'Direct'}
+                        {Number(po.gst_amount ?? 0) > 0 ? ` · GST ₹${Number(po.gst_amount).toFixed(2)}` : ''}
                         {po.invoice_ref ? ` · ${po.invoice_ref}` : ''}
                       </p>
                     </div>

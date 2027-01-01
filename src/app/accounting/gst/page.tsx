@@ -136,6 +136,11 @@ export default async function GstReconciliationPage({
           Run <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs">supabase/migrations/20261231040000_accounting_gst.sql</code> in Supabase SQL Editor.
         </div>
       )}
+      {error && !missingMigration && (
+        <p role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          Could not load GST reconciliation: {error.message}. Run the latest QA fix SQL migration in Supabase SQL Editor.
+        </p>
+      )}
 
       <form method="get" className={`${cardClass} mb-6 flex flex-wrap items-end gap-3`}>
         <div>

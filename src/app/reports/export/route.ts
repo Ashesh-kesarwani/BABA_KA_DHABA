@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
     ...bills.map((row) => headers.map((h) => csvCell(row[h])).join(',')),
   ]
 
-  return new NextResponse(lines.join('\n'), {
+  return new NextResponse(`\uFEFF${lines.join('\n')}`, {
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',

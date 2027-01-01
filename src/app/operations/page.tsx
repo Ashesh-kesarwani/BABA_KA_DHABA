@@ -70,6 +70,7 @@ const ERRORS: Record<string, string> = {
   'kot-failed': 'Could not send KOT to the kitchen.',
   'override-required': 'Manager/Admin Override PIN is required for this discount.',
   'invalid-pin': 'Invalid Manager/Admin Override PIN.',
+  'pin-locked': 'Override PIN is temporarily locked for 5 minutes after 5 failed attempts.',
   'reason-required': 'A reason is required for the audit log.',
   'void-approval-required': 'Cashiers must use the Request Void button to cancel an order.',
   save: 'Could not save. Please check your inputs and try again.',
@@ -93,6 +94,8 @@ type UnifiedQuickOrder = {
 type UnifiedOrderItem = {
   order_id: string
   menu_item_id: string | null
+  variant_id?: string | null
+  variant_name?: string | null
   item_name: string
   unit_price: number | string
   quantity: number
@@ -178,7 +181,6 @@ export default async function OperationsPage({
     tablesRes,
     openOrdersRes,
     unifiedQuickRes,
-    unifiedItemsRes,
     unifiedBillsRes,
     legacyQuickRes,
     legacyBillsRes,
@@ -196,9 +198,6 @@ export default async function OperationsPage({
     tablesQ,
     openOrdersQ,
     unifiedQuickQ,
-    supabase
-      .from('order_items')
-      .select('order_id, menu_item_id, item_name, unit_price, quantity, sent_quantity'),
     unifiedBillsQ,
     legacyQuickQ,
     legacyBillsQ,
@@ -213,6 +212,24 @@ export default async function OperationsPage({
     supabase.rpc('has_manager_pin'),
     getOutletMenuAvailabilityMap(supabase, oid),
   ])
+
+  const quickOrderIds = ((unifiedQuickRes.data ?? []) as { id: string }[]).map((o) => o.id)
+  let unifiedItemsData: UnifiedOrderItem[] = []
+  if (quickOrderIds.length > 0) {
+    const itemsRes = await supabase
+      .from('order_items')
+      .select('order_id, menu_item_id, variant_id, variant_name, item_name, unit_price, quantity, sent_quantity')
+      .in('order_id', quickOrderIds)
+    if (itemsRes.error?.code === '42703') {
+      const fb = await supabase
+        .from('order_items')
+        .select('order_id, menu_item_id, item_name, unit_price, quantity, sent_quantity')
+        .in('order_id', quickOrderIds)
+      unifiedItemsData = (fb.data ?? []) as UnifiedOrderItem[]
+    } else {
+      unifiedItemsData = (itemsRes.data ?? []) as UnifiedOrderItem[]
+    }
+  }
 
   let variantData = (variantsRes.data ?? []) as {
     id: string
@@ -255,8 +272,12 @@ export default async function OperationsPage({
       (x) => [x.menu_item_id, x],
     ),
   )
+  const variantStationById = new Map<string, string | null>()
+  const variantStationByName = new Map<string, string | null>()
   const variantMap = new Map<string, { id: string; name: string; price: number; kitchenStation: string }[]>()
   for (const v of variantData) {
+    variantStationById.set(v.id, v.kitchen_station ?? null)
+    variantStationByName.set(`${v.menu_item_id}::${v.name.toLowerCase()}`, v.kitchen_station ?? null)
     const parentStation = gstStationMap.get(v.menu_item_id)?.station
     const arr = variantMap.get(v.menu_item_id) ?? []
     arr.push({
@@ -287,7 +308,7 @@ export default async function OperationsPage({
     })
 
   const itemsByOrder = new Map<string, UnifiedOrderItem[]>()
-  for (const row of (unifiedItemsRes.data ?? []) as UnifiedOrderItem[]) {
+  for (const row of unifiedItemsData) {
     const list = itemsByOrder.get(row.order_id) ?? []
     list.push(row)
     itemsByOrder.set(row.order_id, list)
@@ -500,9 +521,15 @@ export default async function OperationsPage({
                       {lines.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           {lines.map((l, idx) => {
-                            const station = l.menu_item_id
+                            const parentStation = l.menu_item_id
                               ? gstStationMap.get(l.menu_item_id)?.station ?? 'kitchen'
                               : 'kitchen'
+                            const variantStation = l.variant_id
+                              ? variantStationById.get(l.variant_id)
+                              : l.menu_item_id && l.variant_name
+                                ? variantStationByName.get(`${l.menu_item_id}::${l.variant_name.toLowerCase()}`)
+                                : null
+                            const station = resolveItemStation(variantStation, parentStation)
                             return (
                               <span
                                 key={`${l.item_name}-${idx}`}

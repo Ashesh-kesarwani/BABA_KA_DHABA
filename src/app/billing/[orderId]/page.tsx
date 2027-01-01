@@ -13,6 +13,7 @@ const errors: Record<string, string> = {
   invalid_discount: 'Discount must be between 0 and subtotal (or 0 to 100%).',
   discount_override_required: 'Manager/Admin Override PIN is required for this discount.',
   invalid_manager_pin: 'Invalid Manager/Admin Override PIN. Discount was not applied.',
+  pin_locked: 'Override PIN is temporarily locked for 5 minutes after 5 failed attempts.',
   reason_required: 'Please enter a reason for the discount override.',
   invalid_payment: 'Payment mode must be Cash, UPI, or Card.',
   empty_order: 'This order has no items.',

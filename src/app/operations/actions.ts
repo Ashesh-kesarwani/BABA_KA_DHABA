@@ -92,7 +92,11 @@ export async function createQuickOrder(formData: FormData) {
   if (error) {
     const msg = error.message ?? ''
     if (msg.includes('discount_override_required')) redirectError('override-required')
-    if (msg.includes('invalid_manager_pin')) redirectError('invalid-pin')
+    if (msg.includes('pin_locked')) redirectError('pin-locked')
+    if (msg.includes('invalid_manager_pin')) {
+      await session.supabase.rpc('record_failed_pin_attempt', { p_context: 'quick_order' })
+      redirectError('invalid-pin')
+    }
     if (msg.includes('reason_required')) redirectError('reason-required')
     if (msg.includes('invalid_discount')) redirectError('quick-discount')
     if (msg.includes('empty_order')) redirectError('quick-empty')

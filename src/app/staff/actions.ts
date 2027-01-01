@@ -16,11 +16,15 @@ async function requireAdmin() {
 }
 
 export async function createCashier(formData: FormData) {
-  await requireAdmin()
+  const session = await requireAdmin()
 
   const fullName = String(formData.get('full_name') ?? '').trim().slice(0, 80)
   const email = String(formData.get('email') ?? '').trim().toLowerCase()
   const password = String(formData.get('password') ?? '')
+  const rawRole = String(formData.get('role') ?? 'cashier').trim()
+  const role = rawRole === 'manager' || rawRole === 'kitchen' || rawRole === 'cashier' ? rawRole : 'cashier'
+  const outletIdRaw = String(formData.get('outlet_id') ?? '').trim()
+  const outletId = UUID_PATTERN.test(outletIdRaw) ? outletIdRaw : null
 
   if (!fullName || !EMAIL_PATTERN.test(email)) redirect('/staff?error=invalid')
   if (password.length < 6) redirect('/staff?error=weak')
@@ -28,7 +32,7 @@ export async function createCashier(formData: FormData) {
   const admin = createAdminClient()
   if (!admin) redirect('/staff?error=env')
 
-  const { error } = await admin.auth.admin.createUser({
+  const { data: created, error } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
@@ -49,7 +53,45 @@ export async function createCashier(formData: FormData) {
     redirect('/staff?error=create')
   }
 
+  const newUserId = created?.user?.id
+  if (newUserId) {
+    const profilePatch: Record<string, unknown> = { role, full_name: fullName }
+    if (outletId) profilePatch.outlet_id = outletId
+    await admin.from('profiles').update(profilePatch).eq('id', newUserId)
+
+    let resolvedOutletId = outletId
+    if (!resolvedOutletId) {
+      const { data: defOutlet } = await session.supabase
+        .from('outlets')
+        .select('id')
+        .order('created_at')
+        .limit(1)
+        .maybeSingle()
+      resolvedOutletId = (defOutlet as { id?: string } | null)?.id ?? null
+    }
+    if (resolvedOutletId) {
+      await admin
+        .from('user_outlets')
+        .upsert({ user_id: newUserId, outlet_id: resolvedOutletId }, { onConflict: 'user_id,outlet_id' })
+      await admin
+        .from('staff_profiles')
+        .upsert(
+          {
+            profile_id: newUserId,
+            outlet_id: resolvedOutletId,
+            full_name: fullName,
+            role,
+            salary_type: 'monthly',
+            base_salary: 0,
+            is_active: true,
+          },
+          { onConflict: 'profile_id' },
+        )
+    }
+  }
+
   revalidatePath('/staff')
+  revalidatePath('/staff-ops')
   redirect('/staff?notice=created')
 }
 

@@ -55,7 +55,11 @@ export default async function SplitBillPage({
         <p className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {query.error === 'empty'
             ? 'Select at least 1 item to split.'
-            : 'Could not generate split bill. Make sure supabase/petpooja_gaps_fix.sql has been run.'}
+            : query.error === 'insufficient_stock'
+              ? 'Insufficient inventory stock for a recipe ingredient. Update stock on /inventory first.'
+              : query.error === 'forbidden'
+                ? 'You do not have permission to split bills for this outlet.'
+                : 'Could not generate split bill. Please try again.'}
         </p>
       )}
 

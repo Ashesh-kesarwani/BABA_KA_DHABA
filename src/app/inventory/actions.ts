@@ -21,15 +21,32 @@ export async function saveStock(formData: FormData) {
     ...(outletCtx.activeOutletId ? { outlet_id: outletCtx.activeOutletId } : {}),
   }
 
-  let { error } = id
-    ? await session.supabase.from('stock_items').update(data).eq('id', id)
-    : await session.supabase.from('stock_items').insert(data)
+  if (id) {
+    const { error } = await session.supabase.rpc('adjust_stock_item', {
+      p_stock_item_id: id,
+      p_new_quantity: data.quantity,
+      p_reason: 'Updated via Inventory form',
+      p_low_stock_limit: data.low_stock_limit,
+      p_unit_cost: data.unit_cost,
+    })
+    if (error) {
+      if (error.code === 'PGRST202') {
+        const fb = await session.supabase.from('stock_items').update(data).eq('id', id)
+        if (fb.error) redirect('/inventory?error=save')
+      } else {
+        redirect('/inventory?error=save')
+      }
+    }
+    revalidatePath('/inventory')
+    revalidatePath('/audit')
+    redirect('/inventory?notice=saved')
+  }
+
+  let { error } = await session.supabase.from('stock_items').insert(data)
 
   if (error?.code === '42703') {
     const { unit_cost: _ignored, ...fallback } = data
-    const fb = id
-      ? await session.supabase.from('stock_items').update(fallback).eq('id', id)
-      : await session.supabase.from('stock_items').insert(fallback)
+    const fb = await session.supabase.from('stock_items').insert(fallback)
     error = fb.error
   }
 
@@ -75,30 +92,24 @@ export async function saveRecipe(formData: FormData) {
   const stock_item_id = String(formData.get('stock_item_id'))
   const quantity = Number(formData.get('quantity'))
 
-  if (outletCtx.activeOutletId) {
-    const { data: st } = await session.supabase
-      .from('stock_items')
-      .select('unit')
-      .eq('id', stock_item_id)
-      .maybeSingle()
-    if (st?.unit) {
-      await session.supabase.rpc('upsert_recipe_ingredient', {
-        p_outlet_id: outletCtx.activeOutletId,
-        p_menu_item_id: menu_item_id,
-        p_variant_id: null,
-        p_stock_item_id: stock_item_id,
-        p_quantity: quantity,
-        p_unit: String(st.unit),
-      })
-      revalidatePath(`/inventory/recipe/${stock_item_id}`)
-      revalidatePath(`/menu/${menu_item_id}/recipe`)
-      redirect(`/inventory/recipe/${stock_item_id}?notice=saved`)
-    }
-  }
+  if (!outletCtx.activeOutletId) redirect('/inventory?error=save')
+  const { data: st } = await session.supabase
+    .from('stock_items')
+    .select('unit')
+    .eq('id', stock_item_id)
+    .maybeSingle()
+  if (!st?.unit) redirect('/inventory?error=save')
 
-  await session.supabase
-    .from('recipes')
-    .upsert({ menu_item_id, stock_item_id, quantity }, { onConflict: 'menu_item_id, stock_item_id' })
+  const { error } = await session.supabase.rpc('upsert_recipe_ingredient', {
+    p_outlet_id: outletCtx.activeOutletId,
+    p_menu_item_id: menu_item_id,
+    p_variant_id: null,
+    p_stock_item_id: stock_item_id,
+    p_quantity: quantity,
+    p_unit: String(st.unit),
+  })
+  if (error) redirect(`/inventory/recipe/${stock_item_id}?error=save`)
   revalidatePath(`/inventory/recipe/${stock_item_id}`)
+  revalidatePath(`/menu/${menu_item_id}/recipe`)
   redirect(`/inventory/recipe/${stock_item_id}?notice=saved`)
 }
