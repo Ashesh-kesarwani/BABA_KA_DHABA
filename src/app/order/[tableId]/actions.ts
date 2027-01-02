@@ -11,7 +11,7 @@ export async function placeQrOrder(formData: FormData) {
 
   if (!tableId) redirect('/?error=invalid')
 
-  let items: { menu_item_id: string; quantity: number }[] = []
+  let items: { menu_item_id: string; variant_id?: string; quantity: number }[] = []
   try {
     const parsed = JSON.parse(itemsRaw)
     if (Array.isArray(parsed)) items = parsed
