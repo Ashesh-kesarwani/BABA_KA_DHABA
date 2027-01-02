@@ -90,12 +90,20 @@ export default async function InventoryPage({
             Track raw materials, unit cost, manual adjustments, recipe deductions, and low-stock alerts.
           </p>
         </div>
-        <Link
-          href="/menu"
-          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold text-ink transition hover:border-ember hover:text-ember"
-        >
-          Manage Dish Recipes →
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/inventory/audit"
+            className="rounded-full bg-[#c52031] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#a51b29]"
+          >
+            Physical Stock Audit →
+          </Link>
+          <Link
+            href="/menu"
+            className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold text-ink transition hover:border-ember hover:text-ember"
+          >
+            Manage Dish Recipes →
+          </Link>
+        </div>
       </header>
 
       {missingStep4 && (

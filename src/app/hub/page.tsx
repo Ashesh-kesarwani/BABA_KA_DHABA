@@ -68,6 +68,13 @@ const EXPANSION_MODULES: ModuleCard[] = [
     adminOnly: true,
   },
   {
+    href: '/inventory/audit',
+    title: 'Physical Stock Audit',
+    desc: 'Shelf counts, live shortage/surplus variance in ₹ & CSV export',
+    tag: 'Inventory',
+    managerOrAdmin: true,
+  },
+  {
     href: '/menu-extras',
     title: 'Menu Tags & Variants',
     desc: 'Veg/Non-Veg badges, HSN code, prep time & Half/Full variants',
