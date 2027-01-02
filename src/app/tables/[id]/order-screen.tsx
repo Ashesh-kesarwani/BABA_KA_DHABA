@@ -1,11 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { getStationLabel } from '@/lib/kitchen-stations'
 import { saveOrder, sendToKitchen } from '../actions'
-import { cardClass } from '@/app/menu/styles'
+import { cardClass, inputClass } from '@/app/menu/styles'
 import type { AvailableMenuItem, AvailableMenuVariant, OrderItem } from '../types'
 
 type CartLine = {
@@ -145,12 +145,38 @@ export function OrderScreen({
     )
   }
 
+  const [search, setSearch] = useState('')
+  const [dietFilter, setDietFilter] = useState<'all' | 'veg' | 'non_veg' | 'egg'>('all')
+  const [catFilter, setCatFilter] = useState('all')
+
+  const categories = useMemo(
+    () => Array.from(new Set(menuItems.map((i) => i.category))).sort((a, b) => a.localeCompare(b)),
+    [menuItems],
+  )
+
+  const filteredMenu = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return menuItems.filter((item) => {
+      if (catFilter !== 'all' && item.category !== catFilter) return false
+      if (dietFilter !== 'all' && (item.dietary_type ?? 'veg') !== dietFilter) return false
+      if (!q) return true
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        (item.variants ?? []).some((v) => v.name.toLowerCase().includes(q))
+      )
+    })
+  }, [menuItems, search, dietFilter, catFilter])
+
   const grouped = new Map<string, AvailableMenuItem[]>()
-  for (const item of menuItems) {
+  for (const item of filteredMenu) {
     const list = grouped.get(item.category) ?? []
     list.push(item)
     grouped.set(item.category, list)
   }
+
+  const cartSubtotal = cart.reduce((sum, line) => sum + line.price * line.quantity, 0)
+  const cartQtyCount = cart.reduce((sum, line) => sum + line.quantity, 0)
 
   const payload = JSON.stringify(
     cart.map((line) => ({
@@ -210,9 +236,80 @@ export function OrderScreen({
             Only available items appear here. Prices are saved when items are added.
           </p>
 
+          {menuItems.length > 0 && (
+            <div className="mt-4 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search dish, variant or category..."
+                  className={`${inputClass} min-w-[200px] flex-1 py-2 text-xs`}
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ['all', 'All'],
+                      ['veg', 'Veg'],
+                      ['non_veg', 'Non-Veg'],
+                      ['egg', 'Egg'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setDietFilter(key)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        dietFilter === key
+                          ? 'bg-[#c52031] text-white'
+                          : 'border border-ink/15 bg-white text-ink/70 hover:border-[#c52031]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {categories.length > 1 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCatFilter('all')}
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                      catFilter === 'all'
+                        ? 'bg-ink text-cream'
+                        : 'border border-ink/15 bg-cream/40 text-ink/70 hover:border-ember'
+                    }`}
+                  >
+                    All ({menuItems.length})
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCatFilter(cat)}
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                        catFilter === cat
+                          ? 'bg-ink text-cream'
+                          : 'border border-ink/15 bg-cream/40 text-ink/70 hover:border-ember'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {menuItems.length === 0 ? (
             <p className="mt-5 rounded-2xl border border-dashed border-ink/15 bg-cream/40 px-4 py-5 text-sm text-ink/65">
               No available items yet. An Admin can add or enable items on the Menu page.
+            </p>
+          ) : filteredMenu.length === 0 ? (
+            <p className="mt-5 rounded-2xl border border-dashed border-ink/15 bg-cream/40 px-4 py-5 text-sm text-ink/65">
+              No dishes match your search/filter.
             </p>
           ) : (
             <div className="mt-5 space-y-5">
@@ -353,6 +450,17 @@ export function OrderScreen({
                 </li>
               ))}
             </ul>
+          )}
+
+          {cart.length > 0 && (
+            <div className="mt-4 flex items-center justify-between rounded-xl border border-[#f8c6cd] bg-[#fdf5f6] px-4 py-2.5">
+              <span className="text-xs font-semibold text-[#64748b]">
+                Subtotal ({cartQtyCount} item{cartQtyCount === 1 ? '' : 's'})
+              </span>
+              <span className="font-mono text-base font-bold text-[#c52031]">
+                {formatPrice(cartSubtotal)}
+              </span>
+            </div>
           )}
 
           <form action={saveOrder} className="mt-5 space-y-3">
