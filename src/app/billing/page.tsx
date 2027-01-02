@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
 import { resolveActiveOutlet } from '@/lib/outlet'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { updateGstRate } from './actions'
+import { BillsList, type BillingListItem } from './bills-list'
 import { cardClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
 
 export const metadata: Metadata = { title: 'Billing' }
@@ -22,40 +22,17 @@ const errors: Record<string, string> = {
   failed: 'Something went wrong. Please try again.',
 }
 
-const priceFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
-
-const dateFormatter = new Intl.DateTimeFormat('en-IN', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Kolkata',
-})
-
 type BillRow = {
   id: string
   bill_number: string
   table_name: string
   order_type?: string | null
   status?: string | null
+  customer_name?: string | null
+  phone?: string | null
   total: number | string
   payment_mode: string
   created_at: string
-}
-
-const orderTypeLabels: Record<string, string> = {
-  dine_in: 'Dine-In',
-  takeaway: 'Takeaway',
-  delivery: 'Delivery',
-}
-
-const paymentLabels: Record<string, string> = {
-  cash: 'Cash',
-  upi: 'UPI',
-  card: 'Card',
 }
 
 export default async function BillingPage({
@@ -73,9 +50,9 @@ export default async function BillingPage({
 
   let billsQuery = supabase
     .from('bills')
-    .select('id, bill_number, table_name, order_type, status, total, payment_mode, created_at')
+    .select('id, bill_number, table_name, order_type, status, customer_name, phone, total, payment_mode, created_at')
     .order('created_at', { ascending: false })
-    .limit(100)
+    .limit(200)
   if (outletCtx.activeOutletId) {
     billsQuery = billsQuery.eq('outlet_id', outletCtx.activeOutletId)
   }
@@ -109,7 +86,10 @@ export default async function BillingPage({
   const loadError = Boolean(settingsResult.error || billsResult.error)
   const gstRate = Number(settingsResult.data?.gst_rate ?? 5)
   const upiId = String((settingsResult.data as { upi_id?: string } | null)?.upi_id ?? '')
-  const bills = (billsResult.data ?? []) as BillRow[]
+  const bills: BillingListItem[] = ((billsResult.data ?? []) as BillRow[]).map((b) => ({
+    ...b,
+    total: Number(b.total),
+  }))
 
   const successClass =
     'mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900'
@@ -195,64 +175,7 @@ export default async function BillingPage({
             )}
           </section>
 
-          <section>
-            <h2 className="mb-4 font-serif text-2xl font-semibold">Saved bills</h2>
-            {bills.length === 0 ? (
-              <div className="rounded-[1.75rem] border border-dashed border-ink/15 bg-white/60 px-6 py-12 text-center">
-                <p className="font-serif text-2xl font-semibold">No bills saved yet.</p>
-                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink/65">
-                  Open a table, save an order, then click Create bill.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {bills.map((bill) => (
-                  <article
-                    key={bill.id}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ink/10 bg-white px-5 py-4 shadow-[0_12px_35px_-25px_rgba(29,26,22,0.35)]"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className={`font-mono text-sm font-bold ${bill.status === 'voided' ? 'line-through text-ink/45' : 'text-ink'}`}>
-                          {bill.bill_number}
-                        </p>
-                        <span className="rounded-full bg-ember/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ember">
-                          {orderTypeLabels[bill.order_type ?? 'dine_in'] ?? 'Dine-In'}
-                        </span>
-                        {bill.status === 'voided' && (
-                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-700">
-                            Voided
-                          </span>
-                        )}
-                        {bill.status === 'void_requested' && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">
-                            Void Requested
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 text-xs text-ink/60">
-                        {bill.table_name} · {dateFormatter.format(new Date(bill.created_at))}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-4">
-                      <span className="rounded-full bg-cream px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink/65">
-                        {paymentLabels[bill.payment_mode] ?? bill.payment_mode}
-                      </span>
-                      <span className="text-sm font-bold text-ink">
-                        {priceFormatter.format(Number(bill.total))}
-                      </span>
-                      <Link
-                        href={`/bills/${bill.id}`}
-                        className="rounded-xl border border-ink/15 bg-white px-3.5 py-2 text-xs font-bold text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
-                      >
-                        Print view
-                      </Link>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
+          <BillsList bills={bills} />
         </>
       )}
     </>
