@@ -7,19 +7,30 @@ import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 import { isMissingSchemaError } from '@/lib/supabase/errors'
 import { cardClass, inputClass, labelClass, primaryButtonClass } from '@/app/menu/styles'
-import { addVendor, createPurchaseOrder, logWastage } from './actions'
+import {
+  addVendor,
+  cancelPurchaseOrderAction,
+  createPurchaseOrder,
+  logWastage,
+  receivePurchaseOrderAction,
+  saveDraftPurchaseOrder,
+} from './actions'
 
 export const metadata: Metadata = { title: 'Vendors, PO & Wastage' }
 
 const NOTICES: Record<string, string> = {
   vendor: 'Supplier / vendor added.',
   po: 'Purchase order recorded and inventory stock increased.',
+  draft: 'Draft PO saved. Stock & Input GST stay unchanged until you Receive (GRN).',
+  grn: 'GRN confirmed — stock increased, logged in Inventory Log, and Input GST updated.',
+  cancelled: 'Draft PO cancelled.',
   wastage: 'Wastage log saved and inventory stock deducted.',
 }
 
 const ERRORS: Record<string, string> = {
   invalid: 'Please fill required fields (quantity > 0).',
   stock: 'Wastage quantity exceeds available stock.',
+  migration: 'Run supabase/migrations/20270102030000_po_grn_lifecycle.sql in Supabase SQL Editor first.',
   save: 'Operation failed. Please try again.',
 }
 
@@ -33,7 +44,15 @@ type PoRow = {
   total_cost: number
   gst_amount?: number
   invoice_ref: string
+  status?: 'draft' | 'received' | 'cancelled'
+  received_at?: string | null
   created_at: string
+}
+
+const PO_BADGES: Record<string, string> = {
+  draft: 'bg-amber-100 text-amber-800',
+  received: 'bg-emerald-100 text-emerald-800',
+  cancelled: 'bg-slate-200 text-slate-600',
 }
 type WastageRow = {
   id: string
@@ -87,6 +106,9 @@ export default async function PurchasesPage({
 
   const stockMap = new Map(stocks.map((s) => [s.id, s]))
   const vendorMap = new Map(vendors.map((v) => [v.id, v.name]))
+  const draftCount = pos.filter((p) => p.status === 'draft').length
+  const receivedCount = pos.filter((p) => !p.status || p.status === 'received').length
+  const cancelledCount = pos.filter((p) => p.status === 'cancelled').length
 
   return (
     <>
@@ -141,7 +163,7 @@ export default async function PurchasesPage({
         </section>
 
         <section className={cardClass}>
-          <h2 className="font-serif text-2xl font-semibold text-ink">Purchase Order (Stock-In)</h2>
+          <h2 className="font-serif text-2xl font-semibold text-ink">Purchase Order (Draft / GRN)</h2>
           <form action={createPurchaseOrder} className="mt-4 space-y-3">
             <div>
               <label htmlFor="po-vendor" className={labelClass}>Vendor</label>
@@ -183,9 +205,23 @@ export default async function PurchasesPage({
                 <input id="po-ref" name="invoice_ref" placeholder="INV-104" className={`mt-1.5 ${inputClass}`} />
               </div>
             </div>
-            <button type="submit" disabled={missingSchema} className={`w-full ${primaryButtonClass} disabled:opacity-50`}>
-              Record Stock-In
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="submit"
+                formAction={saveDraftPurchaseOrder}
+                disabled={missingSchema}
+                className="rounded-xl border border-[#c52031]/35 bg-[#fdf5f6] px-3 py-2.5 text-xs font-bold text-[#c52031] transition hover:bg-[#c52031] hover:text-white disabled:opacity-50"
+              >
+                Save Draft PO
+              </button>
+              <button
+                type="submit"
+                disabled={missingSchema}
+                className={`${primaryButtonClass} px-3 py-2.5 text-xs disabled:opacity-50`}
+              >
+                Instant Stock-In
+              </button>
+            </div>
           </form>
         </section>
 
@@ -220,28 +256,113 @@ export default async function PurchasesPage({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className={cardClass}>
-          <h2 className="font-serif text-2xl font-semibold text-ink">Recent Purchase Orders</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-serif text-2xl font-semibold text-ink">Recent Purchase Orders</h2>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/55">
+              {draftCount} Draft · {receivedCount} Received{cancelledCount > 0 ? ` · ${cancelledCount} Cancelled` : ''}
+            </p>
+          </div>
           <div className="mt-4 divide-y divide-ink/10">
             {pos.length === 0 ? (
               <p className="text-sm text-ink/55">No purchase orders recorded yet.</p>
             ) : (
               pos.map((po) => {
                 const s = stockMap.get(po.stock_item_id)
+                const st = po.status ?? 'received'
                 return (
-                  <div key={po.id} className="flex items-center justify-between py-2.5 text-sm">
-                    <div>
-                      <p className="font-semibold text-ink">
-                        +{po.quantity} {s?.unit ?? ''} {s?.name ?? 'Item'}
-                      </p>
-                      <p className="text-xs text-ink/55">
-                        {po.vendor_id ? vendorMap.get(po.vendor_id) ?? 'Vendor' : 'Direct'}
-                        {Number(po.gst_amount ?? 0) > 0 ? ` · GST ₹${Number(po.gst_amount).toFixed(2)}` : ''}
-                        {po.invoice_ref ? ` · ${po.invoice_ref}` : ''}
-                      </p>
+                  <div key={po.id} className="py-3 text-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className={`font-semibold ${st === 'cancelled' ? 'line-through text-ink/45' : 'text-ink'}`}>
+                            {st === 'received' ? '+' : ''}
+                            {po.quantity} {s?.unit ?? ''} {s?.name ?? 'Item'}
+                          </p>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${PO_BADGES[st] ?? PO_BADGES.received}`}>
+                            {st}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-ink/55">
+                          {po.vendor_id ? vendorMap.get(po.vendor_id) ?? 'Vendor' : 'Direct'}
+                          {Number(po.gst_amount ?? 0) > 0 ? ` · GST ₹${Number(po.gst_amount).toFixed(2)}` : ''}
+                          {po.invoice_ref ? ` · ${po.invoice_ref}` : ''}
+                        </p>
+                      </div>
+                      <span className={`font-mono text-xs font-bold ${st === 'cancelled' ? 'line-through text-ink/40' : 'text-moss'}`}>
+                        ₹{Number(po.total_cost).toFixed(2)}
+                      </span>
                     </div>
-                    <span className="font-mono text-xs font-bold text-moss">
-                      ₹{Number(po.total_cost).toFixed(2)}
-                    </span>
+
+                    {st === 'draft' && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <details className="w-full rounded-xl border border-amber-200 bg-amber-50/60 p-2.5">
+                          <summary className="cursor-pointer text-xs font-bold text-amber-900 hover:underline">
+                            Receive Goods (GRN) →
+                          </summary>
+                          <form action={receivePurchaseOrderAction} className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                            <input type="hidden" name="po_id" value={po.id} />
+                            <div>
+                              <label className={labelClass}>Received Qty ({s?.unit ?? ''})</label>
+                              <input
+                                name="received_quantity"
+                                type="number"
+                                step="0.001"
+                                min="0.001"
+                                defaultValue={po.quantity}
+                                required
+                                className={`mt-1 ${inputClass} py-1.5 text-xs`}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelClass}>Invoice Ref</label>
+                              <input
+                                name="invoice_ref"
+                                defaultValue={po.invoice_ref}
+                                placeholder="INV-104"
+                                className={`mt-1 ${inputClass} py-1.5 text-xs`}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelClass}>Final Cost (₹)</label>
+                              <input
+                                name="total_cost"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                defaultValue={Number(po.total_cost)}
+                                className={`mt-1 ${inputClass} py-1.5 text-xs`}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelClass}>GST (₹)</label>
+                              <input
+                                name="gst_amount"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                defaultValue={Number(po.gst_amount ?? 0)}
+                                className={`mt-1 ${inputClass} py-1.5 text-xs`}
+                              />
+                            </div>
+                            <button
+                              type="submit"
+                              className="rounded-lg bg-[#0d2234] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#c52031] sm:col-span-2"
+                            >
+                              Confirm GRN &amp; Add Stock
+                            </button>
+                          </form>
+                        </details>
+                        <form action={cancelPurchaseOrderAction}>
+                          <input type="hidden" name="po_id" value={po.id} />
+                          <button
+                            type="submit"
+                            className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 transition hover:bg-red-50"
+                          >
+                            Cancel Draft
+                          </button>
+                        </form>
+                      </div>
+                    )}
                   </div>
                 )
               })
