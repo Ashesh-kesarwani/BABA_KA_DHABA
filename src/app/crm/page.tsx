@@ -14,7 +14,8 @@ import {
   labelClass,
   primaryButtonClass,
 } from '@/app/menu/styles'
-import { adjustLoyalty, deleteFeedback, saveCustomer } from './actions'
+import { deleteFeedback, saveCustomer } from './actions'
+import { CustomersDirectory } from './customers-directory'
 
 export const metadata: Metadata = { title: 'CRM & Feedback' }
 
@@ -149,49 +150,7 @@ export default async function CrmPage({
           </form>
         </section>
 
-        <section className={cardClass}>
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-serif text-2xl font-semibold text-ink">Customers &amp; Loyalty</h2>
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-ink/50">
-              {customers.length} saved
-            </span>
-          </div>
-
-          {customers.length === 0 ? (
-            <p className="text-sm text-ink/55">No customers saved yet.</p>
-          ) : (
-            <div className="divide-y divide-ink/10">
-              {customers.map((c) => (
-                <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div>
-                    <p className="font-semibold text-ink">{c.name}</p>
-                    <p className="text-xs text-ink/65">
-                      {c.phone} {c.email ? `· ${c.email}` : ''}
-                    </p>
-                    {c.notes && <p className="text-[11px] italic text-ink/45">{c.notes}</p>}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-moss/10 px-3 py-1 font-mono text-xs font-bold text-moss">
-                      {c.loyalty_points} pts
-                    </span>
-                    <form action={adjustLoyalty}>
-                      <input type="hidden" name="id" value={c.id} />
-                      <input type="hidden" name="current_points" value={c.loyalty_points} />
-                      <input type="hidden" name="delta" value="10" />
-                      <button type="submit" className={ghostButtonClass}>+10</button>
-                    </form>
-                    <form action={adjustLoyalty}>
-                      <input type="hidden" name="id" value={c.id} />
-                      <input type="hidden" name="current_points" value={c.loyalty_points} />
-                      <input type="hidden" name="delta" value="-10" />
-                      <button type="submit" className={ghostButtonClass}>-10</button>
-                    </form>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <CustomersDirectory customers={customers} />
       </div>
 
       <section id="feedback-inbox" className={`${cardClass} mt-6`}>
