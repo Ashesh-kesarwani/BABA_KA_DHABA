@@ -100,8 +100,8 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
           <PrintButton />
         </div>
 
-        <article className="rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_20px_60px_-35px_rgba(29,26,22,0.45)] sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
-          <header className="flex flex-wrap items-start justify-between gap-4 border-b border-dashed border-ink/15 pb-5">
+        <article className="receipt-sheet rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_20px_60px_-35px_rgba(29,26,22,0.45)] sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+          <header className="receipt-header flex flex-wrap items-start justify-between gap-4 border-b border-dashed border-ink/15 pb-5">
             <div>
               <p className="font-serif text-2xl font-semibold tracking-tight">BABA KA DHABA</p>
               <p className="mt-1 text-xs text-ink/60">Kitchen Order Ticket (KOT)</p>
@@ -114,7 +114,7 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
             </div>
           </header>
 
-          <section className="grid gap-2 py-5 text-sm sm:grid-cols-2">
+          <section className="receipt-meta grid gap-2 py-5 text-sm sm:grid-cols-2">
             <p>
               <span className="text-ink/60">Order type: </span>
               <span className="font-bold uppercase tracking-wider">{ORDER_TYPE_LABELS[resolvedOrderType] ?? 'Dine-In'}</span>
@@ -142,7 +142,7 @@ export default async function KotPrintPage({ params }: { params: Promise<{ id: s
           </section>
 
           <div className="overflow-x-auto print:overflow-visible">
-            <table className="w-full border-collapse text-sm">
+            <table className="receipt-table w-full border-collapse text-sm">
               <thead>
                 <tr className="border-y border-ink/15 text-left text-[11px] uppercase tracking-wider text-ink/55">
                   <th className="py-2 font-bold">Item</th>

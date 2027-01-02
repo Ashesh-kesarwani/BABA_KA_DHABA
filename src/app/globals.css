@@ -637,3 +637,117 @@ body {
     color: #111111 !important;
   }
 }
+
+/* ============================================================================
+   Thermal Receipt Preview & Print Modes (58mm / 80mm / A4)
+   ============================================================================ */
+html[data-print-format="58mm"] .receipt-sheet {
+  max-width: 280px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 1rem !important;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+}
+
+html[data-print-format="80mm"] .receipt-sheet {
+  max-width: 340px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 1.25rem !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+html[data-print-format="58mm"] .receipt-meta,
+html[data-print-format="80mm"] .receipt-meta {
+  grid-template-columns: 1fr !important;
+  gap: 0.25rem !important;
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
+  font-size: 11px !important;
+}
+
+html[data-print-format="58mm"] .receipt-meta p,
+html[data-print-format="80mm"] .receipt-meta p {
+  text-align: left !important;
+}
+
+html[data-print-format="58mm"] .receipt-table,
+html[data-print-format="80mm"] .receipt-table {
+  min-width: 0 !important;
+  font-size: 11px !important;
+}
+
+html[data-print-format="58mm"] .receipt-table th,
+html[data-print-format="58mm"] .receipt-table td,
+html[data-print-format="80mm"] .receipt-table th,
+html[data-print-format="80mm"] .receipt-table td {
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
+}
+
+html[data-print-format="58mm"] .receipt-totals,
+html[data-print-format="80mm"] .receipt-totals {
+  max-width: none !important;
+  margin-left: 0 !important;
+}
+
+html[data-print-format="58mm"] .receipt-upi,
+html[data-print-format="80mm"] .receipt-upi {
+  flex-direction: column !important;
+  text-align: center !important;
+  padding: 0.75rem !important;
+}
+
+@media print {
+  html[data-print-format="58mm"] .receipt-sheet {
+    width: 54mm !important;
+    max-width: 54mm !important;
+    padding: 1.5mm !important;
+    font-size: 9.5px !important;
+    line-height: 1.25 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-print-format="80mm"] .receipt-sheet {
+    width: 74mm !important;
+    max-width: 74mm !important;
+    padding: 2mm !important;
+    font-size: 10.5px !important;
+    line-height: 1.3 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-print-format="58mm"] .receipt-header,
+  html[data-print-format="80mm"] .receipt-header {
+    flex-direction: column !important;
+    gap: 0.25rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+
+  html[data-print-format="58mm"] .receipt-header div,
+  html[data-print-format="80mm"] .receipt-header div {
+    text-align: left !important;
+  }
+
+  html[data-print-format="58mm"] .receipt-table,
+  html[data-print-format="80mm"] .receipt-table {
+    font-size: 9.5px !important;
+  }
+
+  html[data-print-format="58mm"] .receipt-totals > div,
+  html[data-print-format="80mm"] .receipt-totals > div {
+    font-size: 10px !important;
+  }
+
+  html[data-print-format="58mm"] .receipt-upi img,
+  html[data-print-format="80mm"] .receipt-upi img {
+    width: 72px !important;
+    height: 72px !important;
+  }
+}

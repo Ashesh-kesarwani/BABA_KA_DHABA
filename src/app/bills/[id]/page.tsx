@@ -225,8 +225,8 @@ export default async function BillPage({
           </p>
         )}
 
-        <article className="rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_20px_60px_-35px_rgba(29,26,22,0.45)] sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
-          <header className="flex flex-wrap items-start justify-between gap-4 border-b border-dashed border-ink/15 pb-5">
+        <article className="receipt-sheet rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_20px_60px_-35px_rgba(29,26,22,0.45)] sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+          <header className="receipt-header flex flex-wrap items-start justify-between gap-4 border-b border-dashed border-ink/15 pb-5">
             <div>
               <p className="font-serif text-2xl font-semibold tracking-tight">BABA KA DHABA</p>
               <p className="mt-1 text-xs text-ink/60">
@@ -249,7 +249,7 @@ export default async function BillPage({
             </div>
           </header>
 
-          <section className="grid gap-2 py-5 text-sm sm:grid-cols-2">
+          <section className="receipt-meta grid gap-2 py-5 text-sm sm:grid-cols-2">
             <p>
               <span className="text-ink/60">Order type: </span>
               <span className="font-bold uppercase tracking-wider">
@@ -279,7 +279,7 @@ export default async function BillPage({
           </section>
 
           <div className="overflow-x-auto print:overflow-visible">
-            <table className="w-full min-w-[420px] border-collapse text-sm print:min-w-0">
+            <table className="receipt-table w-full min-w-[420px] border-collapse text-sm print:min-w-0">
               <thead>
                 <tr className="border-y border-ink/15 text-left text-[11px] uppercase tracking-wider text-ink/55">
                   <th className="py-2 font-bold">Item</th>
@@ -301,7 +301,7 @@ export default async function BillPage({
             </table>
           </div>
 
-          <section className="mt-5 ml-auto w-full max-w-xs space-y-2">
+          <section className="receipt-totals mt-5 ml-auto w-full max-w-xs space-y-2">
             <div className={rowClass}>
               <span className="text-ink/60">Subtotal</span>
               <span className="font-semibold">{money(bill.subtotal)}</span>
@@ -370,7 +370,7 @@ export default async function BillPage({
           </section>
 
           {upiUri && (
-            <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#e5e7eb] bg-[#f8f9fa] p-4 print:border-black/20 print:bg-white">
+            <div className="receipt-upi mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#e5e7eb] bg-[#f8f9fa] p-4 print:border-black/20 print:bg-white">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-[#09151f]">
                   Scan &amp; Pay via UPI
