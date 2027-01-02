@@ -73,6 +73,8 @@ export function QuickOrderForm({
   const formRef = useRef<HTMLFormElement>(null)
   const [orderType, setOrderType] = useState<'takeaway' | 'delivery'>('takeaway')
   const [search, setSearch] = useState('')
+  const [dietFilter, setDietFilter] = useState<'all' | 'veg' | 'non_veg' | 'egg'>('all')
+  const [catFilter, setCatFilter] = useState('all')
   const [cart, setCart] = useState<CartLine[]>([])
   const [discountType, setDiscountType] = useState<'amount' | 'percent'>('amount')
   const [discountValue, setDiscountValue] = useState('0')
@@ -134,13 +136,23 @@ export function QuickOrderForm({
     )
   }
 
+  const categories = useMemo(
+    () => Array.from(new Set(menuItems.map((i) => i.category))).sort((a, b) => a.localeCompare(b)),
+    [menuItems],
+  )
+
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return menuItems
-    return menuItems.filter((item) =>
-      `${item.name} ${item.category} ${item.station}`.toLowerCase().includes(q),
-    )
-  }, [menuItems, search])
+    return menuItems.filter((item) => {
+      if (catFilter !== 'all' && item.category !== catFilter) return false
+      if (dietFilter !== 'all' && (item.dietaryType || 'veg') !== dietFilter) return false
+      if (!q) return true
+      const variantText = item.variants.map((v) => v.name).join(' ')
+      return `${item.name} ${item.category} ${item.station} ${variantText}`
+        .toLowerCase()
+        .includes(q)
+    })
+  }, [menuItems, search, dietFilter, catFilter])
 
   const grouped = useMemo(() => {
     const map = new Map<string, QuickMenuItem[]>()
@@ -209,15 +221,73 @@ export function QuickOrderForm({
       <input type="hidden" name="discount_reason" value={discountReason} />
 
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className={labelClass}>Menu items ({menuItems.length})</p>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search dish, category, or station..."
-            className="w-full rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-xs text-ink outline-none focus:border-ember focus:bg-white sm:w-64"
-          />
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className={labelClass}>Menu items ({filteredItems.length} / {menuItems.length})</p>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search dish, variant, category, or station..."
+              className="w-full rounded-xl border border-ink/15 bg-cream/40 px-3 py-2 text-xs text-ink outline-none focus:border-ember focus:bg-white sm:w-64"
+            />
+          </div>
+
+          {menuItems.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ['all', 'All'],
+                  ['veg', 'Veg'],
+                  ['non_veg', 'Non-Veg'],
+                  ['egg', 'Egg'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setDietFilter(key)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    dietFilter === key
+                      ? 'bg-[#c52031] text-white'
+                      : 'border border-ink/15 bg-white text-ink/70 hover:border-[#c52031]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+              {categories.length > 1 && (
+                <>
+                  <span className="mx-1 text-ink/25">|</span>
+                  <button
+                    type="button"
+                    onClick={() => setCatFilter('all')}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                      catFilter === 'all'
+                        ? 'bg-ink text-cream'
+                        : 'border border-ink/15 bg-cream/40 text-ink/70 hover:border-ember'
+                    }`}
+                  >
+                    All Categories
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCatFilter(cat)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        catFilter === cat
+                          ? 'bg-ink text-cream'
+                          : 'border border-ink/15 bg-cream/40 text-ink/70 hover:border-ember'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {menuItems.length === 0 ? (
@@ -226,7 +296,7 @@ export function QuickOrderForm({
           </p>
         ) : grouped.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-ink/15 bg-cream/40 px-4 py-6 text-sm text-ink/60">
-            No dishes match &ldquo;{search}&rdquo;.
+            No dishes match your search/filter.
           </p>
         ) : (
           <div className="max-h-[420px] space-y-4 overflow-y-auto rounded-2xl border border-ink/10 bg-cream/30 p-4">
