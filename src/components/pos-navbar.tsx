@@ -167,6 +167,7 @@ export function PosNavbar({
         { href: '/tables', label: labels.posTables, icon: 'tables' },
         { href: '/operations', label: 'Operations', icon: 'operations' },
         { href: '/kitchen', label: labels.posKitchen, icon: 'kitchen' },
+        { href: '/queue', label: 'Token Queue TV', icon: 'operations' },
         { href: '/billing', label: labels.posBilling, icon: 'billing' },
         { href: '/shifts', label: 'Shifts & Z-Report', icon: 'calendar' },
         { href: '/menu', label: labels.posMenu, icon: 'menu' },

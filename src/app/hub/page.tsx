@@ -43,6 +43,12 @@ const EXPANSION_MODULES: ModuleCard[] = [
     tag: 'Cash',
   },
   {
+    href: '/queue',
+    title: 'Live Token Queue TV',
+    desc: 'Full-screen Preparing vs Ready pickup display for QSR & takeaway',
+    tag: 'TV',
+  },
+  {
     href: '/reservations',
     title: 'Reservations & Waitlist',
     desc: 'Book tables, party size, timing & seating status',
