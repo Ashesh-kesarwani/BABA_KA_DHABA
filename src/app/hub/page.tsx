@@ -37,6 +37,12 @@ const EXPANSION_MODULES: ModuleCard[] = [
     tag: 'Shift',
   },
   {
+    href: '/shifts',
+    title: 'Shift Day-Close & Z-Report',
+    desc: 'Opening cash float, Cash In/Out drawer logs, live totals & variance',
+    tag: 'Cash',
+  },
+  {
     href: '/reservations',
     title: 'Reservations & Waitlist',
     desc: 'Book tables, party size, timing & seating status',

@@ -97,6 +97,7 @@ export async function Welcome({
     { href: '/operations', label: 'Takeaway / Delivery', hint: 'Quick counter orders' },
     { href: '/kitchen', label: 'Kitchen Display', hint: `${metrics?.pendingKots ?? 0} pending KOTs` },
     { href: '/billing', label: 'Billing & GST', hint: 'Invoices & split bill' },
+    { href: '/shifts', label: 'Shift Z-Report', hint: 'Drawer & day-close' },
     { href: '/reservations', label: 'Reservations', hint: 'Bookings & waitlist' },
     { href: '/tasks', label: 'Daily Tasks', hint: `${metrics?.tasksDone ?? 0}/${metrics?.tasksTotal ?? 0} completed` },
     ...(isPriv
