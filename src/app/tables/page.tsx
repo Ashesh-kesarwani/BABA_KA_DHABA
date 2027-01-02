@@ -36,32 +36,57 @@ export default async function TablesPage({
   const isAdmin = profile.role === 'admin'
   const outletCtx = await resolveActiveOutlet(session)
 
-  let tablesQuery = supabase.from('tables').select('id, name').order('name')
-  let ordersQuery = supabase.from('orders').select('id, table_id').eq('status', 'open').eq('order_type', 'dine_in')
+  let tablesQuery = supabase.from('tables').select('id, name, section, seats').order('name')
+  let ordersQuery = supabase
+    .from('orders')
+    .select('id, table_id, created_at')
+    .eq('status', 'open')
+    .eq('order_type', 'dine_in')
+  let pendingKotsQuery = supabase
+    .from('kots')
+    .select('table_id')
+    .eq('status', 'pending')
+    .not('table_id', 'is', null)
+
   if (outletCtx.activeOutletId) {
     tablesQuery = tablesQuery.eq('outlet_id', outletCtx.activeOutletId)
     ordersQuery = ordersQuery.eq('outlet_id', outletCtx.activeOutletId)
+    pendingKotsQuery = pendingKotsQuery.eq('outlet_id', outletCtx.activeOutletId)
   }
 
-  let [tablesResult, ordersResult] = await Promise.all([tablesQuery, ordersQuery])
+  let [tablesResult, ordersResult, kotsResult] = await Promise.all([
+    tablesQuery,
+    ordersQuery,
+    pendingKotsQuery,
+  ])
   if (tablesResult.error?.code === '42703') {
-    ;[tablesResult, ordersResult] = await Promise.all([
-      supabase.from('tables').select('id, name').order('name'),
-      supabase.from('orders').select('id, table_id').eq('status', 'open').eq('order_type', 'dine_in'),
-    ])
+    const fbTables = await supabase.from('tables').select('id, name').order('name')
+    tablesResult = (outletCtx.activeOutletId
+      ? await supabase.from('tables').select('id, name').eq('outlet_id', outletCtx.activeOutletId).order('name')
+      : fbTables) as typeof tablesResult
   }
+
   const query = await searchParams
   const notice = query.notice ? notices[query.notice] ?? null : null
   const error = query.error
     ? errors[query.error] ?? 'Something went wrong. Please try again.'
     : null
 
+  const openOrders = (ordersResult.data ?? []) as { id: string; table_id: string; created_at: string }[]
+  const openedAtByTable: Record<string, string> = {}
+  for (const o of openOrders) {
+    if (o.table_id && o.created_at) openedAtByTable[o.table_id] = o.created_at
+  }
+  const pendingKotTableIds = (kotsResult.error ? [] : (kotsResult.data ?? []))
+    .map((k) => (k as { table_id: string | null }).table_id)
+    .filter(Boolean) as string[]
+
   return (
     <TablesScreen
       tables={(tablesResult.data ?? []) as DiningTable[]}
-      occupiedTableIds={
-        ((ordersResult.data ?? []) as { table_id: string }[]).map((order) => order.table_id)
-      }
+      occupiedTableIds={openOrders.map((o) => o.table_id)}
+      openedAtByTable={openedAtByTable}
+      pendingKotTableIds={pendingKotTableIds}
       isAdmin={isAdmin}
       notice={notice}
       error={error}

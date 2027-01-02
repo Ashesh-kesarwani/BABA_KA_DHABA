@@ -1,6 +1,8 @@
 export type DiningTable = {
   id: string
   name: string
+  section?: string | null
+  seats?: number | null
 }
 
 export type OrderItem = {

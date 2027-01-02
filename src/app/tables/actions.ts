@@ -44,11 +44,24 @@ export async function createTable(formData: FormData) {
   const session = await requireAdminSession()
   const name = readTableName(formData.get('name'))
   if (!name) fail('table_name')
+  const section = readText(formData.get('section')).slice(0, 40) || 'Main Hall'
+  const seatsRaw = Math.floor(Number(formData.get('seats') ?? 4))
+  const seats = Number.isFinite(seatsRaw) ? Math.min(30, Math.max(1, seatsRaw)) : 4
 
   const outletCtx = await resolveActiveOutlet(session)
-  const { error } = await session.supabase.from('tables').insert(
-    outletCtx.activeOutletId ? { name, outlet_id: outletCtx.activeOutletId } : { name },
-  )
+  let { error } = await session.supabase
+    .from('tables')
+    .insert(
+      outletCtx.activeOutletId
+        ? { name, section, seats, outlet_id: outletCtx.activeOutletId }
+        : { name, section, seats },
+    )
+  if (error?.code === '42703') {
+    const fb = await session.supabase
+      .from('tables')
+      .insert(outletCtx.activeOutletId ? { name, outlet_id: outletCtx.activeOutletId } : { name })
+    error = fb.error
+  }
   if (error) fail(tableError(error.code))
   done('table_added')
 }
@@ -59,12 +72,20 @@ export async function updateTable(formData: FormData) {
   const name = readTableName(formData.get('name'))
   if (!UUID_RE.test(id)) fail('table_missing')
   if (!name) fail('table_name')
+  const section = readText(formData.get('section')).slice(0, 40) || 'Main Hall'
+  const seatsRaw = Math.floor(Number(formData.get('seats') ?? 4))
+  const seats = Number.isFinite(seatsRaw) ? Math.min(30, Math.max(1, seatsRaw)) : 4
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('tables')
-    .update({ name })
+    .update({ name, section, seats })
     .eq('id', id)
     .select('id')
+  if (error?.code === '42703') {
+    const fb = await supabase.from('tables').update({ name }).eq('id', id).select('id')
+    data = fb.data
+    error = fb.error
+  }
   if (error) fail(tableError(error.code))
   if (!data?.length) fail('table_missing')
   done('table_updated')

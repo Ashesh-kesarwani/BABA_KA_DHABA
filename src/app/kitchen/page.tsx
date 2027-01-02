@@ -11,6 +11,7 @@ import {
   isValidKitchenStation,
 } from '@/lib/kitchen-stations'
 import { VoidControls } from '@/components/void-controls'
+import { ElapsedTimer } from '@/components/elapsed-timer'
 import { voidKotAction } from '@/app/billing/actions'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
@@ -105,9 +106,17 @@ function KotCard({ kot, isPriv }: { kot: KotWithItems; isPriv: boolean }) {
             </span>
           </div>
           <h3 className="mt-1.5 font-serif text-2xl font-semibold text-ink">{kot.table_name}</h3>
-          <p className="mt-1 text-xs text-ink/60">
-            {dateFormatter.format(new Date(kot.created_at))}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink/60">
+            <span>{dateFormatter.format(new Date(kot.created_at))}</span>
+            {isPending && (
+              <ElapsedTimer
+                since={kot.created_at}
+                warnAfterMins={10}
+                dangerAfterMins={20}
+                showUrgentLabel
+              />
+            )}
+          </div>
         </div>
         <span
           className={
