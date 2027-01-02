@@ -29,15 +29,15 @@ const TRACKS = [
 export default function PartnersPage() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-8 sm:pt-16">
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+      <section className="pp-hero-gradient mb-10 rounded-b-[24px] px-5 pb-14 pt-12 text-center text-white sm:px-8 sm:pt-16">
+        <div className="mx-auto max-w-3xl">
+          <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
             Partners &amp; Resellers
-          </p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+          </span>
+          <h1 className="mt-4 font-serif text-[32px] font-medium leading-[1.15] tracking-tight sm:text-5xl">
             Grow local restaurants with BABA KA DHABA.
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#9eaab4] sm:text-lg">
             Whether you sell thermal printers, advise on GST filings, or consult for cafes and
             dhabas, partner with us to deliver fast cloud POS setups.
           </p>
@@ -49,7 +49,7 @@ export default function PartnersPage() {
           {TRACKS.map((track) => (
             <article
               key={track.name}
-              className="flex flex-col rounded-[2rem] border border-ink/10 bg-white p-7 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.35)]"
+              className="flex flex-col rounded-xl border border-[#e5e7eb] bg-white p-7 shadow-sm"
             >
               <h2 className="font-serif text-2xl font-semibold text-ink">{track.name}</h2>
               <p className="mt-2 text-sm leading-relaxed text-ink/65">{track.summary}</p>

@@ -13,15 +13,15 @@ export const metadata: Metadata = {
 export default function HelpPage() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-8 sm:pt-16">
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+      <section className="pp-hero-gradient mb-10 rounded-b-[24px] px-5 pb-14 pt-12 text-center text-white sm:px-8 sm:pt-16">
+        <div className="mx-auto max-w-3xl">
+          <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
             Help &amp; Support
-          </p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+          </span>
+          <h1 className="mt-4 font-serif text-[32px] font-medium leading-[1.15] tracking-tight sm:text-5xl">
             Frequently asked questions.
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#9eaab4] sm:text-lg">
             Quick guidance on setting up staff logins, GST billing, live kitchen tickets, stock
             recipes, and demo requests.
           </p>
@@ -33,7 +33,7 @@ export default function HelpPage() {
           {HELP_FAQS.map((item) => (
             <details
               key={item.q}
-              className="group rounded-[1.5rem] border border-ink/10 bg-white px-6 py-5 shadow-[0_14px_40px_-34px_rgba(29,26,22,0.35)]"
+              className="group rounded-xl border border-[#e5e7eb] bg-white px-6 py-5 shadow-sm"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-serif text-xl font-semibold text-ink marker:hidden [&::-webkit-details-marker]:hidden">
                 <span>{item.q}</span>

@@ -30,23 +30,27 @@ const AREAS = [
 
 export default function CareersPage() {
   return (
-    <section className="mx-auto max-w-6xl px-5 pb-16 pt-12 sm:px-8 sm:pt-16">
-      <div className="max-w-3xl">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Careers</p>
-        <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-          Build calm software for busy kitchens.
-        </h1>
-        <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
-          We care about simple interfaces, reliable databases, and helping independent Indian
-          restaurants run smoother shifts.
-        </p>
-      </div>
-
-      <div className="mt-10 grid gap-5 md:grid-cols-3">
+    <>
+      <section className="pp-hero-gradient mb-10 rounded-b-[24px] px-5 pb-14 pt-12 text-center text-white sm:px-8 sm:pt-16">
+        <div className="mx-auto max-w-3xl">
+          <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
+            Careers
+          </span>
+          <h1 className="mt-4 font-serif text-[32px] font-medium leading-[1.15] tracking-tight sm:text-5xl">
+            Build calm software for busy kitchens.
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#9eaab4] sm:text-lg">
+            We care about simple interfaces, reliable databases, and helping independent Indian
+            restaurants run smoother shifts.
+          </p>
+        </div>
+      </section>
+      <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
+      <div className="grid gap-5 md:grid-cols-3">
         {AREAS.map((item) => (
           <article
             key={item.role}
-            className="flex flex-col rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.35)]"
+            className="flex flex-col rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm"
           >
             <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ember">
               {item.team}
@@ -70,5 +74,6 @@ export default function CareersPage() {
         Contact page to share your profile.
       </p>
     </section>
+    </>
   )
 }

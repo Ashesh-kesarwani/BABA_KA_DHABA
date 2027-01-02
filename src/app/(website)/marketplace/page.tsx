@@ -11,15 +11,15 @@ export const metadata: Metadata = {
 export default function MarketplacePage() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-8 sm:pt-16">
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+      <section className="pp-hero-gradient mb-10 rounded-b-[24px] px-5 pb-14 pt-12 text-center text-white sm:px-8 sm:pt-16">
+        <div className="mx-auto max-w-3xl">
+          <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
             Suite &amp; Marketplace
-          </p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+          </span>
+          <h1 className="mt-4 font-serif text-[32px] font-medium leading-[1.15] tracking-tight sm:text-5xl">
             One platform suite, honest integration status.
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#9eaab4] sm:text-lg">
             See every BABA KA DHABA module that runs live today, what is planned next on our roadmap,
             and which integrations require official partner APIs or external hardware.
           </p>
