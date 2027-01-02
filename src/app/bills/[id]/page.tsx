@@ -31,6 +31,13 @@ type Bill = {
   cgst_amount: number | string
   sgst_amount: number | string
   gst_amount: number | string
+  packaging_charge?: number | string | null
+  delivery_charge?: number | string | null
+  service_charge?: number | string | null
+  round_off?: number | string | null
+  loyalty_redeemed?: number | null
+  loyalty_earned?: number | null
+  is_complimentary?: boolean | null
   total: number | string
   payment_mode: string
   created_at: string
@@ -97,10 +104,21 @@ export default async function BillPage({
   let { data: billData, error: billError } = await supabase
     .from('bills')
     .select(
-      'id, bill_number, table_name, order_type, status, discount_reason, void_reason, customer_name, phone, address, subtotal, discount_type, discount_value, discount_amount, gst_rate, taxable_amount, cgst_amount, sgst_amount, gst_amount, total, payment_mode, created_at',
+      'id, bill_number, table_name, order_type, status, discount_reason, void_reason, customer_name, phone, address, subtotal, discount_type, discount_value, discount_amount, gst_rate, taxable_amount, cgst_amount, sgst_amount, gst_amount, packaging_charge, delivery_charge, service_charge, round_off, loyalty_redeemed, loyalty_earned, is_complimentary, total, payment_mode, created_at',
     )
     .eq('id', id)
     .maybeSingle()
+  if (billError?.code === '42703') {
+    const fb = await supabase
+      .from('bills')
+      .select(
+        'id, bill_number, table_name, order_type, status, discount_reason, void_reason, customer_name, phone, address, subtotal, discount_type, discount_value, discount_amount, gst_rate, taxable_amount, cgst_amount, sgst_amount, gst_amount, total, payment_mode, created_at',
+      )
+      .eq('id', id)
+      .maybeSingle()
+    billData = fb.data as typeof billData
+    billError = fb.error
+  }
   if (billError?.code === '42703') {
     const fallback = await supabase
       .from('bills')
@@ -115,12 +133,47 @@ export default async function BillPage({
   if (billError || !billData) notFound()
 
   const bill = billData as Bill
-  const { data: itemsData } = await supabase
-    .from('bill_items')
-    .select('item_name, unit_price, quantity, line_total')
-    .eq('bill_id', id)
-    .order('created_at')
+  const [{ data: itemsData }, settingsRes] = await Promise.all([
+    supabase
+      .from('bill_items')
+      .select('item_name, unit_price, quantity, line_total')
+      .eq('bill_id', id)
+      .order('created_at'),
+    supabase.from('settings').select('upi_id').eq('id', 1).maybeSingle(),
+  ])
   const items = (itemsData ?? []) as BillItem[]
+  const upiId = String((settingsRes.error ? '' : (settingsRes.data as { upi_id?: string } | null)?.upi_id) ?? '').trim()
+
+  const packagingCharge = Number(bill.packaging_charge ?? 0)
+  const deliveryCharge = Number(bill.delivery_charge ?? 0)
+  const serviceCharge = Number(bill.service_charge ?? 0)
+  const roundOff = Number(bill.round_off ?? 0)
+  const loyaltyRedeemed = Number(bill.loyalty_redeemed ?? 0)
+  const loyaltyEarned = Number(bill.loyalty_earned ?? 0)
+  const isNc = Boolean(bill.is_complimentary)
+  const totalAmount = Number(bill.total ?? 0)
+
+  const waLines = [
+    `*BABA KA DHABA*`,
+    `Bill: ${bill.bill_number} (${orderTypeLabels[bill.order_type ?? 'dine_in'] ?? 'Dine-In'})`,
+    `Table/Ref: ${bill.table_name}`,
+    ...items.map((i) => `${i.quantity}x ${i.item_name} — ${money(i.line_total)}`),
+    `GST: ${money(bill.gst_amount)}`,
+    ...(packagingCharge > 0 ? [`Packaging: ${money(packagingCharge)}`] : []),
+    ...(deliveryCharge > 0 ? [`Delivery: ${money(deliveryCharge)}`] : []),
+    ...(serviceCharge > 0 ? [`Service Charge: ${money(serviceCharge)}`] : []),
+    ...(loyaltyRedeemed > 0 ? [`Loyalty Used: -${money(loyaltyRedeemed)}`] : []),
+    `*Total: ${money(totalAmount)}* (${paymentLabels[bill.payment_mode] ?? bill.payment_mode})`,
+    ...(loyaltyEarned > 0 ? [`Points Earned: +${loyaltyEarned}`] : []),
+    `Thank you for dining with us!`,
+  ]
+  const rawDigits = String(bill.phone ?? '').replace(/[^0-9]/g, '')
+  const waPhone = rawDigits.length === 10 ? `91${rawDigits}` : rawDigits.length >= 11 ? rawDigits : ''
+  const waHref = `https://wa.me/${waPhone}?text=${encodeURIComponent(waLines.join('\n'))}`
+  const upiUri =
+    upiId && totalAmount > 0 && !isNc && bill.status !== 'voided'
+      ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('BABA KA DHABA')}&am=${totalAmount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(bill.bill_number)}`
+      : ''
 
   const gstRate = Number(bill.gst_rate)
   const halfRate = pct(gstRate / 2)
@@ -137,7 +190,17 @@ export default async function BillPage({
           >
             ← Back to Billing
           </Link>
-          <PrintButton />
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center rounded-lg border border-[#22c55e]/40 bg-[#f0fdf4] px-3.5 py-2 text-xs font-semibold text-[#15803d] transition hover:bg-[#22c55e] hover:text-white"
+            >
+              WhatsApp Bill ↗
+            </a>
+            <PrintButton />
+          </div>
         </div>
 
         {query.void_notice && (
@@ -262,11 +325,69 @@ export default async function BillPage({
               <span className="text-ink/60">GST ({pct(gstRate)}%)</span>
               <span className="font-semibold">{money(bill.gst_amount)}</span>
             </div>
+            {packagingCharge > 0 && (
+              <div className={rowClass}>
+                <span className="text-ink/60">Packaging</span>
+                <span className="font-semibold">{money(packagingCharge)}</span>
+              </div>
+            )}
+            {deliveryCharge > 0 && (
+              <div className={rowClass}>
+                <span className="text-ink/60">Delivery</span>
+                <span className="font-semibold">{money(deliveryCharge)}</span>
+              </div>
+            )}
+            {serviceCharge > 0 && (
+              <div className={rowClass}>
+                <span className="text-ink/60">Service Charge</span>
+                <span className="font-semibold">{money(serviceCharge)}</span>
+              </div>
+            )}
+            {roundOff !== 0 && (
+              <div className={rowClass}>
+                <span className="text-ink/60">Round-Off</span>
+                <span className="font-semibold">
+                  {roundOff > 0 ? `+ ${money(roundOff)}` : `− ${money(Math.abs(roundOff))}`}
+                </span>
+              </div>
+            )}
+            {loyaltyRedeemed > 0 && (
+              <div className={rowClass}>
+                <span className="text-ink/60">Loyalty Redeemed ({loyaltyRedeemed} pts)</span>
+                <span className="font-semibold text-[#c52031]">− {money(loyaltyRedeemed)}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-4 border-t border-ink/20 pt-2 text-base font-bold">
-              <span>Total</span>
+              <span>{isNc ? 'Total (Complimentary / NC)' : 'Total'}</span>
               <span>{money(bill.total)}</span>
             </div>
+            {loyaltyEarned > 0 && (
+              <p className="text-right text-[11px] font-semibold text-[#c52031]">
+                Loyalty earned: +{loyaltyEarned} {loyaltyEarned === 1 ? 'point' : 'points'}
+              </p>
+            )}
           </section>
+
+          {upiUri && (
+            <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#e5e7eb] bg-[#f8f9fa] p-4 print:border-black/20 print:bg-white">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#09151f]">
+                  Scan &amp; Pay via UPI
+                </p>
+                <p className="mt-0.5 font-mono text-xs text-[#4b5964]">{upiId}</p>
+                <a href={upiUri} className="mt-2 inline-block text-xs font-semibold text-[#c52031] hover:underline print:hidden">
+                  Open UPI App ({money(totalAmount)}) →
+                </a>
+              </div>
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=112x112&data=${encodeURIComponent(upiUri)}`}
+                alt={`UPI QR for ${money(totalAmount)}`}
+                width={112}
+                height={112}
+                className="h-24 w-24 rounded-lg border border-black/10 bg-white p-1"
+              />
+            </div>
+          )}
 
           <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-ink/15 pt-4 text-sm">
             <span className="text-ink/60">Payment mode</span>

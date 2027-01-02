@@ -37,7 +37,7 @@ export default async function NewBillPage({
   const { supabase } = session
   let { data: order, error: orderError } = await supabase
     .from('orders')
-    .select('id, table_id, order_type, customer_name, order_number, status')
+    .select('id, table_id, order_type, customer_name, phone, order_number, status')
     .eq('id', orderId)
     .maybeSingle()
   if (orderError?.code === '42703') {
@@ -56,6 +56,7 @@ export default async function NewBillPage({
     table_id: string | null
     order_type?: string | null
     customer_name?: string | null
+    phone?: string | null
     order_number?: string | null
     status: string
   }
@@ -69,7 +70,7 @@ export default async function NewBillPage({
     redirect('/billing?error=order_missing')
   }
 
-  const [tableResult, itemsResult, settingsResult, gstOverridesResult, hasPinRes] = await Promise.all([
+  const [tableResult, itemsResult, settingsResult, gstOverridesResult, hasPinRes, customersRes] = await Promise.all([
     typedOrder.table_id
       ? supabase.from('tables').select('name').eq('id', typedOrder.table_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -81,6 +82,7 @@ export default async function NewBillPage({
     supabase.from('settings').select('gst_rate, cashier_max_discount_pct').eq('id', 1).maybeSingle(),
     supabase.from('menu_item_gst_stations').select('menu_item_id, gst_rate'),
     supabase.rpc('has_manager_pin'),
+    supabase.from('customers').select('phone, name, loyalty_points').order('visits', { ascending: false }).limit(200),
   ])
 
   let settingsData = settingsResult.data as { gst_rate: number | string; cashier_max_discount_pct?: number | string } | null
@@ -134,10 +136,20 @@ export default async function NewBillPage({
     ? (tableResult.data as { name: string } | null)?.name ?? 'Table'
     : `${typedOrder.order_type === 'delivery' ? 'Delivery' : 'Takeaway'} · ${typedOrder.customer_name || typedOrder.order_number || 'Guest'}`
 
+  const customers = (customersRes.error ? [] : (customersRes.data ?? [])) as {
+    phone: string
+    name: string
+    loyalty_points: number
+  }[]
+
   return (
     <BillForm
       orderId={orderId}
       tableName={orderLabel}
+      orderType={typedOrder.order_type ?? 'dine_in'}
+      initialPhone={typedOrder.phone ?? ''}
+      initialName={typedOrder.customer_name ?? ''}
+      customers={customers}
       items={items}
       gstRate={defaultGst}
       isPriv={isPriv}

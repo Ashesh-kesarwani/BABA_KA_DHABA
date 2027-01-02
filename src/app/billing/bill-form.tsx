@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { ManagerOverrideModal } from '@/components/manager-override-modal'
 import { createBill } from './actions'
@@ -14,9 +14,19 @@ type BillItem = {
   gst_rate?: number
 }
 
+type CustomerRef = {
+  phone: string
+  name: string
+  loyalty_points: number
+}
+
 type BillFormProps = {
   orderId: string
   tableName: string
+  orderType?: string
+  initialPhone?: string
+  initialName?: string
+  customers?: CustomerRef[]
   items: BillItem[]
   gstRate: number
   isPriv: boolean
@@ -46,10 +56,9 @@ function formatPercent(value: number) {
 }
 
 const successClass =
-  'mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900'
+  'mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900'
 const errorClass =
-  'mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
-
+  'mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
 const summaryRowClass = 'flex items-center justify-between gap-4 text-sm'
 
 function SubmitButton({ disabled }: { disabled: boolean }) {
@@ -58,9 +67,9 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
     <button
       type="submit"
       disabled={disabled || pending}
-      className="inline-flex w-full items-center justify-center rounded-xl bg-ink px-4 py-3 text-sm font-bold text-cream transition hover:bg-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25 disabled:cursor-not-allowed disabled:bg-ink/30"
+      className="inline-flex w-full items-center justify-center rounded-lg bg-[#c52031] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#a51b29] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#c52031]/25 disabled:cursor-not-allowed disabled:opacity-50"
     >
-      {pending ? 'Saving bill...' : 'Save bill'}
+      {pending ? 'Saving bill...' : 'Save & settle bill'}
     </button>
   )
 }
@@ -68,6 +77,10 @@ function SubmitButton({ disabled }: { disabled: boolean }) {
 export function BillForm({
   orderId,
   tableName,
+  orderType = 'dine_in',
+  initialPhone = '',
+  initialName = '',
+  customers = [],
   items,
   gstRate,
   isPriv,
@@ -80,9 +93,26 @@ export function BillForm({
   const [discountType, setDiscountType] = useState<'amount' | 'percent'>('amount')
   const [discountValue, setDiscountValue] = useState('0')
   const [paymentMode, setPaymentMode] = useState<'cash' | 'upi' | 'card'>('cash')
+  const [packagingCharge, setPackagingCharge] = useState('0')
+  const [deliveryCharge, setDeliveryCharge] = useState('0')
+  const [serviceCharge, setServiceCharge] = useState('0')
+  const [autoRoundOff, setAutoRoundOff] = useState(true)
+  const [isComplimentary, setIsComplimentary] = useState(false)
+  const [customerPhone, setCustomerPhone] = useState(initialPhone)
+  const [customerName, setCustomerName] = useState(initialName)
+  const [redeemPoints, setRedeemPoints] = useState('0')
   const [overridePin, setOverridePin] = useState('')
   const [discountReason, setDiscountReason] = useState('')
   const [overrideOpen, setOverrideOpen] = useState(false)
+
+  const customerByPhone = useMemo(() => {
+    const map = new Map<string, CustomerRef>()
+    for (const c of customers) map.set(c.phone.replace(/[^0-9+]/g, ''), c)
+    return map
+  }, [customers])
+
+  const cleanPhone = customerPhone.replace(/[^0-9+]/g, '')
+  const matchedCustomer = cleanPhone.length >= 7 ? customerByPhone.get(cleanPhone) : undefined
 
   const subtotal = round2(
     items.reduce((sum, item) => sum + round2(Number(item.unit_price) * item.quantity), 0),
@@ -115,24 +145,33 @@ export function BillForm({
     sgst = round2(sgst + lineCgst)
   }
   const effectiveGst = taxable > 0 ? round2(((cgst + sgst) * 100) / taxable) : gstRate
-  const total = round2(taxable + cgst + sgst)
+  const pkg = Math.max(0, Number(packagingCharge) || 0)
+  const del = Math.max(0, Number(deliveryCharge) || 0)
+  const svc = Math.max(0, Number(serviceCharge) || 0)
+  const rawTotal = round2(taxable + cgst + sgst + pkg + del + svc)
+  const roundedTotal = autoRoundOff ? Math.round(rawTotal) : rawTotal
+  const roundOffAmt = isComplimentary ? 0 : round2(roundedTotal - rawTotal)
+  const availPoints = matchedCustomer?.loyalty_points ?? 0
+  const requestedRedeem = Math.max(0, Math.floor(Number(redeemPoints) || 0))
+  const appliedRedeem = isComplimentary ? 0 : Math.min(requestedRedeem, availPoints, Math.floor(roundedTotal))
+  const finalTotal = isComplimentary ? 0 : round2(Math.max(0, roundedTotal - appliedRedeem))
+  const earnedPoints = isComplimentary || cleanPhone.length < 7 ? 0 : Math.floor(finalTotal / 100)
 
   return (
     <>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Billing</p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c52031]">Billing</p>
+          <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             Create bill
           </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
-            Bill for open order on table <span className="font-bold text-ink">{tableName}</span>.
-            Final totals are calculated on the database.
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#64748b]">
+            Bill for open order on <span className="font-bold text-ink">{tableName}</span>. Final totals &amp; loyalty points are calculated on the server.
           </p>
         </div>
         <Link
           href={`/billing/${orderId}/split`}
-          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-bold text-ink transition hover:border-ember hover:text-ember"
+          className="rounded-lg border border-[#d3dce6] bg-white px-4 py-2 text-xs font-semibold text-ink transition hover:border-[#c52031] hover:text-[#c52031]"
         >
           Split bill (itemized) →
         </Link>
@@ -141,19 +180,19 @@ export function BillForm({
       {notice && <p role="status" className={successClass}>{notice}</p>}
       {error && <p role="alert" className={errorClass}>{error}</p>}
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start">
         <section className={cardClass}>
-          <h2 className="font-serif text-2xl font-semibold">Order items</h2>
-          <ul className="mt-5 divide-y divide-dashed divide-ink/10">
+          <h2 className="font-serif text-xl font-semibold text-ink">Order items ({items.length})</h2>
+          <ul className="mt-4 divide-y divide-dashed divide-[#e5e7eb]">
             {items.map((item, index) => (
               <li key={`${item.item_name}-${index}`} className="flex items-start justify-between gap-4 py-3">
                 <div>
                   <p className="text-sm font-semibold text-ink">{item.item_name}</p>
-                  <p className="mt-0.5 text-xs text-ink/60">
+                  <p className="mt-0.5 text-xs text-[#64748b]">
                     {item.quantity} × {formatPrice(Number(item.unit_price))}
                   </p>
                 </div>
-                <p className="text-sm font-bold text-ink">
+                <p className="font-mono text-sm font-bold text-ink">
                   {formatPrice(round2(Number(item.unit_price) * item.quantity))}
                 </p>
               </li>
@@ -161,8 +200,8 @@ export function BillForm({
           </ul>
         </section>
 
-        <section className={`${cardClass} lg:sticky lg:top-6`}>
-          <h2 className="font-serif text-2xl font-semibold">Bill details</h2>
+        <section className={`${cardClass} lg:sticky lg:top-20`}>
+          <h2 className="font-serif text-xl font-semibold text-ink">Bill details</h2>
 
           <form
             ref={formRef}
@@ -173,14 +212,69 @@ export function BillForm({
                 setOverrideOpen(true)
               }
             }}
-            className="mt-5 space-y-4"
+            className="mt-4 space-y-4"
           >
             <input type="hidden" name="order_id" value={orderId} />
             <input type="hidden" name="override_pin" value={overridePin} />
             <input type="hidden" name="discount_reason" value={discountReason} />
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block space-y-2">
+            {/* Customer & Loyalty */}
+            <div className="space-y-3 rounded-xl border border-[#e5e7eb] bg-[#f8f9fa] p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#4b5964]">
+                Customer &amp; Loyalty (auto-earn 1 pt / ₹100)
+              </p>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <input
+                  name="customer_phone"
+                  type="tel"
+                  maxLength={20}
+                  value={customerPhone}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    setCustomerPhone(next)
+                    const hit = customerByPhone.get(next.replace(/[^0-9+]/g, ''))
+                    if (hit && !customerName) setCustomerName(hit.name)
+                  }}
+                  placeholder="Customer phone"
+                  className={inputClass}
+                />
+                <input
+                  name="customer_name"
+                  type="text"
+                  maxLength={80}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Guest name (optional)"
+                  className={inputClass}
+                />
+              </div>
+              {matchedCustomer && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#fdf5f6] px-3 py-2 text-xs text-[#c52031]">
+                  <span className="font-semibold">
+                    {matchedCustomer.name} · {availPoints} pts available
+                  </span>
+                  {availPoints > 0 && (
+                    <label className="flex items-center gap-1.5 font-semibold">
+                      <span>Redeem:</span>
+                      <input
+                        name="redeem_points"
+                        type="number"
+                        min="0"
+                        max={availPoints}
+                        step="1"
+                        value={redeemPoints}
+                        onChange={(e) => setRedeemPoints(e.target.value)}
+                        className="w-16 rounded-md border border-[#f8c6cd] bg-white px-2 py-0.5 text-xs text-[#09151f]"
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
+              {!matchedCustomer && <input type="hidden" name="redeem_points" value="0" />}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1.5">
                 <span className={labelClass}>Discount type</span>
                 <select
                   name="discount_type"
@@ -192,7 +286,7 @@ export function BillForm({
                   <option value="percent">Percent (%)</option>
                 </select>
               </label>
-              <label className="block space-y-2">
+              <label className="block space-y-1.5">
                 <span className={labelClass}>
                   Discount {discountType === 'percent' ? '(%)' : '(₹)'}
                 </span>
@@ -217,69 +311,178 @@ export function BillForm({
               </p>
             )}
 
-            <label className="block space-y-2">
-              <span className={labelClass}>Payment mode</span>
-              <select
-                name="payment_mode"
-                value={paymentMode}
-                onChange={(event) => setPaymentMode(event.target.value as 'cash' | 'upi' | 'card')}
-                className={inputClass}
-              >
-                <option value="cash">Cash</option>
-                <option value="upi">UPI</option>
-                <option value="card">Card</option>
-              </select>
-            </label>
-
-            <div className="space-y-2 rounded-2xl bg-cream/50 p-4">
-              <div className={summaryRowClass}>
-                <span className="text-ink/65">Subtotal</span>
-                <span className="font-semibold">{formatPrice(subtotal)}</span>
-              </div>
-              <div className={summaryRowClass}>
-                <span className="text-ink/65">
-                  Discount{discountType === 'percent' && discountValid ? ` (${numericDiscount}%)` : ''}
+            {/* Extra Charges */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <label className="block space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                  Packaging ₹
                 </span>
-                <span className="font-semibold text-moss">− {formatPrice(discountAmount)}</span>
-              </div>
-              <div className={summaryRowClass}>
-                <span className="text-ink/65">CGST ({formatPercent(effectiveGst / 2)}%)</span>
-                <span className="font-semibold">{formatPrice(cgst)}</span>
-              </div>
-              <div className={summaryRowClass}>
-                <span className="text-ink/65">SGST ({formatPercent(effectiveGst / 2)}%)</span>
-                <span className="font-semibold">{formatPrice(sgst)}</span>
-              </div>
-              <div className="flex items-center justify-between gap-4 border-t border-dashed border-ink/15 pt-2 text-base font-bold">
-                <span>Total</span>
-                <span>{formatPrice(total)}</span>
+                <input
+                  name="packaging_charge"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={packagingCharge}
+                  onChange={(e) => setPackagingCharge(e.target.value)}
+                  className={inputClass}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                  {orderType === 'delivery' ? 'Delivery ₹*' : 'Delivery ₹'}
+                </span>
+                <input
+                  name="delivery_charge"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={deliveryCharge}
+                  onChange={(e) => setDeliveryCharge(e.target.value)}
+                  className={inputClass}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                  Service ₹
+                </span>
+                <input
+                  name="service_charge"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={serviceCharge}
+                  onChange={(e) => setServiceCharge(e.target.value)}
+                  className={inputClass}
+                />
+              </label>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <label className="block space-y-1.5">
+                <span className={labelClass}>Payment mode</span>
+                <select
+                  name="payment_mode"
+                  value={paymentMode}
+                  onChange={(event) => setPaymentMode(event.target.value as 'cash' | 'upi' | 'card')}
+                  className={inputClass}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="upi">UPI</option>
+                  <option value="card">Card</option>
+                </select>
+              </label>
+
+              <div className="space-y-1.5 pb-1 text-xs font-medium text-[#4b5964]">
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    name="auto_round_off"
+                    type="checkbox"
+                    checked={autoRoundOff}
+                    onChange={(e) => setAutoRoundOff(e.target.checked)}
+                    className="h-4 w-4 accent-[#c52031]"
+                  />
+                  <span>Auto round-off to ₹1</span>
+                </label>
+                {isPriv && (
+                  <label className="flex cursor-pointer items-center gap-2 text-[#c52031]">
+                    <input
+                      name="is_complimentary"
+                      type="checkbox"
+                      checked={isComplimentary}
+                      onChange={(e) => setIsComplimentary(e.target.checked)}
+                      className="h-4 w-4 accent-[#c52031]"
+                    />
+                    <span>Complimentary (NC Bill)</span>
+                  </label>
+                )}
               </div>
             </div>
 
+            <div className="space-y-1.5 rounded-xl border border-[#e5e7eb] bg-[#f8f9fa] p-4">
+              <div className={summaryRowClass}>
+                <span className="text-[#64748b]">Subtotal</span>
+                <span className="font-mono font-semibold">{formatPrice(subtotal)}</span>
+              </div>
+              {discountAmount > 0 && (
+                <div className={summaryRowClass}>
+                  <span className="text-[#64748b]">
+                    Discount{discountType === 'percent' && discountValid ? ` (${numericDiscount}%)` : ''}
+                  </span>
+                  <span className="font-mono font-semibold text-[#c52031]">− {formatPrice(discountAmount)}</span>
+                </div>
+              )}
+              <div className={summaryRowClass}>
+                <span className="text-[#64748b]">CGST ({formatPercent(effectiveGst / 2)}%)</span>
+                <span className="font-mono font-semibold">{formatPrice(cgst)}</span>
+              </div>
+              <div className={summaryRowClass}>
+                <span className="text-[#64748b]">SGST ({formatPercent(effectiveGst / 2)}%)</span>
+                <span className="font-mono font-semibold">{formatPrice(sgst)}</span>
+              </div>
+              {pkg > 0 && (
+                <div className={summaryRowClass}>
+                  <span className="text-[#64748b]">Packaging</span>
+                  <span className="font-mono font-semibold">{formatPrice(pkg)}</span>
+                </div>
+              )}
+              {del > 0 && (
+                <div className={summaryRowClass}>
+                  <span className="text-[#64748b]">Delivery</span>
+                  <span className="font-mono font-semibold">{formatPrice(del)}</span>
+                </div>
+              )}
+              {svc > 0 && (
+                <div className={summaryRowClass}>
+                  <span className="text-[#64748b]">Service Charge</span>
+                  <span className="font-mono font-semibold">{formatPrice(svc)}</span>
+                </div>
+              )}
+              {roundOffAmt !== 0 && (
+                <div className={summaryRowClass}>
+                  <span className="text-[#64748b]">Round-Off</span>
+                  <span className="font-mono font-semibold">
+                    {roundOffAmt > 0 ? `+ ${formatPrice(roundOffAmt)}` : `− ${formatPrice(Math.abs(roundOffAmt))}`}
+                  </span>
+                </div>
+              )}
+              {appliedRedeem > 0 && (
+                <div className={summaryRowClass}>
+                  <span className="text-[#64748b]">Loyalty Redeemed ({appliedRedeem} pts)</span>
+                  <span className="font-mono font-semibold text-[#c52031]">− {formatPrice(appliedRedeem)}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-4 border-t border-dashed border-[#cbd5e1] pt-2 text-base font-bold text-[#09151f]">
+                <span>{isComplimentary ? 'Payable (NC)' : 'Payable Total'}</span>
+                <span className="font-mono">{formatPrice(finalTotal)}</span>
+              </div>
+              {earnedPoints > 0 && (
+                <p className="text-right text-[11px] font-semibold text-[#c52031]">
+                  Guest earns +{earnedPoints} loyalty {earnedPoints === 1 ? 'point' : 'points'}
+                </p>
+              )}
+            </div>
+
             {!isPriv && discountAmount > 0 && needsOverride && (
-              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
                 Cashier discount limit is {formatPercent(cashierMaxDiscountPct)}%. Applying{' '}
                 {formatPercent(effectiveDiscountPct)}% will ask for Manager/Admin Override PIN.
               </p>
             )}
-            {isPriv && discountAmount > 0 && (
-              <label className="block space-y-2">
-                <span className={labelClass}>Discount reason (optional audit note)</span>
+            {(isPriv && (discountAmount > 0 || isComplimentary)) && (
+              <label className="block space-y-1.5">
+                <span className={labelClass}>Reason / audit note (optional)</span>
                 <input
                   type="text"
                   maxLength={240}
                   value={discountReason}
                   onChange={(e) => setDiscountReason(e.target.value)}
-                  placeholder="e.g. Regular guest discount"
+                  placeholder={isComplimentary ? 'e.g. Owner guest / tasting' : 'e.g. Regular guest discount'}
                   className={inputClass}
                 />
               </label>
             )}
 
             <SubmitButton disabled={!discountValid} />
-            <p className="text-center text-[11px] leading-relaxed text-ink/55">
-              Saving marks the order as paid and frees the table.
-            </p>
           </form>
         </section>
       </div>

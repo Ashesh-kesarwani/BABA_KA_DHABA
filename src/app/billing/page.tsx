@@ -80,10 +80,16 @@ export default async function BillingPage({
     billsQuery = billsQuery.eq('outlet_id', outletCtx.activeOutletId)
   }
 
-  const [settingsResult, billsWithTypeResult] = await Promise.all([
-    supabase.from('settings').select('gst_rate').eq('id', 1).maybeSingle(),
+  const [settingsWithUpiResult, billsWithTypeResult] = await Promise.all([
+    supabase.from('settings').select('gst_rate, upi_id').eq('id', 1).maybeSingle(),
     billsQuery,
   ])
+
+  let settingsResult = settingsWithUpiResult
+  if (settingsWithUpiResult.error?.code === '42703') {
+    const fb = await supabase.from('settings').select('gst_rate').eq('id', 1).maybeSingle()
+    settingsResult = fb as typeof settingsWithUpiResult
+  }
 
   let billsResult = billsWithTypeResult
   if (billsWithTypeResult.error?.code === '42703') {
@@ -102,6 +108,7 @@ export default async function BillingPage({
     : null
   const loadError = Boolean(settingsResult.error || billsResult.error)
   const gstRate = Number(settingsResult.data?.gst_rate ?? 5)
+  const upiId = String((settingsResult.data as { upi_id?: string } | null)?.upi_id ?? '')
   const bills = (billsResult.data ?? []) as BillRow[]
 
   const successClass =
@@ -156,8 +163,8 @@ export default async function BillingPage({
               )}
             </div>
             {isAdmin && (
-              <form action={updateGstRate} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
-                <label className="flex-1 space-y-2">
+              <form action={updateGstRate} className="mt-5 grid gap-3 sm:grid-cols-[160px_1fr_auto] sm:items-end">
+                <label className="space-y-2">
                   <span className={labelClass}>GST rate (%)</span>
                   <input
                     name="gst_rate"
@@ -170,8 +177,19 @@ export default async function BillingPage({
                     className={inputClass}
                   />
                 </label>
+                <label className="space-y-2">
+                  <span className={labelClass}>UPI ID (for invoice QR, optional)</span>
+                  <input
+                    name="upi_id"
+                    type="text"
+                    maxLength={100}
+                    defaultValue={upiId}
+                    placeholder="e.g. babakadhaba@upi"
+                    className={inputClass}
+                  />
+                </label>
                 <button type="submit" className={`${primaryButtonClass} sm:shrink-0`}>
-                  Save GST rate
+                  Save settings
                 </button>
               </form>
             )}

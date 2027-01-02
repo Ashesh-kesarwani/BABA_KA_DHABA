@@ -22,12 +22,24 @@ export async function updateGstRate(formData: FormData) {
     redirect(`${BILLING_PATH}?error=gst_rate`)
   }
   const rounded = Math.round(rate * 100) / 100
+  const upiId = readText(formData.get('upi_id')).slice(0, 100)
+  const patch: Record<string, unknown> = { gst_rate: rounded, updated_at: new Date().toISOString() }
+  if (formData.has('upi_id')) patch.upi_id = upiId
 
-  const { data, error } = await session.supabase
+  let { data, error } = await session.supabase
     .from('settings')
-    .update({ gst_rate: rounded, updated_at: new Date().toISOString() })
+    .update(patch)
     .eq('id', 1)
     .select('id')
+  if (error?.code === '42703') {
+    const fb = await session.supabase
+      .from('settings')
+      .update({ gst_rate: rounded, updated_at: new Date().toISOString() })
+      .eq('id', 1)
+      .select('id')
+    data = fb.data
+    error = fb.error
+  }
   if (error) {
     if (error.code === '42501') redirect(`${BILLING_PATH}?error=forbidden`)
     redirect(`${BILLING_PATH}?error=failed`)
@@ -69,15 +81,46 @@ export async function createBill(formData: FormData) {
 
   const overridePin = readText(formData.get('override_pin')) || null
   const discountReason = readText(formData.get('discount_reason')).slice(0, 240)
+  const packagingCharge = Math.max(0, Number(readText(formData.get('packaging_charge')) || 0))
+  const deliveryCharge = Math.max(0, Number(readText(formData.get('delivery_charge')) || 0))
+  const serviceCharge = Math.max(0, Number(readText(formData.get('service_charge')) || 0))
+  const autoRoundOff = formData.get('auto_round_off') === 'on'
+  const customerPhone = readText(formData.get('customer_phone')).slice(0, 20)
+  const customerName = readText(formData.get('customer_name')).slice(0, 80)
+  const redeemPoints = Math.max(0, Math.floor(Number(readText(formData.get('redeem_points')) || 0)))
+  const isComplimentary = formData.get('is_complimentary') === 'on'
 
-  const { data, error } = await session.supabase.rpc('create_bill', {
+  const safeNum = (n: number) => (Number.isFinite(n) ? Math.min(100000, Math.round(n * 100) / 100) : 0)
+
+  let { data, error } = await session.supabase.rpc('create_bill', {
     p_order_id: orderId,
     p_discount_type: discountType,
     p_discount_value: roundedDiscount,
     p_payment_mode: paymentMode,
     p_override_pin: overridePin,
     p_discount_reason: discountReason,
+    p_packaging_charge: safeNum(packagingCharge),
+    p_delivery_charge: safeNum(deliveryCharge),
+    p_service_charge: safeNum(serviceCharge),
+    p_auto_round_off: autoRoundOff,
+    p_customer_phone: customerPhone,
+    p_customer_name: customerName,
+    p_redeem_points: Number.isFinite(redeemPoints) ? redeemPoints : 0,
+    p_is_complimentary: isComplimentary,
   })
+
+  if (error?.code === 'PGRST202') {
+    const fb = await session.supabase.rpc('create_bill', {
+      p_order_id: orderId,
+      p_discount_type: discountType,
+      p_discount_value: roundedDiscount,
+      p_payment_mode: paymentMode,
+      p_override_pin: overridePin,
+      p_discount_reason: discountReason,
+    })
+    data = fb.data
+    error = fb.error
+  }
 
   if (error) {
     const message = error.message ?? ''
@@ -125,7 +168,11 @@ export async function createBill(formData: FormData) {
   revalidatePath(BILLING_PATH)
   revalidatePath('/tables')
   revalidatePath('/operations')
+  revalidatePath('/crm')
+  revalidatePath('/inventory')
   revalidatePath('/reports')
+  revalidatePath('/accounting')
+  revalidatePath('/accounting/gst')
   revalidatePath('/dashboard')
   revalidatePath('/audit')
   redirect(`/bills/${data}`)
