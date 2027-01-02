@@ -1,7 +1,10 @@
+'use client'
+
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { deleteCategory, deleteItem, toggleOutletMenuAvailability } from './actions'
 import { CategoryEditForm, EditItemForm } from './menu-forms'
-import { cardClass, dangerButtonClass, detailsSummaryClass } from './styles'
+import { cardClass, dangerButtonClass, detailsSummaryClass, inputClass } from './styles'
 import type { Category, MenuItem } from './types'
 
 const priceFormatter = new Intl.NumberFormat('en-IN', {
@@ -196,22 +199,114 @@ export function MenuList({
   hasOutlet?: boolean
   activeOutletName?: string
 }) {
+  const [search, setSearch] = useState('')
+  const [catId, setCatId] = useState('all')
+  const [availFilter, setAvailFilter] = useState<'all' | 'in_stock' | 'paused'>('all')
+
+  const pausedCount = useMemo(
+    () => items.filter((item) => !(item.outletAvailable ?? item.available)).length,
+    [items],
+  )
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const catNameMap = new Map(categories.map((c) => [c.id, c.name.toLowerCase()]))
+    return items.filter((item) => {
+      if (catId !== 'all' && item.category_id !== catId) return false
+      const isAvail = item.outletAvailable ?? item.available
+      if (availFilter === 'in_stock' && !isAvail) return false
+      if (availFilter === 'paused' && isAvail) return false
+      if (!q) return true
+      return (
+        item.name.toLowerCase().includes(q) ||
+        (catNameMap.get(item.category_id) ?? '').includes(q)
+      )
+    })
+  }, [categories, items, search, catId, availFilter])
+
+  const hasFilters = search.trim() !== '' || catId !== 'all' || availFilter !== 'all'
+
   if (categories.length === 0) return <EmptyMenu isAdmin={isAdmin} />
+
+  const visibleCategories = categories.filter((category) => {
+    if (catId !== 'all' && category.id !== catId) return false
+    if (!hasFilters) return true
+    return filteredItems.some((item) => item.category_id === category.id)
+  })
 
   return (
     <div className="space-y-5">
-      {categories.map((category) => (
-        <CategoryCard
-          key={category.id}
-          category={category}
-          categories={categories}
-          items={items.filter((item) => item.category_id === category.id)}
-          isAdmin={isAdmin}
-          canManageRecipes={canManageRecipes}
-          hasOutlet={hasOutlet}
-          activeOutletName={activeOutletName}
-        />
-      ))}
+      <section className="rounded-2xl border border-ink/10 bg-white p-4 shadow-sm">
+        <div className="grid gap-2.5 sm:grid-cols-[1fr_180px_150px]">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search dish or category..."
+            className={`${inputClass} py-2 text-xs`}
+          />
+          <select
+            value={catId}
+            onChange={(e) => setCatId(e.target.value)}
+            aria-label="Filter by category"
+            className={`${inputClass} py-2 text-xs`}
+          >
+            <option value="all">All Categories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <select
+            value={availFilter}
+            onChange={(e) => setAvailFilter(e.target.value as typeof availFilter)}
+            aria-label="Filter by availability"
+            className={`${inputClass} py-2 text-xs`}
+          >
+            <option value="all">All Status</option>
+            <option value="in_stock">In Stock</option>
+            <option value="paused">Paused / Out</option>
+          </select>
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/55">
+          <span>
+            Showing {filteredItems.length} of {items.length} dishes
+            {pausedCount > 0 ? ` · ${pausedCount} paused/out` : ''}
+          </span>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setCatId('all')
+                setAvailFilter('all')
+              }}
+              className="font-semibold text-[#c52031] hover:underline"
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
+      </section>
+
+      {visibleCategories.length === 0 ? (
+        <div className="rounded-[1.75rem] border border-dashed border-ink/15 bg-white/60 px-6 py-10 text-center">
+          <p className="font-serif text-xl font-semibold">No dishes match your filter.</p>
+          <p className="mt-1 text-xs text-ink/60">Try clearing the search or status filter above.</p>
+        </div>
+      ) : (
+        visibleCategories.map((category) => (
+          <CategoryCard
+            key={category.id}
+            category={category}
+            categories={categories}
+            items={filteredItems.filter((item) => item.category_id === category.id)}
+            isAdmin={isAdmin}
+            canManageRecipes={canManageRecipes}
+            hasOutlet={hasOutlet}
+            activeOutletName={activeOutletName}
+          />
+        ))
+      )}
     </div>
   )
 }
