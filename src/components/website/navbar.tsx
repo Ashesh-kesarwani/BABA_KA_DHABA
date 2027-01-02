@@ -5,24 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { Brand } from '@/components/brand'
 import { useLang } from '@/components/lang-provider'
-import { LanguageToggle } from '@/components/language-toggle'
-import { useTheme } from '@/components/theme-provider'
-import { LiquidMenuBackdrop } from '@/components/ui/liquid-menu-backdrop'
-import { SearchExpand, type SearchItem } from '@/components/ui/motion-kit'
-import { ArrowRightIcon, CloseIcon, LoginIcon, MenuIcon } from './icons'
-
-const SEARCH_ITEMS: SearchItem[] = [
-  { label: 'Features', href: '/features', hint: 'POS & KOT' },
-  { label: 'Outlets', href: '/outlets', hint: '10 formats' },
-  { label: 'Marketplace', href: '/marketplace', hint: 'Integrations' },
-  { label: 'Hardware', href: '/hardware', hint: 'Printers' },
-  { label: 'Pricing', href: '/pricing', hint: 'Plans' },
-  { label: 'Motion UI Kit', href: '/interactions', hint: '10 animations' },
-  { label: 'Blog & Guides', href: '/blog', hint: 'Resources' },
-  { label: 'Help & FAQs', href: '/help', hint: 'Support' },
-  { label: 'Book Demo', href: '/book-demo', hint: 'Walkthrough' },
-  { label: 'Staff Login', href: '/login', hint: 'POS' },
-]
+import { CloseIcon, MenuIcon } from './icons'
 
 type NavGroup = {
   labelKey: 'navProducts' | 'navSolutions' | 'navResources'
@@ -34,7 +17,7 @@ const NAV_GROUPS: NavGroup[] = [
     labelKey: 'navProducts',
     items: [
       { href: '/features', label: 'All Features', desc: 'POS, KOT, billing, inventory & staff' },
-      { href: '/marketplace', label: 'Suite & Marketplace', desc: 'Live modules & partner API status' },
+      { href: '/marketplace', label: 'Suite & Marketplace', desc: 'Live modules & partner integrations' },
       { href: '/hardware', label: 'Hardware', desc: 'Printers, KDS tablets & QR stands' },
     ],
   },
@@ -52,10 +35,9 @@ const NAV_GROUPS: NavGroup[] = [
     labelKey: 'navResources',
     items: [
       { href: '/blog', label: 'Blog & Guides', desc: 'Playbooks & POS glossary' },
-      { href: '/interactions', label: 'UI Motion Kit', desc: '10 animated interactions' },
       { href: '/help', label: 'Help & FAQs', desc: 'Setup & billing answers' },
       { href: '/partners', label: 'Partners', desc: 'Reseller & channel program' },
-      { href: '/careers', label: 'Careers', desc: 'Join the BABA KA DHABA team' },
+      { href: '/careers', label: 'Careers', desc: 'Join our team' },
       { href: '/about', label: 'About', desc: 'Our mission & story' },
     ],
   },
@@ -63,134 +45,135 @@ const NAV_GROUPS: NavGroup[] = [
 
 export function Navbar() {
   const pathname = usePathname()
-  const { t } = useLang()
-  const { isDark, toggleTheme } = useTheme()
+  const { lang, setLang, t } = useLang()
   const [open, setOpen] = useState(false)
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
 
   function isActive(href: string) {
     return href === '/' ? pathname === '/' : pathname.startsWith(href)
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ink/8 bg-cream/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-8 sm:py-3.5">
-        <Brand />
+    <header className="sticky top-0 z-50 bg-[#09151f] text-white shadow-[0_2px_16px_rgba(0,0,0,0.2)]">
+      <div className="mx-auto flex h-[64px] max-w-7xl items-center justify-between gap-4 px-4 sm:h-[76px] sm:px-8">
+        <div className="shrink-0">
+          <Brand tone="dark" />
+        </div>
 
-        <nav
-          aria-label="Website"
-          className="hidden items-center gap-1 rounded-full border border-ink/10 bg-white/75 p-1 lg:flex"
-        >
-          <Link
-            href="/"
-            aria-current={isActive('/') ? 'page' : undefined}
-            className={
-              isActive('/')
-                ? 'whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-cream transition'
-                : 'draw-underline whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
-            }
-          >
-            {t('navHome')}
-          </Link>
-
-          {NAV_GROUPS.map((group) => (
-            <div key={group.labelKey} className="group relative">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink"
+        <nav aria-label="Website" className="hidden items-center space-x-6 lg:flex">
+          {NAV_GROUPS.map((group) => {
+            const expanded = openGroup === group.labelKey
+            return (
+              <div
+                key={group.labelKey}
+                className="relative"
+                onMouseEnter={() => setOpenGroup(group.labelKey)}
+                onMouseLeave={() => setOpenGroup(null)}
               >
-                {t(group.labelKey)}
-                <span aria-hidden="true" className="text-[10px]">▾</span>
-              </button>
-              <div className="pointer-events-none absolute left-0 top-full z-50 w-64 pt-2 opacity-0 transition group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-                <div className="relative isolate overflow-hidden rounded-2xl border border-ink/10 bg-white p-2 shadow-2xl shadow-ink/10">
-                  <LiquidMenuBackdrop variant="dropdown" />
-                  <div className="relative z-10">
+                <button
+                  type="button"
+                  onClick={() => setOpenGroup(expanded ? null : group.labelKey)}
+                  aria-expanded={expanded}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent py-2 text-[15px] font-medium text-white/90 transition hover:border-b-[#c52031] hover:text-white"
+                >
+                  <span>{t(group.labelKey)}</span>
+                  <span className="font-mono text-sm font-bold text-[#ef4444]">
+                    {expanded ? '−' : '+'}
+                  </span>
+                </button>
+                <div
+                  className={`absolute left-0 top-full z-50 w-64 pt-2 transition-all duration-200 ${
+                    expanded
+                      ? 'pointer-events-auto translate-y-0 opacity-100'
+                      : 'pointer-events-none -translate-y-1 opacity-0'
+                  }`}
+                >
+                  <div className="rounded-md bg-white py-2 text-[#212121] shadow-xl ring-1 ring-black/5">
                     {group.items.map((item) => (
                       <Link
                         key={item.href}
                         href={item.href}
-                        className="block rounded-xl px-3.5 py-2.5 transition hover:bg-cream/80"
+                        onClick={() => setOpenGroup(null)}
+                        className="block px-4 py-2.5 transition hover:bg-gray-100"
                       >
-                        <p className="text-sm font-semibold text-ink">{item.label}</p>
-                        <p className="text-[11px] text-ink/55">{item.desc}</p>
+                        <p className="text-[15px] font-medium text-[#212121]">{item.label}</p>
+                        <p className="text-xs text-[#64748b]">{item.desc}</p>
                       </Link>
                     ))}
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
 
           <Link
             href="/pricing"
-            aria-current={isActive('/pricing') ? 'page' : undefined}
-            className={
+            className={`whitespace-nowrap border-b-2 py-2 text-[15px] font-medium transition ${
               isActive('/pricing')
-                ? 'whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-cream transition'
-                : 'draw-underline whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
-            }
+                ? 'border-b-[#c52031] text-white'
+                : 'border-transparent text-white/90 hover:border-b-[#c52031] hover:text-white'
+            }`}
           >
             {t('navPricing')}
           </Link>
           <Link
+            href="/about"
+            className={`whitespace-nowrap border-b-2 py-2 text-[15px] font-medium transition ${
+              isActive('/about')
+                ? 'border-b-[#c52031] text-white'
+                : 'border-transparent text-white/90 hover:border-b-[#c52031] hover:text-white'
+            }`}
+          >
+            About Us
+          </Link>
+          <Link
             href="/contact"
-            aria-current={isActive('/contact') ? 'page' : undefined}
-            className={
+            className={`whitespace-nowrap border-b-2 py-2 text-[15px] font-medium transition ${
               isActive('/contact')
-                ? 'whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-cream transition'
-                : 'draw-underline whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:bg-cream hover:text-ink'
-            }
+                ? 'border-b-[#c52031] text-white'
+                : 'border-transparent text-white/90 hover:border-b-[#c52031] hover:text-white'
+            }`}
           >
             {t('navContact')}
           </Link>
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2 lg:flex">
-          <SearchExpand items={SEARCH_ITEMS} placeholder="Search pages..." />
-          <LanguageToggle />
+        <div className="hidden shrink-0 items-center gap-3 lg:flex">
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}
+            className="rounded-md border border-white/20 px-2.5 py-1.5 text-xs font-semibold text-white/85 transition hover:border-white/50 hover:text-white"
+          >
+            {lang === 'en' ? 'हिंदी' : 'EN'}
+          </button>
           <Link
             href="/login"
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/15 bg-white/80 px-4 py-2 text-sm font-semibold text-ink transition hover:border-moss hover:text-moss focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
+            className="rounded-lg border border-white/25 px-4 py-2.5 text-sm font-medium text-white transition hover:border-white hover:bg-white/10"
           >
-            <LoginIcon className="h-4 w-4" />
             {t('navLogin')}
           </Link>
           <Link
             href="/book-demo"
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-ember px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-ember/20 transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/25"
+            className="rounded-lg bg-[#c52031] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#a51b29] active:scale-[0.98]"
           >
-            {t('navBookDemo')}
-            <ArrowRightIcon className="h-4 w-4" />
+            Get Started
           </Link>
         </div>
 
-        <div className="flex items-center gap-1.5 lg:hidden">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            aria-pressed={isDark}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/15 bg-white/80 text-ink transition hover:border-ember hover:text-ember md:hidden"
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
+          <Link
+            href="/book-demo"
+            className="rounded-lg bg-[#c52031] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#a51b29]"
           >
-            {isDark ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
-                <circle cx="12" cy="12" r="4" />
-                <path strokeLinecap="round" d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.66 6.34-1.41 1.41m12.73-12.73-1.41 1.41" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
-              </svg>
-            )}
-          </button>
-          <LanguageToggle />
+            Get Started
+          </Link>
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
             aria-expanded={open}
             aria-controls="mobile-website-menu"
             aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink/15 bg-white/80 text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 text-white transition hover:bg-white/10"
           >
             {open ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
           </button>
@@ -200,57 +183,50 @@ export function Navbar() {
       {open && (
         <div
           id="mobile-website-menu"
-          className="menu-drawer-drop relative isolate overflow-hidden border-t border-cream/20 bg-cream px-5 pb-6 pt-5 shadow-2xl shadow-black/25 lg:hidden"
+          className="menu-drawer-drop border-t border-white/10 bg-[#0d2234] px-5 pb-6 pt-4 shadow-2xl lg:hidden"
         >
-          <LiquidMenuBackdrop variant="drawer" />
-          <div className="relative z-10">
-            <nav aria-label="Mobile website" className="flex flex-col gap-1">
-              {[
-                { href: '/', label: t('navHome') },
-                { href: '/features', label: t('navFeatures') },
-                { href: '/outlets', label: t('navOutlets') },
-                { href: '/marketplace', label: t('navMarketplace') },
-                { href: '/hardware', label: t('footerHardware') },
-                { href: '/pricing', label: t('navPricing') },
-                { href: '/blog', label: t('footerBlog') },
-                { href: '/help', label: t('footerHelp') },
-                { href: '/contact', label: t('navContact') },
-              ].map((link) => {
-                const active = isActive(link.href)
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active ? 'page' : undefined}
-                    className={
-                      active
-                        ? 'rounded-2xl bg-[#f7f2e8] px-4 py-2.5 text-sm font-bold text-[#1d1a16] shadow-md shadow-black/15'
-                        : 'rounded-2xl px-4 py-2.5 text-sm font-semibold text-[#f7f2e8]/95 transition hover:bg-[#f7f2e8]/18'
-                    }
-                  >
-                    {link.label}
-                  </Link>
-                )
-              })}
-            </nav>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <Link
-                href="/login"
-                onClick={() => setOpen(false)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#f7f2e8]/65 bg-[#1d1a16]/25 px-4 py-2.5 text-sm font-semibold text-[#f7f2e8] backdrop-blur-sm"
-              >
-                <LoginIcon className="h-4 w-4" />
-                {t('navLogin')}
-              </Link>
-              <Link
-                href="/book-demo"
-                onClick={() => setOpen(false)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#f7f2e8] px-4 py-2.5 text-sm font-bold text-[#1d1a16] shadow-md shadow-black/15"
-              >
-                {t('navBookDemo')}
-              </Link>
-            </div>
+          <nav aria-label="Mobile website" className="flex flex-col divide-y divide-white/10">
+            {[
+              { href: '/', label: t('navHome') },
+              { href: '/features', label: t('navFeatures') },
+              { href: '/outlets', label: t('navOutlets') },
+              { href: '/marketplace', label: t('navMarketplace') },
+              { href: '/hardware', label: t('footerHardware') },
+              { href: '/pricing', label: t('navPricing') },
+              { href: '/about', label: 'About Us' },
+              { href: '/help', label: t('footerHelp') },
+              { href: '/contact', label: t('navContact') },
+            ].map((link) => {
+              const active = isActive(link.href)
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  className={`py-3 text-sm font-medium transition ${
+                    active ? 'text-[#ff6b7a]' : 'text-white/90 hover:text-white'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              )
+            })}
+          </nav>
+          <div className="mt-4 flex gap-2.5">
+            <Link
+              href="/login"
+              onClick={() => setOpen(false)}
+              className="flex-1 rounded-lg border border-white/25 px-4 py-2.5 text-center text-sm font-medium text-white"
+            >
+              {t('navLogin')}
+            </Link>
+            <Link
+              href="/book-demo"
+              onClick={() => setOpen(false)}
+              className="flex-1 rounded-lg bg-[#c52031] px-4 py-2.5 text-center text-sm font-medium text-white"
+            >
+              Get Started
+            </Link>
           </div>
         </div>
       )}

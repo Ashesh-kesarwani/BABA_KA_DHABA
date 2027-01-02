@@ -5,7 +5,7 @@ export function BrandPanel() {
     <div className="relative hidden overflow-hidden bg-moss p-10 text-cream lg:flex lg:flex-col lg:justify-between">
       <div className="pointer-events-none absolute -right-20 top-10 h-64 w-64 rounded-full bg-ember/25 blur-3xl" />
       <div className="relative">
-        <Brand />
+        <Brand tone="dark" />
       </div>
       <div className="relative mt-16">
         <span className="inline-flex rounded-full border border-cream/15 bg-cream/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-cream/80">

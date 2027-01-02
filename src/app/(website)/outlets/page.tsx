@@ -11,13 +11,15 @@ export const metadata: Metadata = {
 export default function OutletsPage() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-8 sm:pt-16">
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Outlet Types</p>
-          <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+      <section className="pp-hero-gradient rounded-b-[24px] px-5 pb-14 pt-12 text-center text-white sm:px-8 sm:pt-16">
+        <div className="mx-auto max-w-3xl">
+          <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
+            Outlet Types
+          </span>
+          <h1 className="mt-4 font-serif text-[32px] font-medium leading-[1.15] tracking-tight sm:text-5xl">
             Tailored for every restaurant format in India.
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#9eaab4] sm:text-lg">
             Whether you run a single highway dhaba, a bustling QSR counter, or a multi-station
             cloud kitchen, BABA KA DHABA keeps billing, KOTs, inventory, and reports straightforward.
           </p>

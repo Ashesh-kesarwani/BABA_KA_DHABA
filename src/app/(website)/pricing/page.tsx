@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { CtaBand } from '@/components/website/cta-band'
-import { ShrinkingHeadline } from '@/components/ui/website-motion'
 import { CheckIcon } from '@/components/website/icons'
 import { PricingGrid } from '@/components/website/pricing-grid'
 
@@ -41,21 +40,21 @@ const FAQS = [
 export default function PricingPage() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-5 pb-12 pt-12 text-center sm:px-8 sm:pt-16">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Pricing</p>
-        <ShrinkingHeadline className="origin-center">
-          <h1 className="mx-auto mt-3 max-w-2xl font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Honest pricing for every kind of kitchen.
-          </h1>
-        </ShrinkingHeadline>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-ink/70">
+      <section className="pp-hero-gradient rounded-b-[24px] px-5 pb-14 pt-12 text-center text-white sm:px-8 sm:pt-16">
+        <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
+          Pricing
+        </span>
+        <h1 className="mx-auto mt-4 max-w-2xl font-serif text-[32px] font-medium leading-[1.15] tracking-tight sm:text-5xl">
+          Honest pricing for every kind of kitchen.
+        </h1>
+        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#9eaab4]">
           Pick a plan that fits your service today. Upgrade smoothly as you add kitchen screens,
           reporting, or more outlets.
         </p>
+      </section>
 
-        <div className="mt-10 text-left">
-          <PricingGrid />
-        </div>
+      <section className="mx-auto max-w-6xl px-5 pb-8 pt-10 text-left sm:px-8">
+        <PricingGrid />
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pt-8 sm:px-8">

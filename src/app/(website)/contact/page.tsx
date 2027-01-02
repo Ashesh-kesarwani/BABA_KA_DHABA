@@ -18,17 +18,17 @@ export default function ContactPage() {
 
       <div className="relative mx-auto max-w-6xl px-5 pb-8 pt-12 sm:px-8 sm:pt-16">
         <CurtainReveal>
-        <div className="grid overflow-hidden rounded-[2rem] border border-ink/10 bg-white shadow-[0_28px_80px_-36px_rgba(29,26,22,0.45)] lg:grid-cols-[0.95fr_1.05fr]">
-          <div className="relative flex flex-col justify-between overflow-hidden bg-moss p-7 text-cream sm:p-10 lg:p-12">
+        <div className="grid overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-lg lg:grid-cols-[0.95fr_1.05fr]">
+          <div className="pp-hero-gradient relative flex flex-col justify-between p-7 text-white sm:p-10 lg:p-12">
             <div className="pointer-events-none absolute -right-20 top-10 h-64 w-64 rounded-full bg-ember/25 blur-3xl" />
             <div className="relative">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-cream/65">
+              <span className="pp-dark-badge inline-block rounded-full px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
                 Contact
-              </p>
-              <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight sm:text-4xl">
+              </span>
+              <h1 className="mt-4 font-serif text-3xl font-medium leading-[1.2] sm:text-4xl">
                 Let&apos;s talk about your restaurant.
               </h1>
-              <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/75">
+              <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#9eaab4]">
                 Have a question about GST billing, hardware, onboarding, or setting up your menu?
                 Send us a message and we will get back to you promptly.
               </p>

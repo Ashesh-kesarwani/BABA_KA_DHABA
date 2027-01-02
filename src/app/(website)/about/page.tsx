@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { OrangeBubbles } from '@/components/ui/orange-bubbles'
-import { PourDrainAbout } from '@/components/website/pour-drain-about'
-import { CurtainReveal, ShrinkingHeadline } from '@/components/ui/website-motion'
+import { CtaBand } from '@/components/website/cta-band'
+import { CurtainReveal } from '@/components/ui/website-motion'
 import { ArrowRightIcon, ShieldIcon, SparkIcon, TableIcon } from '@/components/website/icons'
 
 export const metadata: Metadata = {
@@ -51,19 +50,17 @@ const FORMATS = [
 export default function AboutPage() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-5 pb-12 pt-12 sm:px-8 sm:pt-16">
-        <div className="grid items-end gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+      <section className="pp-hero-gradient mb-12 rounded-b-[24px] px-5 pb-14 pt-12 text-white sm:px-8 sm:pt-16">
+        <div className="mx-auto grid max-w-6xl items-end gap-8 lg:grid-cols-[1.2fr_0.8fr]">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">
+            <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
               About BABA KA DHABA
-            </p>
-            <ShrinkingHeadline>
-              <h1 className="mt-3 font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-                Restaurant software that respects how busy a real shift gets.
-              </h1>
-            </ShrinkingHeadline>
+            </span>
+            <h1 className="mt-4 font-serif text-[32px] font-medium leading-[1.15] tracking-tight sm:text-5xl">
+              Restaurant software that respects how busy a real shift gets.
+            </h1>
           </div>
-          <p className="text-sm leading-relaxed text-ink/70 sm:text-base">
+          <p className="text-sm leading-relaxed text-[#9eaab4] sm:text-base">
             Most billing tools feel cluttered, outdated, or buried under buttons nobody uses.
             BABA KA DHABA takes the opposite path — only the screens your team actually touches, crafted
             to be learned in minutes.
@@ -141,10 +138,9 @@ export default function AboutPage() {
             return (
               <article
                 key={item.title}
-                className="relative isolate overflow-hidden rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.4)]"
+                className="relative isolate overflow-hidden rounded-xl border border-[#e5e7eb] bg-white p-6 shadow-sm"
               >
-                <OrangeBubbles density="subtle" />
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cream text-ember">
+                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#fdf5f6] text-[#c52031]">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="mt-5 font-serif text-xl font-semibold text-ink">{item.title}</h3>
@@ -178,9 +174,8 @@ export default function AboutPage() {
           {FORMATS.map((format) => (
             <div
               key={format.title}
-              className="relative isolate overflow-hidden rounded-3xl border border-ink/10 bg-white/85 p-5"
+              className="relative isolate overflow-hidden rounded-xl border border-[#e5e7eb] bg-white p-5 shadow-sm"
             >
-              <OrangeBubbles density="subtle" />
               <h3 className="font-serif text-lg font-semibold text-ink">{format.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink/65">{format.desc}</p>
             </div>
@@ -188,7 +183,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <PourDrainAbout />
+      <CtaBand />
     </>
   )
 }

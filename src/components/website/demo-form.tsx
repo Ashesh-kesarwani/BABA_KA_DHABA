@@ -5,9 +5,20 @@ import { submitDemoRequest, type DemoFormState } from '@/app/(website)/book-demo
 import { SoftShake } from '@/components/ui/website-motion'
 import { ArrowRightIcon, CheckIcon } from './icons'
 
+const INTEREST_CHIPS = [
+  'Billing POS',
+  'Kitchen KOT',
+  'Inventory & Recipes',
+  'Accounting & GST',
+  'Multi-Outlet',
+]
+
+const ppInputClass =
+  'mt-1.5 h-[44px] w-full rounded-[10px] border border-[#cbd5e1] bg-[#f1f5f9] px-3.5 text-sm text-[#1e293b] outline-none transition duration-150 placeholder:text-[#7a8590] focus:border-[#c52031] focus:bg-white focus:ring-[3px] focus:ring-[#c52031]/15'
+
 export function DemoForm({
   defaultMessage = '',
-  submitLabel = 'Request Free Demo',
+  submitLabel = 'Submit',
 }: {
   defaultMessage?: string
   submitLabel?: string
@@ -24,7 +35,19 @@ export function DemoForm({
   const [phone, setPhone] = useState('')
   const [restaurant, setRestaurant] = useState('')
   const [message, setMessage] = useState(defaultMessage)
+  const [selectedInterests, setSelectedInterests] = useState<string[]>(['Billing POS'])
   const [dismissedSuccess, setDismissedSuccess] = useState(false)
+
+  function toggleInterest(label: string) {
+    setSelectedInterests((prev) =>
+      prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label],
+    )
+  }
+
+  const combinedMessage =
+    selectedInterests.length > 0
+      ? `Interests: ${selectedInterests.join(', ')}${message.trim() ? `\n${message.trim()}` : ''}`
+      : message
 
   const showSuccess = state.status === 'success' && !dismissedSuccess
 
@@ -32,15 +55,13 @@ export function DemoForm({
     return (
       <div
         role="status"
-        className="rounded-3xl border border-moss/20 bg-moss/5 p-7 text-center sm:p-8"
+        className="rounded-xl border border-[#f8c6cd] bg-[#fdf5f6] p-7 text-center sm:p-8"
       >
-        <div className="animate-tick-pop mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ember text-white shadow-lg shadow-ember/25">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" className="h-6 w-6" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.2 4.2L19 7" className="animate-tick-stroke" />
-          </svg>
+        <div className="animate-tick-pop mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#c52031] text-white shadow-md">
+          <CheckIcon className="h-6 w-6" />
         </div>
-        <h3 className="mt-4 font-serif text-2xl font-semibold text-ink">Demo request saved</h3>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink/70">
+        <h3 className="mt-4 font-serif text-2xl font-medium text-[#09151f]">Demo request saved</h3>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#4b5964]">
           {state.message}
         </p>
         <button
@@ -50,9 +71,10 @@ export function DemoForm({
             setPhone('')
             setRestaurant('')
             setMessage('')
+            setSelectedInterests(['Billing POS'])
             setDismissedSuccess(true)
           }}
-          className="mt-6 inline-flex items-center justify-center rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition hover:border-ember hover:text-ember focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/20"
+          className="mt-6 inline-flex items-center justify-center rounded-lg border border-[#d3dce6] bg-white px-5 py-2.5 text-sm font-semibold text-[#09151f] transition hover:border-[#c52031] hover:text-[#c52031]"
         >
           Send another request
         </button>
@@ -70,46 +92,48 @@ export function DemoForm({
       noValidate
       className="space-y-4"
     >
+      <input type="hidden" name="message" value={combinedMessage} />
+
       {state.status === 'error' && state.message && (
         <SoftShake shakeKey={errorShakeKey}>
           <div
             role="alert"
-            className="rounded-2xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm font-medium text-ink"
+            className="rounded-[10px] border border-[#dc2626] bg-[#fef2f2] px-4 py-3 text-sm font-medium text-[#dc2626]"
           >
             {state.message}
           </div>
         </SoftShake>
       )}
 
-      <div>
-        <label htmlFor="demo-name" className="block text-xs font-bold uppercase tracking-[0.14em] text-ink/70">
-          Your Name <span className="text-ember">*</span>
-        </label>
-        <input
-          id="demo-name"
-          name="name"
-          type="text"
-          required
-          maxLength={120}
-          autoComplete="name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Rajesh Sharma"
-          aria-invalid={Boolean(state.fieldErrors.name)}
-          aria-describedby={state.fieldErrors.name ? 'demo-name-error' : undefined}
-          className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-cream/40 px-4 py-3 text-sm text-ink placeholder:text-ink/35 focus:border-ember focus:bg-white focus:outline-none focus:ring-4 focus:ring-ember/15"
-        />
-        {state.fieldErrors.name && (
-          <p id="demo-name-error" className="mt-1.5 text-xs font-medium text-ember">
-            {state.fieldErrors.name}
-          </p>
-        )}
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="demo-phone" className="block text-xs font-bold uppercase tracking-[0.14em] text-ink/70">
-            Phone Number <span className="text-ember">*</span>
+          <label htmlFor="demo-name" className="block text-xs font-semibold text-[#1e293b]">
+            Your Name <span className="text-[#c52031]">*</span>
+          </label>
+          <input
+            id="demo-name"
+            name="name"
+            type="text"
+            required
+            maxLength={120}
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Rajesh Sharma"
+            aria-invalid={Boolean(state.fieldErrors.name)}
+            aria-describedby={state.fieldErrors.name ? 'demo-name-error' : undefined}
+            className={ppInputClass}
+          />
+          {state.fieldErrors.name && (
+            <p id="demo-name-error" className="mt-1 text-xs font-medium text-[#dc2626]">
+              {state.fieldErrors.name}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="demo-phone" className="block text-xs font-semibold text-[#1e293b]">
+            Phone Number <span className="text-[#c52031]">*</span>
           </label>
           <input
             id="demo-phone"
@@ -123,74 +147,93 @@ export function DemoForm({
             placeholder="+91 98765 43210"
             aria-invalid={Boolean(state.fieldErrors.phone)}
             aria-describedby={state.fieldErrors.phone ? 'demo-phone-error' : undefined}
-            className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-cream/40 px-4 py-3 text-sm text-ink placeholder:text-ink/35 focus:border-ember focus:bg-white focus:outline-none focus:ring-4 focus:ring-ember/15"
+            className={ppInputClass}
           />
           {state.fieldErrors.phone && (
-            <p id="demo-phone-error" className="mt-1.5 text-xs font-medium text-ember">
+            <p id="demo-phone-error" className="mt-1 text-xs font-medium text-[#dc2626]">
               {state.fieldErrors.phone}
-            </p>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="demo-restaurant" className="block text-xs font-bold uppercase tracking-[0.14em] text-ink/70">
-            Restaurant Name <span className="text-ember">*</span>
-          </label>
-          <input
-            id="demo-restaurant"
-            name="restaurant"
-            type="text"
-            required
-            maxLength={160}
-            autoComplete="organization"
-            value={restaurant}
-            onChange={(e) => setRestaurant(e.target.value)}
-            placeholder="e.g. Spice Courtyard"
-            aria-invalid={Boolean(state.fieldErrors.restaurant)}
-            aria-describedby={state.fieldErrors.restaurant ? 'demo-restaurant-error' : undefined}
-            className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-cream/40 px-4 py-3 text-sm text-ink placeholder:text-ink/35 focus:border-ember focus:bg-white focus:outline-none focus:ring-4 focus:ring-ember/15"
-          />
-          {state.fieldErrors.restaurant && (
-            <p id="demo-restaurant-error" className="mt-1.5 text-xs font-medium text-ember">
-              {state.fieldErrors.restaurant}
             </p>
           )}
         </div>
       </div>
 
       <div>
-        <label htmlFor="demo-message" className="block text-xs font-bold uppercase tracking-[0.14em] text-ink/70">
-          Message <span className="font-normal normal-case tracking-normal text-ink/45">(optional)</span>
+        <label htmlFor="demo-restaurant" className="block text-xs font-semibold text-[#1e293b]">
+          Restaurant Name <span className="text-[#c52031]">*</span>
         </label>
-        <textarea
-          id="demo-message"
-          name="message"
-          rows={4}
-          maxLength={2000}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Tell us about your number of tables, outlets, or preferred demo time."
-          aria-invalid={Boolean(state.fieldErrors.message)}
-          aria-describedby={state.fieldErrors.message ? 'demo-message-error' : undefined}
-          className="mt-1.5 w-full resize-y rounded-2xl border border-ink/15 bg-cream/40 px-4 py-3 text-sm text-ink placeholder:text-ink/35 focus:border-ember focus:bg-white focus:outline-none focus:ring-4 focus:ring-ember/15"
+        <input
+          id="demo-restaurant"
+          name="restaurant"
+          type="text"
+          required
+          maxLength={160}
+          autoComplete="organization"
+          value={restaurant}
+          onChange={(e) => setRestaurant(e.target.value)}
+          placeholder="e.g. Spice Courtyard"
+          aria-invalid={Boolean(state.fieldErrors.restaurant)}
+          aria-describedby={state.fieldErrors.restaurant ? 'demo-restaurant-error' : undefined}
+          className={ppInputClass}
         />
-        {state.fieldErrors.message && (
-          <p id="demo-message-error" className="mt-1.5 text-xs font-medium text-ember">
-            {state.fieldErrors.message}
+        {state.fieldErrors.restaurant && (
+          <p id="demo-restaurant-error" className="mt-1 text-xs font-medium text-[#dc2626]">
+            {state.fieldErrors.restaurant}
           </p>
         )}
+      </div>
+
+      <div>
+        <span className="block text-xs font-semibold text-[#1e293b]">
+          What are you looking for?
+        </span>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {INTEREST_CHIPS.map((chip) => {
+            const active = selectedInterests.includes(chip)
+            return (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => toggleInterest(chip)}
+                aria-pressed={active}
+                className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1.5 text-xs font-semibold transition duration-150 active:scale-[0.96] ${
+                  active
+                    ? 'border-[#c52031] bg-[#c52031] text-white shadow-[0_3px_10px_rgba(197,32,49,0.28)]'
+                    : 'border-[#d3dce6] bg-[#f8fafc] text-[#334155] hover:border-[#c52031]'
+                }`}
+              >
+                {active && <CheckIcon className="h-3 w-3" />}
+                <span>{chip}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="demo-message-input" className="block text-xs font-semibold text-[#1e293b]">
+          Notes <span className="font-normal text-[#64748b]">(optional)</span>
+        </label>
+        <textarea
+          id="demo-message-input"
+          rows={3}
+          maxLength={1600}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Tables count, outlets, or preferred demo time."
+          className="mt-1.5 w-full resize-y rounded-[10px] border border-[#cbd5e1] bg-[#f1f5f9] px-3.5 py-2.5 text-sm text-[#1e293b] outline-none transition duration-150 placeholder:text-[#7a8590] focus:border-[#c52031] focus:bg-white focus:ring-[3px] focus:ring-[#c52031]/15"
+        />
       </div>
 
       <button
         type="submit"
         disabled={isPending}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-ember px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-ember/25 transition hover:bg-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ember/30 disabled:cursor-not-allowed disabled:opacity-65"
+        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#c52031] px-6 py-3 text-base font-semibold text-white shadow-sm transition duration-150 hover:bg-[#a51b29] active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#c52031]/30 disabled:cursor-not-allowed disabled:opacity-65"
       >
         {isPending ? 'Submitting...' : submitLabel}
         {!isPending && <ArrowRightIcon className="h-4 w-4" />}
       </button>
 
-      <p className="text-center text-xs text-ink/50">
+      <p className="text-center text-xs text-[#64748b]">
         Your details are stored securely and used only to schedule your demo.
       </p>
     </form>

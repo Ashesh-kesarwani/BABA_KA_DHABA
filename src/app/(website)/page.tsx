@@ -1,23 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { OrangeBubbles } from '@/components/ui/orange-bubbles'
-import {
-  CurtainReveal,
-  GalleryStretch,
-  GrowingCard,
-  ShrinkingHeadline,
-} from '@/components/ui/website-motion'
-import { HELP_FAQS, PLATFORM_STATS, SHIFT_STORIES } from '@/components/website/catalog-data'
 import { DemoForm } from '@/components/website/demo-form'
-import { LIVE_FEATURES, type FeatureId } from '@/components/website/feature-data'
-import { MarketplaceSection } from '@/components/website/marketplace-section'
-import { OutletTypesSection } from '@/components/website/outlet-types-section'
-import { PourDrainAbout } from '@/components/website/pour-drain-about'
-import { PourScrollHero } from '@/components/website/pour-scroll-hero'
-import { ProductWalkthrough } from '@/components/website/product-walkthrough'
 import {
   ArrowRightIcon,
-  BookOpenIcon,
   BoxIcon,
   ChartIcon,
   FlameIcon,
@@ -26,52 +11,70 @@ import {
   TableIcon,
   UsersIcon,
 } from '@/components/website/icons'
+import {
+  HeroProductShowcase,
+  SolutionsAccordion,
+  TestimonialsCarousel,
+} from '@/components/website/pp-showcase'
 import { MESSAGES } from '@/lib/i18n'
 import { getServerLang } from '@/lib/i18n-server'
 
 export const metadata: Metadata = {
   title: { absolute: 'BABA KA DHABA · Simple Restaurant POS & GST Billing' },
   description:
-    'Run your tables, orders, kitchen screen (KOT), GST billing, and sales reports from one calm restaurant POS.',
+    'Run your tables, orders, kitchen screen (KOT), GST billing, inventory, staff payroll, and sales reports from one crisp restaurant POS.',
 }
 
-function FeatureIcon({ id }: { id: FeatureId }) {
-  switch (id) {
-    case 'roles':
-      return <ShieldIcon className="h-5 w-5" />
-    case 'staff':
-      return <UsersIcon className="h-5 w-5" />
-    case 'menu':
-      return <BookOpenIcon className="h-5 w-5" />
-    case 'tables':
-      return <TableIcon className="h-5 w-5" />
-    case 'kot':
-      return <FlameIcon className="h-5 w-5" />
-    case 'billing':
-      return <ReceiptIcon className="h-5 w-5" />
-    case 'reports':
-      return <ChartIcon className="h-5 w-5" />
-    case 'inventory':
-      return <BoxIcon className="h-5 w-5" />
-  }
-}
+const OUTLET_BADGES = [
+  'Fine Dining',
+  'Family Dhabas',
+  'Quick Service (QSR)',
+  'Cloud Kitchens',
+  'Cafes & Bakeries',
+  'Sweet Shops',
+  'Food Courts',
+  'Multi-Outlet Chains',
+]
 
-const FLOW_STEPS = [
+const ECOSYSTEM_CARDS = [
   {
-    step: '01',
-    title: 'Take the table order',
-    body: 'Pick a table, tap dishes from your organized menu, and see live running totals immediately.',
+    title: 'POS & Billing',
+    desc: 'Dine-In, Takeaway & Delivery in one flow with itemized split bills, CGST/SGST/IGST slabs, and Manager Override PIN security.',
+    href: '/features#billing',
+    hoverTint: 'hover:bg-[#f3f8fc]',
+    tag: 'Core POS',
+    icon: ReceiptIcon,
   },
   {
-    step: '02',
-    title: 'Fire the KOT live',
-    body: 'Send kitchen tickets straight to the kitchen display in real time or print clean paper slips.',
+    title: 'Kitchen Display & KOT',
+    desc: 'Live real-time station routing (Tandoor, Curry, Chinese, Beverage, Dessert) with variant overrides and clear cooking notes.',
+    href: '/features#kot',
+    hoverTint: 'hover:bg-[#f0f2fc]',
+    tag: 'Kitchen',
+    icon: FlameIcon,
   },
   {
-    step: '03',
-    title: 'Close with GST billing',
-    body: 'Generate itemized CGST/SGST bills, record Cash, UPI, or Card payment, and review daily sales.',
+    title: 'Recipes & Inventory',
+    desc: 'Map ingredients per dish and variant. Auto stock deduction on billing with idempotent protection and low-stock alerts.',
+    href: '/features#inventory',
+    hoverTint: 'hover:bg-[#fefbfc]',
+    tag: 'Stock',
+    icon: BoxIcon,
   },
+  {
+    title: 'Accounting & Staff Ops',
+    desc: 'Expense daybook, GSTR-1 reconciliation exports, daily staff attendance, auto payroll calculation, and shift checklists.',
+    href: '/features#reports',
+    hoverTint: 'hover:bg-[#f3f8fc]',
+    tag: 'Growth',
+    icon: UsersIcon,
+  },
+]
+
+const METRICS = [
+  { value: '15+', label: 'Integrated POS & operations modules', tint: 'bg-[#fdf5f6] text-[#c52031]', icon: ChartIcon },
+  { value: '100%', label: 'Server-calculated GST & RLS security', tint: 'bg-[#f3f8fc] text-[#0d2234]', icon: ShieldIcon },
+  { value: '0%', label: 'Hidden fees or bloated legacy menus', tint: 'bg-[#f0f2fc] text-[#c52031]', icon: TableIcon },
 ]
 
 export default async function HomePage() {
@@ -79,258 +82,243 @@ export default async function HomePage() {
   const m = MESSAGES[lang]
 
   return (
-    <>
-      <PourScrollHero
-        lang={lang}
-        badge={m.heroBadge}
-        heroTitle={m.heroTitle}
+    <div className="bg-white text-[#212121]">
+      {/* 1. Dark Navy Hero + Overlapping Mockup + Pill Tabs */}
+      <HeroProductShowcase
+        heroTitle={
+          lang === 'hi' ? m.heroTitle : 'Restaurant POS software made simple for every shift.'
+        }
         heroSubtitle={m.heroSubtitle}
-        ctaBookDemo={m.ctaBookDemo}
+        ctaBookDemo="Get Started"
         ctaStaffLogin={m.ctaStaffLogin}
       />
 
-      <section className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-        <CurtainReveal>
-          <div className="grid grid-cols-2 gap-4 rounded-[2rem] bg-moss px-6 py-7 text-cream shadow-[0_24px_70px_-42px_rgba(43,30,22,0.55)] sm:grid-cols-4 sm:px-10">
-            {PLATFORM_STATS.map((stat) => (
-              <div key={stat.label} className="text-center sm:text-left">
-                <p className="font-serif text-3xl font-semibold text-white sm:text-4xl">
-                  {stat.value}
-                </p>
-                <p className="mt-1 text-xs font-medium text-cream/75 sm:text-sm">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </CurtainReveal>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
-        <GrowingCard>
-          <div className="relative isolate grid gap-4 overflow-hidden rounded-[2rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.38)] transition duration-300 hover:border-ink/20 sm:p-8 lg:grid-cols-3 lg:gap-8">
-            <OrangeBubbles />
-            {FLOW_STEPS.map((item, idx) => (
+      {/* 2. Trusted-By Blush Marquee Strip */}
+      <section className="rounded-t-[30px] border-t border-[#fbe7ea] bg-[#fcf6f7] py-10 sm:py-12">
+        <p className="px-4 text-center text-xs font-semibold uppercase tracking-[0.14em] text-[#4b5964]">
+          Built for <span className="font-bold text-[#c52031]">every format</span> across Indian dining
+        </p>
+        <div className="mt-6 overflow-hidden">
+          <div className="pp-marquee-track items-center gap-5">
+            {[...OUTLET_BADGES, ...OUTLET_BADGES].map((name, idx) => (
               <div
-                key={item.step}
-                className={
-                  idx > 0
-                    ? 'border-t border-ink/10 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0'
-                    : ''
-                }
+                key={`${name}-${idx}`}
+                className="flex h-16 shrink-0 items-center justify-center rounded-xl border border-[#fbe7ea] bg-white px-7 text-sm font-semibold text-[#212121] shadow-sm transition hover:scale-105 hover:border-[#f8c6cd] hover:text-[#c52031]"
               >
-                <span className="font-mono text-xs font-bold tracking-[0.2em] text-ember">
-                  {item.step}
-                </span>
-                <h2 className="mt-2 font-serif text-xl font-semibold text-ink">{item.title}</h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink/65">{item.body}</p>
+                {name}
               </div>
             ))}
           </div>
-        </GrowingCard>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 pt-16 sm:px-8 sm:pt-20">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-xl">
-            <p className="font-sans text-xs font-bold uppercase tracking-[0.22em] text-ember">
-              {m.featuresEyebrow}
-            </p>
-            <ShrinkingHeadline>
-              <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-                {m.featuresTitle}
-              </h2>
-            </ShrinkingHeadline>
-          </div>
-          <Link
-            href="/features"
-            className="draw-underline inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-moss/40 bg-transparent px-4 py-2 text-sm font-semibold text-ink transition duration-300 hover:border-ember hover:text-ember"
-          >
-            {m.exploreAllFeatures}
-            <ArrowRightIcon className="h-4 w-4 text-ember" />
-          </Link>
-        </div>
-
-        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-          {LIVE_FEATURES.map((feature, index) => (
-            <GrowingCard key={feature.id} delayMs={(index % 4) * 55} className="flex">
-              <article className="group relative isolate flex w-full flex-col overflow-hidden rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.38)] transition duration-300 hover:border-ember/35 hover:shadow-[0_24px_60px_-38px_rgba(29,26,22,0.45)]">
-                <OrangeBubbles density="subtle" />
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cream text-ember transition group-hover:bg-ember group-hover:text-white">
-                  <FeatureIcon id={feature.id} />
-                </div>
-                <h3 className="mt-5 font-serif text-xl font-semibold text-ink">{feature.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink/65">{feature.summary}</p>
-              </article>
-            </GrowingCard>
-          ))}
         </div>
       </section>
 
-      <ProductWalkthrough />
-
-      <OutletTypesSection compact />
-
-      <MarketplaceSection compact />
-
-      <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8 sm:pt-24">
-        <div className="max-w-xl">
-          <p className="font-sans text-xs font-bold uppercase tracking-[0.22em] text-ember">
-            {m.storiesEyebrow}
-          </p>
-          <ShrinkingHeadline>
-            <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              {m.storiesTitle}
+      {/* 3. Why Us Dark Bento Grid (Asymmetric 6-col) */}
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-8 sm:py-16">
+        <div className="pp-hero-gradient rounded-[30px] px-6 py-16 text-white sm:px-10 sm:py-20 lg:px-14">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
+              Why Us
+            </span>
+            <h2 className="mt-4 font-serif text-[28px] font-medium leading-[1.2] text-white md:text-[44px]">
+              Simplicity meets excellence
             </h2>
-          </ShrinkingHeadline>
-        </div>
-
-        <div className="mt-10">
-          <GalleryStretch
-            items={SHIFT_STORIES.map((story) => ({
-              tag: story.tag,
-              title: story.title,
-              body: story.body,
-              meta: 'BABA KA DHABA Workflow',
-            }))}
-          />
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8 sm:pt-24">
-        <CurtainReveal>
-          <div className="relative isolate grid items-center gap-8 overflow-hidden rounded-[2rem] border border-ink/10 bg-white p-7 shadow-[0_24px_70px_-42px_rgba(29,26,22,0.45)] transition duration-300 hover:border-ink/20 sm:p-10 lg:grid-cols-[1.1fr_0.9fr]">
-            <OrangeBubbles />
-            <div>
-              <p className="font-sans text-xs font-bold uppercase tracking-[0.22em] text-ember">
-                {m.pricingEyebrow}
-              </p>
-              <ShrinkingHeadline>
-                <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-                  {m.pricingTitle}
-                </h2>
-              </ShrinkingHeadline>
-              <p className="mt-3 text-sm leading-relaxed text-ink/70 sm:text-base">
-                {m.pricingSubtitle}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/pricing"
-                  className="inline-flex items-center gap-2 rounded-full bg-ember px-5 py-3 text-sm font-semibold text-cream shadow-lg shadow-ember/20 transition duration-300 hover:bg-ink"
-                >
-                  {m.comparePlans}
-                  <ArrowRightIcon className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/book-demo"
-                  className="draw-underline inline-flex items-center gap-2 rounded-full border border-moss/35 px-5 py-3 text-sm font-semibold text-ink transition duration-300 hover:border-ember hover:text-ember"
-                >
-                  {m.customQuote}
-                </Link>
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <GrowingCard className="flex">
-                <div className="relative isolate w-full overflow-hidden rounded-3xl border border-ink/10 bg-cream/40 p-5 transition duration-300 hover:border-ember/35">
-                  <OrangeBubbles density="subtle" />
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-moss">Starter</p>
-                  <p className="mt-2 font-serif text-3xl font-semibold text-ink">₹799</p>
-                  <p className="text-xs text-ink/55">per month, billed yearly</p>
-                  <p className="mt-3 text-xs leading-relaxed text-ink/70">
-                    Menu, tables, orders, GST billing &amp; staff logins.
-                  </p>
-                </div>
-              </GrowingCard>
-              <GrowingCard delayMs={70} className="flex">
-                <div className="w-full rounded-3xl bg-moss p-5 text-cream">
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-ember">Growth</p>
-                  <p className="mt-2 font-serif text-3xl font-semibold text-cream">₹1,599</p>
-                  <p className="text-xs text-cream/65">per month, billed yearly</p>
-                  <p className="mt-3 text-xs leading-relaxed text-cream/85">
-                    Adds live KOT kitchen screen &amp; admin sales reports.
-                  </p>
-                </div>
-              </GrowingCard>
-            </div>
-          </div>
-        </CurtainReveal>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8 sm:pt-24">
-        <CurtainReveal>
-          <div className="relative isolate grid items-start gap-8 overflow-hidden rounded-[2rem] border border-ink/10 bg-white p-7 shadow-[0_24px_70px_-42px_rgba(29,26,22,0.45)] transition duration-300 hover:border-ink/20 sm:p-10 lg:grid-cols-[0.9fr_1.1fr]">
-            <OrangeBubbles />
-            <div>
-              <p className="font-sans text-xs font-bold uppercase tracking-[0.22em] text-ember">
-                {m.demoEyebrow}
-              </p>
-              <ShrinkingHeadline>
-                <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-                  {m.demoTitle}
-                </h2>
-              </ShrinkingHeadline>
-              <p className="mt-3 text-sm leading-relaxed text-ink/70 sm:text-base">
-                {m.demoSubtitle}
-              </p>
-              <ul className="mt-6 space-y-2.5 text-sm text-ink/70">
-                <li className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-ember" />
-                  Saved securely in Supabase
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-ember" />
-                  20-minute guided walkthrough
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-ember" />
-                  No hardware purchase required
-                </li>
-              </ul>
-            </div>
-            <DemoForm />
-          </div>
-        </CurtainReveal>
-      </section>
-
-      <section className="mx-auto max-w-4xl px-5 pt-20 sm:px-8 sm:pt-24">
-        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="font-sans text-xs font-bold uppercase tracking-[0.22em] text-ember">
-              {m.faqsEyebrow}
+            <p className="mt-3 text-sm text-[#9eaab4] sm:text-base">
+              Clean screens your counter learns in minutes — backed by strict server-side GST, RBAC, and outlet isolation.
             </p>
-            <ShrinkingHeadline>
-              <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-                {m.faqsTitle}
-              </h2>
-            </ShrinkingHeadline>
           </div>
-          <Link
-            href="/help"
-            className="draw-underline inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-moss transition duration-300 hover:text-ember"
-          >
-            {m.seeAllFaqs}
-            <ArrowRightIcon className="h-4 w-4" />
-          </Link>
-        </div>
 
-        <div className="mt-8 space-y-3">
-          {HELP_FAQS.slice(0, 5).map((item, index) => (
-            <GrowingCard key={item.q} delayMs={index * 40}>
-              <details className="group relative isolate overflow-hidden rounded-[1.5rem] border border-ink/10 bg-white px-6 py-4 shadow-[0_14px_40px_-34px_rgba(29,26,22,0.35)] transition hover:border-ember/35 open:border-ember/35">
-                <OrangeBubbles density="subtle" />
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-serif text-lg font-semibold text-ink marker:hidden [&::-webkit-details-marker]:hidden">
-                  <span>{item.q}</span>
-                  <span className="text-lg font-normal text-ember transition duration-300 group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <p className="mt-2.5 text-sm leading-relaxed text-ink/70">{item.a}</p>
-              </details>
-            </GrowingCard>
-          ))}
+          <div className="mt-12 grid gap-6 md:grid-cols-6">
+            {/* Row 1: 4-col wide + 2-col narrow */}
+            <article className="flex min-h-[260px] flex-col justify-between rounded-3xl border border-white/5 bg-[#122333] p-8 transition hover:border-white/15 md:col-span-4">
+              <div>
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#213c53] text-[#ff6b7a]">
+                  <ReceiptIcon className="h-6 w-6" />
+                </div>
+                <h3 className="mt-6 font-serif text-2xl font-medium text-white">
+                  Unified Dine-In, Takeaway &amp; Delivery
+                </h3>
+                <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#9cabb7] sm:text-[15px]">
+                  Every order flows through one database schema — linking menu variants, kitchen KOTs, stock deductions, and GST invoices automatically.
+                </p>
+              </div>
+              <Link
+                href="/features"
+                className="mt-6 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[#ff6b7a] hover:text-white"
+              >
+                <span>See all features</span>
+                <span className="pp-animated-arrow">
+                  <ArrowRightIcon className="h-4 w-4" />
+                </span>
+              </Link>
+            </article>
+
+            <article className="flex min-h-[260px] flex-col justify-between rounded-3xl border border-white/5 bg-[#1b2d3e] p-8 transition hover:border-white/15 md:col-span-2">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#c52031]/20 text-[#ff6b7a]">
+                <ShieldIcon className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="mt-6 font-serif text-2xl font-medium text-white">
+                  Strict RBAC &amp; Audit
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#9cabb7]">
+                  Hashed Manager PIN overrides, 5-try brute-force lockout, soft-delete voids, and immutable audit logs.
+                </p>
+              </div>
+            </article>
+
+            {/* Row 2: 2-col narrow + 4-col wide */}
+            <article className="flex min-h-[260px] flex-col justify-between rounded-3xl border border-white/5 bg-[#1b2d3e] p-8 transition hover:border-white/15 md:col-span-2">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#213c53] text-[#ff6b7a]">
+                <FlameIcon className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="mt-6 font-serif text-2xl font-medium text-white">
+                  Station KOT Routing
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#9cabb7]">
+                  Split mixed orders across Tandoor, Curry, Chinese, Beverage, and Dessert stations without dropping variants.
+                </p>
+              </div>
+            </article>
+
+            <article className="flex min-h-[260px] flex-col justify-between rounded-3xl border border-white/5 bg-[#122333] p-8 transition hover:border-white/15 md:col-span-4">
+              <div>
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#c52031]/20 text-[#ff6b7a]">
+                  <ChartIcon className="h-6 w-6" />
+                </div>
+                <h3 className="mt-6 font-serif text-2xl font-medium text-white">
+                  Automated GST Reconciliation &amp; Daybook
+                </h3>
+                <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#9cabb7] sm:text-[15px]">
+                  Track daily expenses, compare Output GST vs. Input Tax Credit across 0%, 5%, 12%, and 18% slabs, and download accountant-ready GSTR-1 CSVs.
+                </p>
+              </div>
+              <Link
+                href="/pricing"
+                className="mt-6 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[#ff6b7a] hover:text-white"
+              >
+                <span>View transparent pricing</span>
+                <span className="pp-animated-arrow">
+                  <ArrowRightIcon className="h-4 w-4" />
+                </span>
+              </Link>
+            </article>
+          </div>
         </div>
       </section>
 
-      <PourDrainAbout />
-    </>
+      {/* 4. Ecosystem 2x2 Grid */}
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-2xl text-center">
+          <span className="pp-light-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
+            Ecosystem
+          </span>
+          <h2 className="mt-4 font-serif text-[28px] font-medium leading-[1.2] text-[#212121] md:text-[42px]">
+            Everything your restaurant needs
+          </h2>
+          <p className="mt-3 text-sm text-[#4b5964] sm:text-base">
+            Start with fast GST billing, then switch on kitchen displays, inventory, accounting, and HR payroll as you grow.
+          </p>
+        </div>
+
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+          {ECOSYSTEM_CARDS.map((card) => {
+            const Icon = card.icon
+            return (
+              <Link
+                key={card.title}
+                href={card.href}
+                className={`pp-eco-card group block rounded-xl border border-[#e5e7eb] bg-[#f8f9fa] p-8 shadow-sm sm:p-10 ${card.hoverTint}`}
+              >
+                <div className="pp-eco-card-inner">
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-full border border-[#f8c6cd] bg-[#fff7f8] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#c52031]">
+                      {card.tag}
+                    </span>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#c52031] shadow-sm ring-1 ring-[#e5e7eb]">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                  </div>
+                  <h3 className="mt-6 font-serif text-2xl font-medium text-[#212121]">
+                    {card.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4b5964] sm:text-[15px]">
+                    {card.desc}
+                  </p>
+                  <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#c52031]">
+                    <span>Explore</span>
+                    <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* 5. Key Metrics Dark Band */}
+      <section className="px-4 sm:px-0">
+        <div className="pp-metrics-gradient mx-auto max-w-full rounded-[18px] px-6 py-14 text-white md:rounded-none sm:px-10 sm:py-20">
+          <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-5">
+            <div className="lg:col-span-2">
+              <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
+                Built For Reliability
+              </span>
+              <h2 className="mt-4 font-serif text-[28px] font-medium leading-[1.2] text-white sm:text-[38px]">
+                Engineered for busy lunch &amp; dinner rushes.
+              </h2>
+            </div>
+
+            <div className="grid gap-8 sm:grid-cols-3 lg:col-span-3">
+              {METRICS.map((metric) => {
+                const Icon = metric.icon
+                return (
+                  <div
+                    key={metric.label}
+                    className="group border-l border-dotted border-[#e3e5f1]/40 pl-6"
+                  >
+                    <div className={`flex h-11 w-11 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110 ${metric.tint}`}>
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <p className="mt-4 font-serif text-4xl font-medium text-white sm:text-5xl">
+                      {metric.value}
+                    </p>
+                    <p className="mt-1.5 text-sm text-[#9eaab4]">{metric.label}</p>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Solutions Accordion + Blush Visual Panel */}
+      <SolutionsAccordion />
+
+      {/* 7. Testimonials Carousel */}
+      <TestimonialsCarousel />
+
+      {/* 8. Overlapping Demo Lead Form Card */}
+      <section className="relative z-20 mx-auto -mb-14 max-w-6xl px-5 pt-4 sm:px-8">
+        <div className="pp-demo-card rounded-[14px] p-7 sm:p-12 lg:p-14">
+          <div className="grid items-center gap-10 lg:grid-cols-[0.85fr_1.15fr]">
+            <div>
+              <span className="pp-light-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
+                Free Walkthrough
+              </span>
+              <h2 className="mt-4 font-serif text-3xl font-medium leading-[1.2] text-[#212121] sm:text-[42px]">
+                Book a Free Demo
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#4b5964] sm:text-base">
+                See how fast your staff can take orders, fire station KOTs, reconcile GST, and track stock across every branch.
+              </p>
+            </div>
+            <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-[#e5e7eb] sm:p-8">
+              <DemoForm submitLabel="Submit Request" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   )
 }

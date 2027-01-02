@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { OrangeBubbles } from '@/components/ui/orange-bubbles'
 import { CtaBand } from '@/components/website/cta-band'
-import { CurtainReveal, ShrinkingHeadline } from '@/components/ui/website-motion'
+import { CurtainReveal } from '@/components/ui/website-motion'
 import {
   COMING_NEXT_FEATURES,
   FEATURES,
@@ -310,35 +309,37 @@ function FeatureVisual({ id }: { id: FeatureId }) {
 export default function FeaturesPage() {
   return (
     <>
-      <section className="mx-auto max-w-6xl px-5 pb-10 pt-12 sm:px-8 sm:pt-16">
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-ember">Features</p>
-          <ShrinkingHeadline>
-            <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+      <section className="pp-hero-gradient mb-10 rounded-b-[24px] px-5 pb-12 pt-12 text-white sm:px-8 sm:pt-16">
+        <div className="mx-auto max-w-6xl">
+          <div className="max-w-3xl">
+            <span className="pp-dark-badge inline-block rounded-full px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]">
+              Features
+            </span>
+            <h1 className="mt-4 font-serif text-[32px] font-medium leading-[1.15] tracking-tight sm:text-5xl">
               Every workflow your shift relies on — kept simple.
             </h1>
-          </ShrinkingHeadline>
-          <p className="mt-4 text-base leading-relaxed text-ink/70 sm:text-lg">
-            No bloated enterprise screens. BABA KA DHABA focuses on the core steps that move an order
-            from table to kitchen to GST bill to daily sales report.
-          </p>
-        </div>
+            <p className="mt-4 text-base leading-relaxed text-[#9eaab4] sm:text-lg">
+              No bloated enterprise screens. BABA KA DHABA focuses on the core steps that move an order
+              from table to kitchen to GST bill to daily sales report.
+            </p>
+          </div>
 
-        <nav aria-label="Feature sections" className="mt-8 flex flex-wrap gap-2">
-          {FEATURES.map((feature) => (
-            <a
-              key={feature.id}
-              href={`#${feature.id}`}
-              className={
-                feature.status === 'soon'
-                  ? 'rounded-full border border-dashed border-moss/35 bg-moss/5 px-4 py-1.5 text-xs font-bold text-moss transition hover:border-moss'
-                  : 'rounded-full border border-ink/12 bg-white px-4 py-1.5 text-xs font-bold text-ink/75 transition hover:border-ember hover:text-ember'
-              }
-            >
-              {feature.title}
-            </a>
-          ))}
-        </nav>
+          <nav aria-label="Feature sections" className="mt-8 flex flex-wrap gap-2">
+            {FEATURES.map((feature) => (
+              <a
+                key={feature.id}
+                href={`#${feature.id}`}
+                className={
+                  feature.status === 'soon'
+                    ? 'rounded-full border border-dashed border-white/30 bg-white/5 px-4 py-1.5 text-xs font-semibold text-white/80 transition hover:border-white'
+                    : 'rounded-full border border-white/20 bg-[#122333] px-4 py-1.5 text-xs font-semibold text-white transition hover:border-[#c52031] hover:bg-[#c52031]'
+                }
+              >
+                {feature.title}
+              </a>
+            ))}
+          </nav>
+        </div>
       </section>
 
       <section className="mx-auto max-w-6xl space-y-8 px-5 sm:px-8">
@@ -348,9 +349,8 @@ export default function FeaturesPage() {
             <CurtainReveal key={feature.id}>
             <article
               id={feature.id}
-              className="scroll-mt-24 relative isolate grid items-center gap-8 overflow-hidden rounded-[2rem] border border-ink/10 bg-white p-6 shadow-[0_18px_50px_-38px_rgba(29,26,22,0.4)] sm:p-9 lg:grid-cols-2 lg:gap-12"
+              className="scroll-mt-24 relative isolate grid items-center gap-8 overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-sm sm:p-9 lg:grid-cols-2 lg:gap-12"
             >
-              <OrangeBubbles />
               <div className={reversed ? 'lg:order-2' : undefined}>
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cream text-ember">
