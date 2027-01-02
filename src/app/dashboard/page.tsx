@@ -9,6 +9,7 @@ import {
   type DashboardMetrics,
   type DashboardSalesSummary,
   type DailyBar,
+  type LowRatingAlert,
   type RecentBillItem,
 } from './welcome'
 
@@ -27,6 +28,7 @@ export default async function DashboardPage() {
   const oid = outletCtx.activeOutletId
   const today = getIndiaTodayDate()
   const weekAgo = shiftIsoDate(today, -6)
+  const sevenDaysAgoIso = new Date(`${weekAgo}T00:00:00+05:30`).toISOString()
 
   let kotCountQ = supabase
     .from('kots')
@@ -47,7 +49,7 @@ export default async function DashboardPage() {
     stocksQ = stocksQ.eq('outlet_id', oid)
   }
 
-  const [summaryRes, kotCountRes, tasksRes, billsRes, stocksRes, weekReportRes] =
+  const [summaryRes, kotCountRes, tasksRes, billsRes, stocksRes, weekReportRes, lowRatingRes] =
     await Promise.all([
       supabase.rpc('get_dashboard_sales_summary', { p_outlet_id: oid }),
       kotCountQ,
@@ -56,6 +58,15 @@ export default async function DashboardPage() {
       isPriv ? stocksQ : Promise.resolve({ data: null, error: null }),
       isAdmin
         ? supabase.rpc('get_sales_report', { p_from: weekAgo, p_to: today, p_outlet_id: oid })
+        : Promise.resolve({ data: null, error: null }),
+      isPriv
+        ? supabase
+            .from('customer_feedback')
+            .select('id, customer_name, phone, rating, comment, created_at')
+            .lte('rating', 2)
+            .gte('created_at', sevenDaysAgoIso)
+            .order('created_at', { ascending: false })
+            .limit(5)
         : Promise.resolve({ data: null, error: null }),
     ])
 
@@ -75,6 +86,7 @@ export default async function DashboardPage() {
   }
 
   const recentBills = (billsRes.error ? [] : (billsRes.data ?? [])) as RecentBillItem[]
+  const lowRatings = (lowRatingRes.error ? [] : (lowRatingRes.data ?? [])) as LowRatingAlert[]
 
   let weeklyBars: DailyBar[] = []
   if (isAdmin && !weekReportRes.error && weekReportRes.data) {
@@ -102,6 +114,7 @@ export default async function DashboardPage() {
       metrics={metrics}
       recentBills={recentBills}
       weeklyBars={weeklyBars}
+      lowRatings={lowRatings}
     />
   )
 }

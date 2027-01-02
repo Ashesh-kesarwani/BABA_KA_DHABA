@@ -48,6 +48,21 @@ type FeedbackRow = {
   created_at: string
 }
 
+const dateFormatter = new Intl.DateTimeFormat('en-IN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Kolkata',
+})
+
+function buildFollowUpHref(f: FeedbackRow) {
+  const digits = String(f.phone ?? '').replace(/[^0-9]/g, '')
+  const waPhone = digits.length === 10 ? `91${digits}` : digits.length >= 11 ? digits : ''
+  if (!waPhone) return ''
+  const guestName = f.customer_name?.trim() || 'Guest'
+  const text = `Hi ${guestName}, thank you for visiting BABA KA DHABA and sharing your feedback. We're sorry your recent experience wasn't great (${f.rating}/5). Please let us know how we can make it right on your next visit!`
+  return `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`
+}
+
 export default async function CrmPage({
   searchParams,
 }: {
@@ -77,6 +92,7 @@ export default async function CrmPage({
     feedbacks.length > 0
       ? (feedbacks.reduce((acc, f) => acc + f.rating, 0) / feedbacks.length).toFixed(1)
       : null
+  const lowRatingCount = feedbacks.filter((f) => f.rating <= 2).length
 
   return (
     <>
@@ -178,14 +194,21 @@ export default async function CrmPage({
         </section>
       </div>
 
-      <section className={`${cardClass} mt-6`}>
+      <section id="feedback-inbox" className={`${cardClass} mt-6`}>
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-serif text-2xl font-semibold text-ink">Guest Feedback Inbox</h2>
-          {avgRating && (
-            <span className="rounded-full bg-ember/15 px-3 py-1 text-xs font-bold text-ember">
-              Avg {avgRating} / 5 ({feedbacks.length} reviews)
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {lowRatingCount > 0 && (
+              <span className="rounded-full border border-[#f8c6cd] bg-[#fdf5f6] px-3 py-1 text-xs font-bold text-[#c52031]">
+                {lowRatingCount} {lowRatingCount === 1 ? 'review needs' : 'reviews need'} follow-up
+              </span>
+            )}
+            {avgRating && (
+              <span className="rounded-full bg-ember/15 px-3 py-1 text-xs font-bold text-ember">
+                Avg {avgRating} / 5 ({feedbacks.length} reviews)
+              </span>
+            )}
+          </div>
         </div>
 
         {feedbacks.length === 0 ? (
@@ -193,26 +216,59 @@ export default async function CrmPage({
             No feedback received yet. Share <code>/feedback</code> with guests.
           </p>
         ) : (
-          <div className="divide-y divide-ink/10">
-            {feedbacks.map((f) => (
-              <div key={f.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
-                <div>
-                  <p className="text-sm font-semibold text-ink">
-                    {'★'.repeat(f.rating)}{'☆'.repeat(5 - f.rating)}{' '}
-                    <span className="ml-2 font-normal text-ink/65">
-                      {f.customer_name || 'Guest'} {f.phone ? `· ${f.phone}` : ''}
-                    </span>
-                  </p>
-                  {f.comment && <p className="mt-1 text-sm text-ink/75">{f.comment}</p>}
+          <div className="space-y-2.5">
+            {feedbacks.map((f) => {
+              const isLow = f.rating <= 2
+              const waHref = isLow ? buildFollowUpHref(f) : ''
+              return (
+                <div
+                  key={f.id}
+                  className={`flex flex-wrap items-start justify-between gap-3 rounded-xl px-4 py-3 ${
+                    isLow
+                      ? 'border border-[#f8c6cd] bg-[#fdf5f6]'
+                      : 'border border-ink/10'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className={`text-sm font-semibold ${isLow ? 'text-[#c52031]' : 'text-ink'}`}>
+                        {'★'.repeat(f.rating)}{'☆'.repeat(5 - f.rating)}
+                      </p>
+                      {isLow && (
+                        <span className="rounded-full bg-[#c52031] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                          Needs Follow-Up
+                        </span>
+                      )}
+                      <span className="text-sm text-ink/70">
+                        {f.customer_name || 'Guest'} {f.phone ? `· ${f.phone}` : ''}
+                      </span>
+                      <span className="text-[11px] text-ink/45">
+                        {dateFormatter.format(new Date(f.created_at))}
+                      </span>
+                    </div>
+                    {f.comment && <p className="mt-1 text-sm text-ink/80">{f.comment}</p>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {waHref && (
+                      <a
+                        href={waHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center justify-center rounded-lg border border-[#22c55e]/40 bg-[#f0fdf4] px-3 py-1.5 text-xs font-semibold text-[#15803d] transition hover:bg-[#22c55e] hover:text-white"
+                      >
+                        WhatsApp Follow-Up ↗
+                      </a>
+                    )}
+                    {isAdmin && (
+                      <form action={deleteFeedback}>
+                        <input type="hidden" name="id" value={f.id} />
+                        <button type="submit" className={dangerButtonClass}>Delete</button>
+                      </form>
+                    )}
+                  </div>
                 </div>
-                {isAdmin && (
-                  <form action={deleteFeedback}>
-                    <input type="hidden" name="id" value={f.id} />
-                    <button type="submit" className={dangerButtonClass}>Delete</button>
-                  </form>
-                )}
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>

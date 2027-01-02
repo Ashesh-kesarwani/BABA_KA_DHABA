@@ -36,6 +36,15 @@ export type DailyBar = {
   bills: number
 }
 
+export type LowRatingAlert = {
+  id: string
+  customer_name: string
+  phone: string
+  rating: number
+  comment: string
+  created_at: string
+}
+
 const money = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
@@ -70,6 +79,7 @@ export async function Welcome({
   metrics,
   recentBills = [],
   weeklyBars = [],
+  lowRatings = [],
 }: {
   name: string
   role: string
@@ -78,6 +88,7 @@ export async function Welcome({
   metrics?: DashboardMetrics
   recentBills?: RecentBillItem[]
   weeklyBars?: DailyBar[]
+  lowRatings?: LowRatingAlert[]
 }) {
   const isAdmin = role === 'admin'
   const isPriv = isAdminOrManagerRole(role)
@@ -153,6 +164,33 @@ export async function Welcome({
           </div>
         </div>
       </section>
+
+      {/* Low-Rating Feedback Instant Alert Banner (Admin / Manager) */}
+      {isPriv && lowRatings.length > 0 && (
+        <section
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#f8c6cd] bg-[#fdf5f6] px-5 py-3.5"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#c52031]">
+              {lowRatings.length === 1
+                ? '1 low-rating guest review (1–2 ★) in the last 7 days'
+                : `${lowRatings.length} low-rating guest reviews (1–2 ★) in the last 7 days`}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-[#64748b]">
+              Latest: {lowRatings[0].rating}★ from {lowRatings[0].customer_name || 'Guest'}
+              {lowRatings[0].phone ? ` (${lowRatings[0].phone})` : ''}
+              {lowRatings[0].comment ? ` — “${lowRatings[0].comment}”` : ''}
+            </p>
+          </div>
+          <Link
+            href="/crm#feedback-inbox"
+            className="shrink-0 rounded-lg bg-[#c52031] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#a51b29]"
+          >
+            Review in CRM →
+          </Link>
+        </section>
+      )}
 
       {/* 4 KPI Summary Cards */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

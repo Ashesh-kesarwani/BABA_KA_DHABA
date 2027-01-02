@@ -6,6 +6,7 @@ import { VoidControls } from '@/components/void-controls'
 import { rejectVoidRequestAction, voidBillAction } from '@/app/billing/actions'
 import { linkCustomerToBill } from './actions'
 import { PrintButton } from './print-button'
+import { SplitCalculator } from './split-calculator'
 
 export const metadata: Metadata = { title: 'Bill' }
 
@@ -402,6 +403,15 @@ export default async function BillPage({
             </div>
           )}
         </article>
+
+        {totalAmount > 0 && !isNc && bill.status !== 'voided' && (
+          <SplitCalculator
+            billNumber={bill.bill_number}
+            tableName={bill.table_name}
+            total={totalAmount}
+            phone={bill.phone}
+          />
+        )}
 
         <section className="mt-6 rounded-[1.75rem] border border-ink/10 bg-white p-6 shadow-sm print:hidden">
           <div className="flex flex-wrap items-start justify-between gap-4">
