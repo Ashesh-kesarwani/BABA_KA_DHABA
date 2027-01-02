@@ -6,7 +6,7 @@ export default function WebsiteLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-screen flex-col bg-white text-[#212121] [overflow-x:clip]">
       <Navbar />
-      <main className="relative z-10 flex-1">{children}</main>
+      <main className="relative z-20 flex-1">{children}</main>
       <div className="relative z-10">
         <Footer />
       </div>
